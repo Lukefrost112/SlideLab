@@ -27,6 +27,7 @@ checks after each merge. QA runs on the merged result, not on the separate branc
 | B. Effects | `src/effects/`, slide transitions, their docs | Stage 3 |
 | C. 3D | `src/three/`, model tools, their docs | Stage 4 |
 | D. Comments and presenting | `src/shell/`, `lab/comments*`, their docs | Stages 5 and 6 |
+| E. Live models | `src/live/`, their docs | Values a presenter can drag, answered by calculation |
 
 ### Final review
 
