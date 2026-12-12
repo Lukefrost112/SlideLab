@@ -8,7 +8,7 @@
   --color-accent: #ff7a2f;
   --color-accent-2: #8fd3e6;
   --color-on-accent: #0e0f12;
-  --text-small: 28px;
+  --text-small: 30px;
   background: var(--color-bg);
   color: var(--color-fg);
 }

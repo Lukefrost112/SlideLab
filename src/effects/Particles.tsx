@@ -124,7 +124,7 @@ void main() {
   gl_PointSize = max(1.5, uSize * (.6 + .8 * aR.w) * mul * persp * uSizeK * (1. + heat * .8 + pk * .9) * (uRes.x / uLayout.x));
   vCol = mix(cA.rgb, cB.rgb, e);
   vec3 L = normalize(vec3(-.45, -.55, .7));
-  vLight = .3 + 1.05 * pow(max(dot(nrm, L), 0.), .8) + .35 * pow(1. - abs(nrm.z), 2.);
+  vLight = .4 + 1.1 * pow(max(dot(nrm, L), 0.), .8) + .35 * pow(1. - abs(nrm.z), 2.);
   vShade = smoothstep(-.02, .18, nrm.z) * mix(.7, 1.1, clamp(p.z / 500. + .5, 0., 1.));
   vHeat = min(1., heat);
   vAlpha = (.88 + .12 * aR.x) * uAlpha;

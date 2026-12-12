@@ -68,9 +68,9 @@ export interface Puddle {
 }
 
 /** The puddle that holds `share` of the ink (`area` px squared in all): it spreads as it fills and keeps the volume (up to `keep`, so that it stays flat and wide). */
-export function puddle(share: number, area: number, textWidth: number, keep = 0.8): Puddle {
+export function puddle(share: number, area: number, textWidth: number, keep = 0.5): Puddle {
   const s = Math.min(1, Math.max(0, share))
-  const halfWidth = textWidth * 0.5 * 0.92 * Math.sqrt(s)
+  const halfWidth = textWidth * 0.5 * 1.04 * Math.sqrt(s)
   // the dome 1-u^2 raised to 0.6 has a mean height of about 0.7 of its peak
   const height = halfWidth > 1 ? (area * s * keep) / (2 * halfWidth * 0.7) : 0
   return { halfWidth, height }

@@ -13,7 +13,7 @@ export default defineSlide({
       <Melt text="ICE" size={560} at={[0.5, 0.4]} values={{ solid: 0, melting: 0.5, liquid: 1 }} duration={4} />
       <p style={label}>02 / MELT</p>
       <SplitText as="p" at="solid" until="melting" by="chars" effect="fade" style={cap}>SOLID: THE ATOMS STAY IN PLACE</SplitText>
-      <SplitText as="p" at="melting" until="liquid" by="chars" effect="fade" style={cap}>AT 0 C IT TAKES 334 KJ PER KG TO LET GO, AND THE TEMPERATURE DOES NOT RISE</SplitText>
+      <SplitText as="p" at="melting" until="liquid" by="chars" effect="fade" style={cap}>AT 0 °C IT TAKES 334 KJ PER KG TO LET GO, AND THE TEMPERATURE DOES NOT RISE</SplitText>
       <SplitText as="p" at="liquid" by="chars" effect="fade" style={cap}>LIQUID: SAME ATOMS, FREE TO FLOW</SplitText>
     </div>
   ),

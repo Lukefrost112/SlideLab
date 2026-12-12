@@ -13,16 +13,17 @@ export default defineSlide({
     <div style={{ position: 'absolute', inset: 0 }}>
       <Particles
         count={100000}
-        size={3}
+        size={3.4}
         shapes={{
           dust: 'scatter',
-          word: { text: 'CELL', size: 520, weight: 800 },
-          cell: { ...model('cell'), paint: 'model', height: 700, label: 'A cylindrical battery cell', yaw: 0.6 },
-          pack: { ...model('pack'), paint: 'model', height: 560, width: 1000, pitch: 0.38, label: 'A pack of twelve cells', yaw: 0.3 },
+          word: { text: 'CELL', size: 780, weight: 800 },
+          cell: { ...model('cell'), paint: 'model', height: 880, label: 'A cylindrical battery cell', yaw: 0.6 },
+          pack: { ...model('pack'), paint: 'model', height: 800, width: 1500, pitch: 0.38, label: 'A pack of twelve cells', yaw: 0.3 },
           chart: { chart: 'bars', values: [100, 96, 91, 85, 78, 70], labels: ['0', '200', '400', '600', '800', '1000'], label: 'Capacity falls as cycles add up' },
           end: { text: 'Heat\nshortens\nlife.', size: 260, sharp: true, lineHeight: 0.98 },
         }}
       />
+      <div aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 200, background: 'linear-gradient(to top, var(--color-bg) 30%, transparent)' }} />
       <p data-lab-allow="contrast" style={label}>01 / DOTS</p>
       <SplitText as="p" at="word" until="cell" by="chars" effect="fade" style={cap}>EACH DOT IS ONE PIXEL OF A LETTER</SplitText>
       <SplitText as="p" at="cell" until="pack" by="chars" effect="fade" style={cap}>THE SAME DOTS, ON A SURFACE IN 3D</SplitText>

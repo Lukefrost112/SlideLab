@@ -85,7 +85,12 @@ void main() {
   float S = texture(uMask, lp / uLayout).a;
   float k = uM * (1. + FALL) - rOf(lp);
   float solid = S * (1. - smoothstep(-.012, .012, k));
-  float heat = smoothstep(-.2, 0., k);
+  // the heat is a thin glowing rim along the front, strongest inside the letter and fading out towards its outline, so it never ends in a hard cut
+  float rr = max(6., (uBot - uTop) * .05);
+  float Sa = S;
+  for (int i = 0; i < 8; i++) { float a = float(i) * .7854; Sa += texture(uMask, (lp + vec2(cos(a), sin(a)) * rr) / uLayout).a; }
+  Sa /= 9.;
+  float heat = smoothstep(-.13, 0., k) * smoothstep(.5, .98, Sa) * (.7 + .6 * vnoise(lp * .03 + uSeed));
   float y0 = uFloor - domeAt(lp.x);
   float wob = sin(lp.x * .021 + uTime * 1.7) * .55 + sin(lp.x * .047 - uTime * 2.3) * .3;
   float rip = 0.;
@@ -143,7 +148,7 @@ void main() {
 // pass 3: the surface, lit
 const FS_SHADE = `#version 300 es
 precision highp float;
-uniform vec2 uRes; uniform sampler2D uField; uniform vec3 uSolid, uLiquid, uHeatC, uFg; uniform float uFade, uScale;
+uniform vec2 uRes; uniform sampler2D uField; uniform vec3 uSolid, uLiquid, uHeatC, uFg; uniform float uFade, uScale; uniform vec4 uPool;
 out vec4 outColor;
 float hg(float F) { return 1. - exp(-F * 1.7); }
 float at(ivec2 p) { return hg(texelFetch(uField, clamp(p, ivec2(0), ivec2(uRes) - 1), 0).r * uScale); }
@@ -163,11 +168,22 @@ void main() {
   float heat = clamp(f.g / max(f.r, 1e-3), 0., 1.);
   float edge = pow(1. - n.z, 1.6);
   vec3 solid = uSolid * (.86 + .14 * dot(n, L)) + uFg * edge * .35;
-  float spec = pow(max(dot(reflect(-L, n), vec3(0., 0., 1.)), 0.), 60.);
-  float fres = pow(1. - n.z, 2.2);
-  vec3 env = mix(uLiquid * .3, uLiquid * 1.25 + uFg * .12, smoothstep(-.6, .8, n.y));
-  float depth = clamp((F - .5) * .6, 0., 1.);
-  vec3 liquid = env * mix(1., .72, depth) + vec3(spec) * 1.1 + fres * uFg * .3;
+  float rf = max(dot(reflect(-L, n), vec3(0., 0., 1.)), 0.);
+  float spec = pow(rf, 70.) + .35 * pow(rf, 14.);
+  float fres = pow(1. - n.z, 2.);
+  // water in the same light: deep body, the bright sky mirrored where the surface tips away, a soft glint where the light hits
+  vec3 deep = uLiquid * .28;
+  vec3 sky = uLiquid * .9 + uFg * .35;
+  float depth = clamp((F - .5) * .5, 0., 1.);
+  vec3 liquid = mix(deep, uLiquid * 1.05, smoothstep(-.7, .9, n.y) * (1. - .45 * depth)) + sky * fres * .55 + vec3(spec) * .9;
+  // the puddle is water: deeper towards the floor, brighter at the top, with a soft mirrored glint of the light
+  float py = uRes.y - gl_FragCoord.y;
+  float inPool = step(uPool.x - uPool.y * 1.15 - 4., py) * step(abs(gl_FragCoord.x - uPool.w), uPool.z * 1.06 + 4.) * step(.5, liq);
+  float tt = clamp((uPool.x - py) / max(uPool.y, 1.), 0., 1.);
+  float gx = (gl_FragCoord.x - (uPool.w - uPool.z * .3)) / max(uPool.z * .26, 1.);
+  float gy = (tt - .66) / .18;
+  liquid *= mix(1., mix(.62, 1.12, tt), inPool);
+  liquid += vec3(.9, .97, 1.) * exp(-gx * gx - gy * gy) * .32 * inPool;
   vec3 c = mix(solid, liquid, liq);
   c = mix(c, uHeatC, heat * (1. - liq * .55) * .9);
   c += uHeatC * heat * .18;
@@ -331,6 +347,8 @@ class MeltPainter implements Painter {
     gl.uniform3f(u('uLiquid'), ...c.liquid)
     gl.uniform3f(u('uHeatC'), ...c.heat)
     gl.uniform3f(u('uFg'), ...c.fg)
+    const dk = info.h / lh
+    gl.uniform4f(u('uPool'), floor * dk, pd.height * dk, pd.halfWidth * dk, this.geom.cx * dk)
     gl.bindVertexArray(this.vaoFull)
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)

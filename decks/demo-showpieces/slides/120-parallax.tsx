@@ -15,7 +15,7 @@ const panel = (bg: string): React.CSSProperties => ({
   background: bg, boxShadow: '0 0 0 2px color-mix(in srgb, var(--color-fg) 70%, transparent) inset, 0 40px 90px -30px rgba(0,0,0,0.7)',
 })
 const name = { position: 'absolute', left: 40, top: 6, margin: 0, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 44, letterSpacing: '-0.02em', color: 'var(--color-bg)' } as const
-const note = { position: 'absolute', right: 40, top: 16, margin: 0, fontFamily: 'var(--font-mono)', fontSize: 24, letterSpacing: '0.04em', color: 'var(--color-bg)' } as const
+const note = { position: 'absolute', right: 40, top: 16, margin: 0, fontFamily: 'var(--font-mono)', fontSize: 26, letterSpacing: '0.03em', color: 'var(--color-bg)' } as const
 
 export default defineSlide({
   title: 'Inside a cell, layer by layer',
