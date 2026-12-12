@@ -69,7 +69,7 @@ export function solveNetwork(root: NetNode, drive: { through?: number; across?: 
 
 export interface Cell { w: number; h: number; /** height of the symbol's line, from the top of the cell */ mid: number }
 export interface Placed { node: NetNode; path: string; x: number; y: number; w: number; h: number; mid: number }
-export interface NetLayout { w: number; h: number; mid: number; leaves: Placed[]; groups: Placed[]; wires: [number, number, number, number, string][]; dots: [number, number, string][] }
+export interface NetLayout { w: number; h: number; mid: number; leaves: Placed[]; groups: Placed[]; /** every element and group, outermost first */ nodes: Placed[]; wires: [number, number, number, number, string][]; dots: [number, number, string][] }
 export interface NetSizes { cw: number; ch: number; /** space left and right of a parallel group for its rails */ rail: number; /** padding round a group with an equivalent, and the height of its caption */ pad: number; cap: number }
 
 const boxed = (n: NetNode) => !isLeaf(n) && !!n.equiv
@@ -94,7 +94,7 @@ function measure(n: NetNode, s: NetSizes): Cell {
 /** Place every element: x, y is the top left of the cell; wires are in the same units. Series members sit on one line; parallel branches are stacked, joined by two rails. */
 export function layoutNetwork(root: NetNode, s: NetSizes): NetLayout {
   validateNetwork(root)
-  const leaves: Placed[] = [], groups: Placed[] = []
+  const leaves: Placed[] = [], groups: Placed[] = [], nodes: Placed[] = []
   const wires: NetLayout['wires'] = []
   const dots: [number, number, string][] = []
   const wire = (x1: number, y1: number, x2: number, y2: number, owner: string) => { if (x1 !== x2 || y1 !== y2) wires.push([x1, y1, x2, y2, owner]) }
@@ -103,6 +103,7 @@ export function layoutNetwork(root: NetNode, s: NetSizes): NetLayout {
   const place = (n: NetNode, x: number, y: number, w: number, path: string): void => {
     const c = measure(n, s)
     const pad = boxed(n) ? s.pad : 0
+    nodes.push({ node: n, path, x, y, w, h: c.h, mid: c.mid })
     if (boxed(n)) groups.push({ node: n, path, x, y, w, h: c.h, mid: c.mid })
     const ix = x + pad, iy = y + pad, iw = w - 2 * pad
     const midY = iy + (c.mid - pad)
@@ -141,7 +142,7 @@ export function layoutNetwork(root: NetNode, s: NetSizes): NetLayout {
   }
   const c = measure(root, s)
   place(root, 0, 0, c.w, 'network')
-  return { w: c.w, h: c.h, mid: c.mid, leaves, groups, wires, dots }
+  return { w: c.w, h: c.h, mid: c.mid, leaves, groups, nodes, wires, dots }
 }
 
 /** Natural size of a network in cells, to pick a cell size that fits. */
@@ -154,4 +155,25 @@ export function networkCells(root: NetNode): { cols: number; rows: number } {
     return { cols: Math.max(...k.map((m) => m.cols)), rows: k.reduce((a, m) => a + m.rows, 0) }
   }
   return walk(root)
+}
+
+export interface Stair { path: string; name?: string; across: number; /** level before (higher) and after (lower), measured from the bottom */ from: number; to: number }
+
+/**
+ * The drop across each member of the main line, as a staircase: a series root gives one step per member, anything else one step.
+ * Levels are measured from the sink (0) upward, so the first step starts at the total drop. The steps are in proportion by construction:
+ * each is the solved difference across that member, and they add up to the total.
+ */
+export function staircase(root: NetNode, drive: { through?: number; across?: number }): { steps: Stair[]; total: number } {
+  const solved = solveNetwork(root, drive)
+  const total = solved[0]!.across
+  const members = isSeries(root) ? root.series.map((_, i) => `network.series[${i}]`) : ['network']
+  let level = total
+  const steps = members.map((path) => {
+    const s = solved.find((x) => x.path === path)!
+    const from = level
+    level -= s.across
+    return { path, name: (s.node as { name?: string }).name, across: s.across, from, to: Math.max(0, level) }
+  })
+  return { steps, total }
 }

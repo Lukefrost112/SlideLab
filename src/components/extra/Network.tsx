@@ -1,7 +1,7 @@
 import { FitBox } from '../chart/FitBox.tsx'
 import { clamp01 } from '../chart/scales.ts'
 import { useReached, useStepIds } from '../util.ts'
-import { isLeaf, isParallel, isSeries, layoutNetwork, networkCells, resistance, solveNetwork, validateNetwork } from './network.ts'
+import { isLeaf, isParallel, isSeries, layoutNetwork, networkCells, resistance, solveNetwork, staircase, validateNetwork } from './network.ts'
 import type { NetLeaf, NetNode, Placed, Solved } from './network.ts'
 
 export type { NetNode } from './network.ts'
@@ -20,6 +20,12 @@ export interface NetworkProps {
   solveAt?: string
   /** Step at which the total of the whole network is written below it. */
   totalAt?: string
+  /**
+   * A staircase under the network: the drop across each member of the main line, drawn in proportion (they add up to the whole).
+   * `base` is the level at the far end (the coolant, say) and `unit` the unit of the levels written at the ends, like `°C`.
+   * Needs `drive`.
+   */
+  staircase?: { at: string; base?: number; unit?: string }
   /** Word in front of the total. Default `Total`. */
   totalLabel?: string
   width?: number
@@ -28,13 +34,14 @@ export interface NetworkProps {
 }
 
 const CH = 204, RAIL = 34, PAD = 18, CAP = 50
-const SOURCE_W = 250, TAIL_W = 90, TOTAL_H = 96
+const SOURCE_W = 250, TAIL_W = 90, TOTAL_H = 96, STAIR_H = 250
 
 const num = (v: number, max = 3) => String(Number(v.toFixed(max)))
 const SIZES = (cw: number) => ({ cw, ch: CH, rail: RAIL, pad: PAD, cap: CAP })
 
 export function Network(props: NetworkProps) {
   validateNetwork(props.network)
+  if (props.staircase && !props.drive) throw new Error('<Network> staircase needs a drive: the drops are only known once something flows')
   if (props.solveAt && !props.drive) throw new Error('<Network> solveAt needs a drive: without a flow or a difference there is nothing to solve for')
   if (props.drive) solveNetwork(props.network, props.drive) // checks the drive
   return <FitBox width={props.width} height={props.height}>{(w, h) => <Body {...props} width={w} height={h} />}</FitBox>
@@ -55,7 +62,7 @@ function Body(props: NetworkProps & { width: number; height: number }) {
   const drive = props.drive
   const left = drive ? SOURCE_W : 0
   const right = drive ? TAIL_W : 0
-  const bottom = props.totalAt ? TOTAL_H : 0
+  const bottom = (props.totalAt ? TOTAL_H : 0) + (props.staircase ? STAIR_H : 0)
 
   // one cell width that makes the network fill the width: the layout width is linear in it, so two layouts give the line
   const w1 = layoutNetwork(net, SIZES(100)).w, w2 = layoutNetwork(net, SIZES(200)).w
@@ -85,7 +92,8 @@ function Body(props: NetworkProps & { width: number; height: number }) {
         {drive && <Source drive={drive} x={shift} y={M} to={ox} />}
         {drive && <Ground x={xr + 40} y={M} from={xr} />}
       </svg>
-      {props.totalAt && <Total at={props.totalAt} label={props.totalLabel ?? 'Total'} value={`${num(R)} ${props.unit}`} x={shift + 32} y={oy + L.h + 18} />}
+      {props.staircase && drive && <Stairs net={net} drive={drive} L={L} ox={ox} y0={oy + L.h + 24} W={W} cfg={props.staircase} />}
+      {props.totalAt && <Total at={props.totalAt} label={props.totalLabel ?? 'Total'} value={`${num(R)} ${props.unit}`} x={shift + 32} y={oy + L.h + 18 + (props.staircase ? STAIR_H : 0)} />}
     </div>
   )
 }
@@ -202,5 +210,40 @@ function Total(props: { at: string; label: string; value: string; x: number; y: 
     <div className="sl-nw-total" style={{ left: props.x, top: props.y + (1 - clamp01(p)) * 14, opacity: clamp01(p) }}>
       <span className="sl-nw-totlabel">{props.label}</span> <span className="sl-nw-totvalue">{props.value}</span>
     </div>
+  )
+}
+
+/** The temperature (or voltage) profile along the main line: each member is a ramp from the level before it to the level after it. */
+function Stairs(props: { net: NetNode; drive: NonNullable<NetworkProps['drive']>; L: ReturnType<typeof layoutNetwork>; ox: number; y0: number; W: number; cfg: NonNullable<NetworkProps['staircase']> }) {
+  const { steps, total } = staircase(props.net, props.drive)
+  const p = useReached(props.cfg.at, 0, 1, { duration: 1.6, ease: 'none' })
+  const SH = 150, top = props.y0 + 54, base = top + SH
+  const k = SH / total
+  const lvl = props.cfg.base ?? 0, unit = props.cfg.unit ?? props.drive.acrossUnit ?? ''
+  const du = props.drive.acrossUnit ?? ''
+  const cols = steps.map((s) => props.L.nodes.find((n) => n.path === s.path)!)
+  const x0 = props.ox + cols[0]!.x, x1 = props.ox + cols.at(-1)!.x + cols.at(-1)!.w
+  return (
+    <g>
+      <line className="sl-nw-wire" x1={x0 - 10} x2={x1 + 10} y1={base} y2={base} opacity={clamp01(p * 4)} />
+      {steps.map((s, i) => {
+        const c = cols[i]!
+        const xa = props.ox + c.x, xb = xa + c.w
+        const ya = base - s.from * k, yb = base - s.to * k
+        const q = clamp01(p * steps.length - i)
+        const label = `−${num(s.across)} ${du}`
+        return (
+          <g key={s.path} opacity={q}>
+            <path className="sl-nw-ramp" d={`M${xa} ${base}L${xa} ${ya}L${xb} ${yb}L${xb} ${base}Z`} />
+            <path className="sl-nw-ramp-line" d={`M${xa} ${ya}L${xb} ${yb}`} />
+            <text className="sl-nw-drop" x={(xa + xb) / 2} y={(ya + yb) / 2 - 30} textAnchor="middle" dominantBaseline="central">{label}</text>
+          </g>
+        )
+      })}
+      <g opacity={clamp01(p * 4)}>
+        <text className="sl-nw-level" x={x0 - 18} y={base - total * k} textAnchor="end" dominantBaseline="central">{num(lvl + total)} {unit}</text>
+        <text className="sl-nw-level" x={x1 + 18} y={base - 0} textAnchor="start" dominantBaseline="central">{num(lvl)} {unit}</text>
+      </g>
+    </g>
   )
 }

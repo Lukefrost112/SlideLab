@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isLeaf, layoutNetwork, networkCells, resistance, solveNetwork, validateNetwork } from '../../src/components/extra/network.ts'
+import { isLeaf, layoutNetwork, networkCells, resistance, solveNetwork, staircase, validateNetwork } from '../../src/components/extra/network.ts'
 import type { NetNode, Placed } from '../../src/components/extra/network.ts'
 
 const R = (value: number, name?: string): NetNode => ({ value, name })
@@ -113,5 +113,29 @@ describe('layoutNetwork', () => {
     expect(networkCells(net)).toEqual({ cols: 4, rows: 3 })
     expect(lay.w).toBe(4 * sizes.cw + 2 * sizes.rail)
     void isLeaf
+  })
+})
+
+describe('staircase', () => {
+  const heat = S(R(0.8, 'roll'), R(0.2, 'can'), R(1.5, 'pad'), R(0.5, 'plate'), R(1, 'film'))
+  it('10 W through 0.8 + 0.2 + 1.5 + 0.5 + 1.0 K/W is 40 K, in drops of 8, 2, 15, 5 and 10', () => {
+    const { steps, total } = staircase(heat, { through: 10 })
+    expect(total).toBeCloseTo(40, 10)
+    expect(steps.map((s) => s.across)).toEqual([8, 2, 15, 5, 10].map((v) => expect.closeTo(v, 10)))
+  })
+  it('each step starts where the one before ended, from the total down to 0', () => {
+    const { steps, total } = staircase(heat, { through: 10 })
+    expect(steps[0]!.from).toBeCloseTo(total, 10)
+    steps.slice(1).forEach((s, i) => expect(s.from).toBeCloseTo(steps[i]!.to, 10))
+    expect(steps.at(-1)!.to).toBeCloseTo(0, 9)
+  })
+  it('a parallel group is one step, with the drop across the group', () => {
+    const { steps } = staircase(S(R(2), P(R(3), R(6))), { across: 12 })
+    expect(steps.map((s) => s.across)).toEqual([expect.closeTo(6, 10), expect.closeTo(6, 10)])
+  })
+  it('a network that is a single group is one step of the whole', () => {
+    const { steps, total } = staircase(P(R(6), R(3)), { through: 5 })
+    expect(steps).toHaveLength(1)
+    expect(steps[0]!.across).toBeCloseTo(total, 10)
   })
 })

@@ -104,3 +104,13 @@
 .sl-nw-total { position: absolute; white-space: nowrap; display: flex; align-items: baseline; gap: 20px; }
 .sl-nw-totlabel { font-family: var(--font-label); font-size: var(--text-small); color: var(--color-muted); text-transform: var(--label-case); letter-spacing: var(--label-tracking); font-weight: var(--label-weight); }
 .sl-nw-totvalue { font-family: var(--font-display); font-size: var(--text-heading); font-weight: var(--title-weight); letter-spacing: var(--title-tracking); line-height: 1; color: var(--color-accent); font-variant-numeric: tabular-nums; }
+
+/* PhasePlot */
+.sl-ph-chevron { fill: none; stroke: var(--color-fg); stroke-width: 5px; stroke-linecap: round; stroke-linejoin: round; }
+.sl-ph-kind { font-size: var(--text-label); fill: var(--color-fg); font-weight: 600; }
+.sl-ph-net { font-size: var(--text-label); font-weight: 700; fill: var(--color-fg); }
+.sl-ph-net-value { font-family: var(--font-display); font-size: calc(var(--text-heading) * 0.8); letter-spacing: var(--title-tracking); }
+.sl-nw-ramp { fill: var(--color-accent); fill-opacity: 0.28; }
+.sl-nw-ramp-line { stroke: var(--color-accent); stroke-width: 5px; fill: none; stroke-linecap: round; }
+.sl-nw-drop { font-size: var(--text-small); font-weight: 700; fill: var(--color-accent); font-variant-numeric: tabular-nums; }
+.sl-nw-level { font-family: var(--font-display); font-size: calc(var(--text-body) * 0.95); font-weight: var(--title-weight); fill: var(--color-fg); font-variant-numeric: tabular-nums; }

@@ -413,3 +413,25 @@ Not for: networks that are not series/parallel (a bridge, a mesh): they cannot b
 
 Errors (each says where in the tree): a value of 0 (a wire; it would short a parallel group), negative or non-finite, a group with fewer than 2 members, a group that is both series and parallel, a drive with both or neither of `through` / `across`, too many elements for the width (each needs 150 px) or the height.
 PDF: all text is in the picture layer.
+
+### PhasePlot
+A path through a plane of two quantities, with named states, and the area under each process shaded by step. With volume across and pressure up it is a gas cycle: the area under a process is its work, and the area a closed loop encloses is the net work. Every process is **checked and computed exactly**, not just drawn: the end states must really be joinable by that kind of process, and the areas come from the closed formulas (unit-tested against hand calculations, and against numerical integration of the drawn curve).
+
+Not for: log or time axes (the area under a curve only means something on linear axes; refused), or a path that is not a chain of processes.
+
+```tsx
+<PhasePlot states={{ A: [1, 300], B: [3, 300], C: [6, 150] }}
+  processes={[{ from: 'A', to: 'B', kind: 'isobaric', at: 'ab', shade: 'ab' }, { from: 'B', to: 'C', kind: 'isothermal', at: 'bc', shade: 'bc' }]}
+  x={{ label: 'Volume', unit: 'L' }} y={{ label: 'Pressure', unit: 'kPa' }} area={{ name: 'Work', unit: 'J' }} />
+```
+
+| Prop | Meaning |
+|---|---|
+| `states` | `{ name: [x, y] }` |
+| `processes` | In path order; each starts where the one before ended. `kind`: `line`, `isobaric` (y fixed), `isochoric` (x fixed), `isothermal` (x * y fixed), `adiabatic` (x^gamma * y fixed, `gamma` per process or on the plot, default 1.4). `at` draws it, `shade` shades the area under it and writes its value, `label` replaces the word on the curve (`''` for none) |
+| `area` | `{ name, unit, factor }`: what the area means; value = area x factor (kPa x L = J, so factor 1) |
+| `net` | Step at which the loop's enclosed area is shaded with the net value (the pieces under the curves step aside). The path must close |
+| `x`, `y` | Axes as in `Plot` (linear only) |
+
+Errors (they name the states and the numbers): an unknown state, processes out of order, an isobaric process whose pressures differ, an isochoric one whose volumes differ, an isothermal one whose x * y differ by more than 0.5 %, an adiabatic one without gamma above 1 or whose end states do not satisfy y * x^gamma, a power-law process at 0 or below, a process that goes nowhere, `net` on an open path.
+PDF: curves, areas and words are in the picture layer.
