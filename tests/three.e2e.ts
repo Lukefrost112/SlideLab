@@ -159,6 +159,23 @@ for (const level of ['high', 'medium', 'low', 'still']) {
   await ctx.close()
 }
 
+// 8. The scene description can say which part is under a point of the stage (for the comment tool).
+{
+  const ctx = await browser.newContext({ viewport: { width: 1642, height: 846 } })
+  const page = await ctx.newPage()
+  page.on('pageerror', (e) => failures.push(`page error: ${e.message}`))
+  await page.goto(`${server.url}/?quality=high&debug=3d#/demo-3d/pack/assembled`)
+  await page.waitForFunction(() => window.__lab3d && window.__lab3d.stats.frames > 0, undefined, { timeout: 120000 })
+  await page.waitForTimeout(2500)
+  const got = await page.evaluate(async () => {
+    const lab = (window as unknown as { __lab: { probe(): Promise<{ scenes: { pick?: (x: number, y: number) => string | null }[] }> } }).__lab
+    const s = (await lab.probe()).scenes[0]!
+    return { kind: typeof s.pick, centre: s.pick?.(1100, 600) ?? 'none', corner: s.pick?.(5, 5), outside: s.pick?.(-50, 20) }
+  })
+  check(got.kind === 'function' && got.centre === 'lid' && got.corner === null && got.outside === null, 'pick(x, y) names the part under a stage point', JSON.stringify(got))
+  await ctx.close()
+}
+
 await browser.close()
 await server.stop()
 if (failures.length) { console.log(`\n${failures.length} failed`); process.exit(1) }

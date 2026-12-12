@@ -157,6 +157,11 @@ export interface SceneInfo {
   rig?: { states: string[]; state: string[]; partNames: string[] }
   /** Part labels (DOM text) with the part they name. `known` is false when the part does not exist in the rig. */
   labels?: { part: string; text: string; box: Box | null; known: boolean }[]
+  /**
+   * The name of the part under a point of the stage (1920 x 1080 stage pixels), or null. Browser side only (a function does not survive
+   * the JSON of a report); only scenes with a rig have it. The part is the one a person sees there: hidden and see-through parts are not hit.
+   */
+  pick?: (x: number, y: number) => string | null
 }
 
 export interface SlideProbe {

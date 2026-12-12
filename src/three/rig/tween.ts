@@ -1,6 +1,6 @@
 import { basis, cameraPosition, emptyField, farAlong, neutralPart, normalise } from './resolve.ts'
 import { MAX_SPOTS } from './types.ts'
-import type { Bounds, CameraFrame, CutFrame, Frame, FrameInsets, HeatField, HeatFrame, PartValues, Stack, Vec3 } from './types.ts'
+import type { Bounds, CameraFrame, CameraVia, CutFrame, Frame, FrameInsets, HeatField, HeatFrame, PartValues, Stack, Vec3 } from './types.ts'
 
 // Pure: any frame to any frame. progress 0 gives `from` exactly and 1 gives `to` exactly, so a step always ends in the same picture.
 
@@ -31,6 +31,7 @@ export const PHASE = {
   ghost: [0.55, 1],
   heat: [0.6, 1],
   cut: [0.55, 1],
+  params: [0.1, 1],
 } as const
 
 export interface BlendOptions {
@@ -54,6 +55,7 @@ export function blendFrames(from: Frame, to: Frame, progress: number, o: BlendOp
   const ghost = windowed(p, PHASE.ghost[0], PHASE.ghost[1])
   const heat = windowed(p, PHASE.heat[0], PHASE.heat[1])
   const cut = windowed(p, PHASE.cut[0], PHASE.cut[1])
+  const params = windowed(p, PHASE.params[0], PHASE.params[1])
   const rawMove = clamp01((p - PHASE.parts[0]) / (PHASE.parts[1] - PHASE.parts[0]))
   const parts: Record<string, PartValues> = {}
   for (const n of Object.keys(to.parts)) {
@@ -67,6 +69,7 @@ export function blendFrames(from: Frame, to: Frame, progress: number, o: BlendOp
   if (stack) separate(parts, stack, from, to)
   let camera = blendCamera(from.camera, to.camera, cameraEase(p, o.cameraSlope))
   if (o.aspect && stack) camera = keepClear(camera, parts, stack, from, to, p, o)
+  if (to.via) camera = viaCamera(camera, from.camera, to.camera, to.via, cameraEase(p, o.cameraSlope))
   return {
     parts,
     camera,
@@ -75,7 +78,32 @@ export function blendFrames(from: Frame, to: Frame, progress: number, o: BlendOp
     guides: mix(from.guides, to.guides, move),
     stagger: to.stagger,
     ...(stack ? { stack } : {}),
+    ...blendParams(from.params, to.params, params),
   }
+}
+
+/**
+ * The camera's way into a state when it is not a straight blend (see `CameraPath`). `c` is the plain blend at eased progress `t`; what is
+ * added is zero at t = 0 and t = 1, so both ends are exact.
+ */
+export function viaCamera(c: CameraFrame, a: CameraFrame, b: CameraFrame, via: CameraVia, t: number): CameraFrame {
+  const maxPitch = 1.5
+  if (via.kind === 'lift') {
+    const bump = Math.sin(Math.PI * t)
+    return { ...c, pitch: Math.min(maxPitch, c.pitch + via.amount * bump), dist: c.dist * (1 + 0.25 * bump) }
+  }
+  if (via.kind === 'dive') {
+    const bump = 6.75 * t * (1 - t) * (1 - t) // peaks at a third of the way, then the camera drops onto the target
+    return { ...c, pitch: Math.min(maxPitch, c.pitch + via.amount * bump), dist: c.dist * (1 + 0.5 * bump) }
+  }
+  // under: the way round is the short one plus whole turns, as many as it takes to turn at least `turn`; the pitch goes below the horizon.
+  const bump = Math.sin(Math.PI * t)
+  const dyaw = turnBetween(a.yaw, b.yaw)
+  const dir = dyaw < 0 ? -1 : 1
+  const spins = Math.max(0, Math.round((via.turn - Math.abs(dyaw)) / (2 * Math.PI)))
+  const sweep = dyaw + dir * 2 * Math.PI * spins
+  const line = mix(a.pitch, b.pitch, t)
+  return { ...c, yaw: a.yaw + sweep * t, pitch: line * (1 - bump) - via.amount * bump, dist: c.dist * (1 + 0.15 * bump) }
 }
 
 const smooth = (t: number) => { const c = clamp01(t); return c * c * (3 - 2 * c) }
@@ -200,7 +228,7 @@ export function separate(parts: Record<string, PartValues>, stack: Stack, from: 
 }
 const withAxis = (o: Vec3, ax: number, value: number): Vec3 => { const r: Vec3 = [o[0], o[1], o[2]]; r[ax] = value; return r }
 
-/** How long a move should take, in seconds: 2.2 to 3.2 depending on how far the camera turns and moves in and how far the parts travel. */
+/** How long a move should take, in seconds: 2.2 to 3.2 (up to 4.4 for a dive across scales) depending on how far the camera turns and moves in and how far the parts travel. */
 export function moveSeconds(from: Frame, to: Frame, bounds: Bounds): number {
   const c = cameraDistance(from.camera, to.camera)
   const size = Math.hypot(bounds.max[0] - bounds.min[0], bounds.max[1] - bounds.min[1], bounds.max[2] - bounds.min[2]) || 1
@@ -211,7 +239,10 @@ export function moveSeconds(from: Frame, to: Frame, bounds: Bounds): number {
     travel = Math.max(travel, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / size)
   }
   const t = 2.2 + 0.7 * Math.min(1, c.angle / (Math.PI / 2)) + 0.25 * Math.min(1, c.zoom / 0.7) + 0.5 * Math.min(1, travel / 0.5)
-  return Math.min(3.2, Math.max(2.2, t))
+  // A dive across scales (a whole pack down to one cell: the distance changes ten times over) is given more time, up to 4.4 s.
+  const dive = Math.min(1, Math.max(0, c.zoom - 0.7) / 2)
+  const extra = to.via ? { lift: 0.5, dive: 0.6, under: 1.1 }[to.via.kind] : 0 // a lift, a dive or an orbit takes longer than a straight move
+  return Math.min(3.2 + 1.2 * dive + extra, Math.max(2.2, t + extra))
 }
 
 /** How far the camera turns (radians, the angle between the two directions it looks from) and zooms (natural log of the distance ratio). */
@@ -269,6 +300,14 @@ function blendCut(a: CutFrame, b: CutFrame, t: number, bounds: Bounds): CutFrame
   const at = mix(a.active ? a.at : far, b.active ? b.at : far, t)
   const cuts = at < far - 1e-4
   return { active: cuts, normal, at: cuts ? at : NaN, cap: b.active ? b.cap : a.cap }
+}
+
+/** Named numbers move in a straight line; a name one side lacks is 0 there. */
+function blendParams(a: Record<string, number> | undefined, b: Record<string, number> | undefined, t: number): { params?: Record<string, number> } {
+  if (!a && !b) return {}
+  const out: Record<string, number> = {}
+  for (const k of new Set([...Object.keys(a ?? {}), ...Object.keys(b ?? {})])) out[k] = mix(a?.[k] ?? 0, b?.[k] ?? 0, t)
+  return { params: out }
 }
 
 function blendHeat(a: HeatFrame, b: HeatFrame, t: number): HeatFrame {

@@ -1,0 +1,52 @@
+/* Thermodynamic cycles: machines, circuit, property plots. Colours, sizes and fonts come from theme tokens only.
+   Two meanings of colour, kept apart: the FLUID is blue (liquid) to orange (vapour) and means phase; ENERGY (heat and work arrows) is the accent colour. */
+.cy-machine, .cy-loop, .cy-plot {
+  --cy-liquid: var(--series-1);
+  --cy-vapour: var(--series-2);
+  --cy-metal: var(--color-fg);
+  --cy-cavity: color-mix(in srgb, var(--color-bg) 55%, var(--color-surface));
+  --cy-wall: 5px;
+}
+.cy-machine { display: block; overflow: visible; }
+.cy-shell { fill: var(--color-surface); stroke: var(--cy-metal); stroke-width: var(--cy-wall); stroke-linejoin: round; }
+.cy-cavity { fill: var(--cy-cavity); stroke: none; }
+.cy-part { fill: color-mix(in srgb, var(--color-fg) 22%, var(--color-surface)); stroke: var(--cy-metal); stroke-width: 3.5; stroke-linejoin: round; }
+.cy-part-soft { fill: color-mix(in srgb, var(--color-fg) 14%, var(--color-surface)); stroke: none; }
+.cy-moving { fill: var(--color-accent-2); stroke: var(--cy-metal); stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round; }
+.cy-fixed-wall { fill: none; stroke: var(--cy-metal); stroke-linecap: butt; stroke-linejoin: round; }
+.cy-moving-wall { fill: none; stroke: var(--color-accent-2); stroke-linecap: butt; stroke-linejoin: round; }
+.cy-copper { fill: var(--color-accent); stroke: var(--cy-metal); stroke-width: 2.5; stroke-linejoin: round; }
+.cy-fin { stroke: color-mix(in srgb, var(--color-fg) 45%, transparent); stroke-width: 3; }
+.cy-air { fill: none; stroke-width: 5; stroke-linecap: round; }
+.cy-line { fill: none; stroke: var(--cy-metal); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.cy-line-thin { fill: none; stroke: var(--cy-metal); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.cy-fill-metal { fill: var(--cy-metal); stroke: none; }
+.cy-pipe-wall { fill: none; stroke: var(--cy-metal); stroke-linecap: butt; stroke-linejoin: round; }
+.cy-pipe-fluid { fill: none; stroke-linecap: butt; stroke-linejoin: round; }
+.cy-pipe-flow { fill: none; stroke: color-mix(in srgb, var(--color-bg) 55%, transparent); stroke-linecap: round; stroke-dasharray: 0.1 36; }
+.cy-bubble { stroke: color-mix(in srgb, var(--color-bg) 60%, transparent); stroke-width: 2.5; }
+.cy-drop { stroke: color-mix(in srgb, var(--color-bg) 60%, transparent); stroke-width: 2.5; }
+.cy-heat { fill: var(--color-accent); stroke: var(--color-bg); stroke-width: 3; stroke-linejoin: round; }
+.cy-work { fill: var(--color-accent-2); stroke: var(--color-bg); stroke-width: 3; stroke-linejoin: round; }
+/* text: sizes are stage pixels (the Loop's SVG is drawn 1:1) and never below the theme's 24 px */
+.cy-text { font-family: var(--font-sans); font-size: 28px; font-weight: 600; fill: var(--color-fg); }
+.cy-text-muted { fill: var(--color-muted); font-weight: 500; }
+.cy-label { font-family: var(--font-label); font-size: 26px; font-weight: var(--label-weight); letter-spacing: var(--label-tracking); text-transform: var(--label-case); fill: var(--color-muted); }
+.cy-value { font-family: var(--font-display); font-size: 40px; font-weight: var(--title-weight); fill: var(--color-fg); font-variant-numeric: tabular-nums; }
+.cy-halo { paint-order: stroke; stroke: var(--color-bg); stroke-width: 9px; stroke-linejoin: round; }
+.cy-point { fill: var(--color-fg); stroke: var(--color-bg); stroke-width: 4; }
+.cy-point-num { font-family: var(--font-display); font-size: 28px; font-weight: 700; fill: var(--color-bg); text-anchor: middle; dominant-baseline: central; }
+/* inside the box that measures its own size (FitBox), the drawing must not take part in the measuring */
+.sl-plot-box > .cy-loop, .sl-plot-box > .cy-plot { position: absolute; inset: 0; display: block; }
+/* property plot */
+.cy-plot { display: block; overflow: visible; font-family: var(--font-sans); }
+.cy-grid { stroke: var(--color-grid); stroke-width: 2; }
+.cy-axis { stroke: var(--color-fg); stroke-width: var(--rule-thin); }
+.cy-tick { font-family: var(--font-sans); font-size: 26px; fill: var(--color-muted); font-variant-numeric: tabular-nums; }
+.cy-dome { fill: color-mix(in srgb, var(--color-fg) 7%, transparent); stroke: none; }
+.cy-dome-edge { fill: none; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.cy-iso { fill: none; stroke: var(--color-muted); stroke-width: 2.5; stroke-dasharray: 10 8; }
+.cy-ideal { fill: none; stroke: var(--color-muted); stroke-width: 4; stroke-dasharray: 3 10; stroke-linecap: round; }
+.cy-cycle { fill: none; stroke: var(--color-fg); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.cy-guide { stroke: var(--color-muted); stroke-width: 2; stroke-dasharray: 4 8; }
+.cy-unit { text-transform: none; letter-spacing: 0; font-family: var(--font-sans); font-weight: 500; }

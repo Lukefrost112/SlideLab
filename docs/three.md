@@ -45,6 +45,8 @@ A step maps to one state or a list that combines (later wins): `state={{ intro: 
 | `frame` | `{ left, right, top, bottom }` fractions of the stage this state leaves free for the model (text, labels, legend); merged over `<Scene frame>` and tweened with the camera. A state with no labels gives the model the whole area; the fit uses the region's own width and height. |
 | `show` / `hide` / `ghost` / `focus` | Part names. `focus` keeps those parts (and their members) and ghosts the rest. |
 | `heat` | `{ field, range, ramp }`: a number per part, or an axis gradient plus gaussian spots, as colour on the surface. |
+| `params` | `{ melt: 0.6 }`: named numbers that tween with the state (a state that does not name one leaves it at 0). A material reads one with `paramUniform(globals, name)` from a `userData.rigShader(shader, globals)` hook (see the phase change layer). |
+| `via` | How the camera gets INTO this state: `'lift'` (rises and settles, to go over something), `'dive'` (climbs and backs off, then drops onto the target), `'under'` (below the horizon, orbiting, looking up). Or `{ kind, amount, turn }`, degrees. Exact at both ends; the move takes 0.5 to 1.1 s longer. |
 | `turn`, `move`, `scale`, `spin` | Per part. |
 
 **Exploding is a rule of the resolver, not of the model.** Along the explode axis the order of neighbouring layers never changes and the gap between two neighbours never gets smaller than the smaller of its start and end value, at any progress, in both directions and after an interruption half way (`separate` in `rig/tween.ts`, tested on random stacks in `tests/unit/explode.test.ts`). The layer that travels farthest (the top) leaves first and comes home last. Layers that move up are lifted by the ones below them, layers that move down are pushed down by the ones above.
@@ -87,7 +89,22 @@ One temperature ramp for heat and flow: deep blue, pale, amber, red (`thermal`, 
 Blocks (bevelled so edges catch light, closed so a section can be capped): `roundedBox, extrude, lathe, cylinder, tube, sleeve, bolt, boltCircle, boltRect, instances, merge`.
 
 ## Battery pack
-`buildBatteryPack(params?)`, `batteryPackParts`, `packLayout(params)`, `coolantLanes(layout)`. All positions come from relations (a layer sits on the one below), unit-tested for touching and not intersecting. About 2300 cells, instanced.
+`buildBatteryPack(params?)`, `batteryPackParts`, `packLayout(params)`, `coolantLanes(layout)`. All positions come from relations (a layer sits on the one below), unit-tested for touching and not intersecting. About 2300 cells, instanced. `params.pcm` adds a layer of phase change material to each module (see below), and `pcmParts` names it.
+
+## Cells
+`buildCell({ kind: 'cylindrical' | 'prismatic' | 'pouch', ...sizes })` and `cellParts(kind)`: one function, three shapes, neutral and without brands. Every shape has its case, the electrode layers in order (anode, separator, cathode, separator, with the copper and aluminium foils inside the electrodes), the tabs to the terminals, and (cylindrical and prismatic) the vent; the parts that are the same in every shape have the same rig names (`anode`, `separator`, `cathode`, `electrodes`, `positiveTerminal`, `negativeTerminal`). Layers are thicker than real ones so that a section shows them. Every part is a closed solid (tested), so a section is capped. A round cell is cut down its axis; a flat cell is cut across its layers, close up. The cut face of a section follows a heat field (`heat` with `cut`), so the heat along the radius shows where it is hottest: in the core. The reference slides are `020-cell`, `021-prismatic` and `022-pouch` (`decks/demo-3d`).
+
+## Journey from the pack to one cell
+`buildJourney()`, `journeyParts()`, `journeyCell()`: the battery pack with one cell of one module taken out of the module's instanced cells and replaced, in the same place and the same size and with the same sleeve, by a fully detailed cell (`buildCell`). The module really contains that cell (tested: position, size, and that exactly that one instance is switched off). One rig runs through pack, section, module and cell; the camera dives with `log` distance in equal ratios, so the flight is even over a change of scale of more than ten times; levels of detail are the ones the pack already has (far cells are cheap stand-ins, the one cell is always detailed, so nothing is swapped in front of the viewer). The move takes more time the further it dives (up to 4.4 s). Reference: `030-journey`.
+
+## Phase change material
+`buildBatteryPack({ pcm: {} })` adds a slab of wax with a hole for each cell (`Pcm_N`). Its look is one number, the liquid fraction `melt` (0 solid, 1 liquid), set per state with `params: { melt: 0.65 }`. The shader (`models/pcm.ts`, `meltHook`) works out the distance to the nearest cell from the cell lattice itself, so no geometry changes: wax next to a cell melts first and the front travels out to meet the next cell's front, the cells in the middle of a module start earlier, the liquid is amber and glossy, the solid is cream and matt, the front glows while it moves. Reference: `040-pcm` (a module with room between the cells so the wax is wide enough to see).
+
+## Camera paths
+`via` on a state (see the table): reference `050-moves` (orbit from below, lift over to a view from above, dive onto the section). `viaCamera` in `rig/tween.ts` adds the rise, the swing and the orbit to the plain blend; at progress 0 and 1 it adds nothing.
+
+## Stage point to part
+`SceneInfo.pick(x, y)` (browser side, on the description of a scene with a rig; stage pixels, 1920 wide) returns the friendly name of the part a person sees under that point, or null: hidden and see-through parts are not hit. For the comment tool.
 
 ## Offline and speed
 Draco and Meshopt decoders ship with the code.
@@ -108,9 +125,12 @@ Inspect, export and every manual-clock path (`?mode=still`) always draw at level
 
 Done in part 1: rig core, explode, cameras with `fit`/`box`/`frame`, show/hide/ghost/focus, section with caps, heat field, FlowPath, PartLabel with visible anchors, HeatLegend, ramps, battery pack at pack and module level, live orbit/hover/reset, demo deck of six steps.
 
+Done in part 2 so far: cells (`buildCell`), the journey from pack to one cell, the phase change layer with its melt, camera paths (lift, dive, under), `pick(x, y)`.
+
+Known weak spots: a close-up move that starts or ends at a close-up (section to detail, module to cell) can pass over the text, because `keepClear` only works between states that both show the whole model; the cut face of a section through the wax is one colour (the melt is visible from above, not in the section); the flat cells' section needs a close-up camera to show the layers; the module state in the journey has no ghost of its neighbours (they are hidden, a ghost of the whole pack under the title failed the contrast check).
+
 Next (part 2), in this order:
-1. Cell level and the dive (pack to module to cell in consecutive steps), phase-change filler (air, cold plate, PCM) and its melting state.
-2. `Dimension`.
+1. `Dimension`.
 3. Live: click focuses a part, `[` and `]` scrub between the previous and the current state.
 4. `lab/model.ts` (`lab model info | name | shot`) and its one registration in `lab/cli.ts`.
 5. Inspect rules in `lab/rules.ts`: `part-off-screen`, `label-overlap`, `unknown-part`; probe field for the visible share of each part (`RigRuntime.visibleShare` exists).

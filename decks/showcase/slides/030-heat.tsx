@@ -63,7 +63,7 @@ export default defineSlide({
         <Swap
           items={[
             { at: 'law', node: <p className="sc-p" style={{ fontSize: 56, fontWeight: 600 }}>Every cell, joint and wire resists the current. The resisting makes heat.</p> },
-            { at: 'current', node: <p className="sc-p" style={{ fontSize: 56, fontWeight: 600 }}>Current is the charge that moves each second. It is squared, so it counts twice.</p> },
+            { at: 'current', node: <p className="sc-p" style={{ fontSize: 56, fontWeight: 600 }}>Current is the charge that moves each second. It is squared, so a small rise matters.</p> },
             { at: 'resistance', node: <p className="sc-p" style={{ fontSize: 56, fontWeight: 600 }}>Resistance is everything in the way: the cell, its joints, the metal strips.</p> },
             { at: 'double', node: <h2 className="sc-h" style={{ fontSize: 100 }}>Double the current.<br /><span style={{ color: 'var(--hot)' }}>Four times</span> the heat.</h2> },
           ]}
