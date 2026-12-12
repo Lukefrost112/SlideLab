@@ -30,6 +30,16 @@ export interface CameraFit {
 }
 export type CameraRef = string | CameraFit
 
+/**
+ * The way the camera travels INTO a state, when it is not a straight blend:
+ * `lift`: it rises (pitch up, a little farther out) in the middle of the move and settles down again, to go over something;
+ * `dive`: it climbs and backs off first, then drops steeply onto the target;
+ * `under`: it swings below the horizon and orbits the model there, looking up, and ends at the target's own angle.
+ * Every one of them is exact at both ends. `amount` is the height of the rise in degrees (below the horizon for `under`), `turn` the angle of the orbit in degrees (`under` only; at least that much, ending on the target's yaw).
+ */
+export type CameraPath = 'lift' | 'dive' | 'under' | { kind: 'lift' | 'dive' | 'under'; amount?: number; turn?: number }
+export interface CameraVia { kind: 'lift' | 'dive' | 'under'; amount: number; turn: number } // amount and turn in radians
+
 export interface ExplodeSpec {
   axis?: Axis // default 'y'
   gap?: number // clear distance between layers (default 0.1)
@@ -60,8 +70,12 @@ export interface StateDef {
   explode?: ExplodeSpec
   /** The part of the picture the model may use in this state (added to / replacing the Scene's `frame`). It moves with the camera between states. */
   frame?: FrameInsets
+  /** How the camera gets here from another state (see `CameraPath`). Default: a straight, eased blend. */
+  via?: CameraPath
   cut?: CutSpec
   heat?: HeatSpec
+  /** Named numbers a material can read (a liquid fraction, a charge level): they tween with the state. A state that does not name one leaves it at 0. */
+  params?: Record<string, number>
   show?: NameList // '*' means every part
   hide?: NameList
   ghost?: NameList
@@ -116,6 +130,8 @@ export interface Frame {
   stagger: number // 0..0.8, from the explode spec
   stack?: Stack // present when the state explodes
   frame?: FrameInsets // the part of the picture the model was framed in
+  params?: Record<string, number> // see StateDef.params
+  via?: CameraVia // see StateDef.via
 }
 
 /** What the resolver needs to know about the model. */

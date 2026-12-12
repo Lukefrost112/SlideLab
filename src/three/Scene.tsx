@@ -406,7 +406,19 @@ function describe(state: RootState, src: string, runtime: SceneRuntime): Omit<Sc
     box: { x: round(origin.x), y: round(origin.y), w: round(canvas.width / k), h: round(canvas.height / k) },
     camera: { position: state.camera.position.toArray().map(round), fov: (state.camera as PerspectiveCamera).fov },
     parts: rig ? rig.parts : parts,
+    ...(runtime.rig ? { pick: (x: number, y: number) => pickAt(state, runtime, stage, canvas, x, y) } : {}),
   }
+}
+
+/** The part under a stage point (stage pixels, 1920 wide), found by casting a ray through the picture. */
+function pickAt(state: RootState, runtime: SceneRuntime, stage: DOMRect, canvas: DOMRect, x: number, y: number): string | null {
+  const rig = runtime.rig
+  if (!rig) return null
+  const k = stage.width / 1920
+  const cx = stage.left + x * k, cy = stage.top + y * k
+  if (cx < canvas.left || cx > canvas.right || cy < canvas.top || cy > canvas.bottom) return null
+  const ndc = new Vector2(((cx - canvas.left) / canvas.width) * 2 - 1, -(((cy - canvas.top) / canvas.height) * 2 - 1))
+  return rig.pick(ndc, state.camera as PerspectiveCamera)
 }
 
 function cornersOf(b: Box3): Vector3[] {

@@ -17,7 +17,8 @@ export class Sections {
   private root: Object3D[] = []
   private scene: Scene
 
-  constructor(scene: Scene, sources: CapSource[], plane: Plane, size: number) {
+  /** `tint` makes a cap follow the rig's heat colours (the cut face of a hot body shows how hot it is inside). */
+  constructor(scene: Scene, sources: CapSource[], plane: Plane, size: number, tint?: (m: MeshStandardMaterial) => void) {
     this.scene = scene
     const byColour = new Map<string, Mesh[]>()
     for (const s of sources) byColour.set(s.cap, [...(byColour.get(s.cap) ?? []), s.mesh])
@@ -50,7 +51,11 @@ export class Sections {
         color: new Color(colour), roughness: 0.6, metalness: 0, side: DoubleSide, stencilWrite: true, stencilRef: 0, stencilFunc: NotEqualStencilFunc,
         stencilFail: ReplaceStencilOp, stencilZFail: ReplaceStencilOp, stencilZPass: ReplaceStencilOp,
       })
-      mat.onBeforeCompile = (s) => {
+      tint?.(mat)
+      const tinted = mat.onBeforeCompile
+      if (tint) { mat.transparent = false; mat.customProgramCacheKey = () => 'rig-cap' }
+      mat.onBeforeCompile = (s, r) => {
+        tinted(s, r)
         s.uniforms.uHatch = hatch
         s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCapPos;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCapPos = (modelMatrix * vec4(position, 1.0)).xyz;')
         s.fragmentShader = s.fragmentShader

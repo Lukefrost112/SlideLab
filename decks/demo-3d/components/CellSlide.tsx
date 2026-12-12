@@ -1,0 +1,34 @@
+import { buildCell, HeatLegend, Kicker, PartLabel, Rig, Scene, Title } from 'slidelab'
+import type { CellKind } from 'slidelab'
+import { CELL_TEMPERATURE, cellRig } from './cell.ts'
+
+const rigs = new Map<CellKind, ReturnType<typeof cellRig>>()
+const rigOf = (k: CellKind) => rigs.get(k) ?? (rigs.set(k, cellRig(k)), rigs.get(k)!)
+
+/** One cell of the given shape: whole, taken apart, cut, and with the heat inside. */
+export function CellSlide(p: { kind: CellKind; kicker: string; title: string; case: string; case2?: string }) {
+  const rig = rigOf(p.kind)
+  const pouch = p.kind === 'pouch'
+  return (
+    <>
+      <Scene frame={{ left: 0.3, right: 0.2 }}>
+        <Rig rig={rig} object={() => buildCell({ kind: p.kind })} state={{ whole: 'whole', apart: 'apart', cut: 'cut', heat: 'heat' }} />
+        <PartLabel part={pouch ? 'pouch' : 'can'} at="cut" side="right">{p.case}</PartLabel>
+        <PartLabel part="anode" at="cut" side="right">Anode</PartLabel>
+        <PartLabel part="separator" at="cut" side="right">Separator</PartLabel>
+        <PartLabel part="cathode" at="cut" side="right">Cathode</PartLabel>
+        <PartLabel part="electrodes" at="apart" until="cut" side="right">Layers</PartLabel>
+        {!pouch && <PartLabel part="vent" at="apart" until="cut" side="right">Vent</PartLabel>}
+        <PartLabel part="positiveTerminal" at="apart" until="cut" side="right">Positive terminal</PartLabel>
+        <PartLabel part="negativeTerminal" at="apart" until="cut" side="right">Negative terminal</PartLabel>
+      </Scene>
+      <div style={{ position: 'absolute', left: 'var(--margin)', top: 'var(--margin)', width: 520, display: 'flex', flexDirection: 'column', gap: 20 }}>
+        <Kicker>{p.kicker}</Kicker>
+        <Title size="heading">{p.title}</Title>
+      </div>
+      <div style={{ position: 'absolute', left: 'var(--margin)', bottom: 'var(--margin)' }}>
+        <HeatLegend range={CELL_TEMPERATURE.range} ramp={CELL_TEMPERATURE.ramp} unit={CELL_TEMPERATURE.unit} label="Cell temperature" height={260} at="heat" />
+      </div>
+    </>
+  )
+}
