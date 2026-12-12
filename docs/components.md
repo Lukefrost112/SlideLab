@@ -459,3 +459,24 @@ Not for: ranges that overlap or leave gaps (refused: every value must belong to 
 
 Errors: a gap or an overlap between ranges (names both), a range that does not go up, fewer than 2 or more than 6 ranges, a marker value outside all ranges.
 PDF: all text is in the picture layer; the marker is drawn at the last step's value.
+
+### Stages
+A timeline where the position along the line is a value (a temperature, a time): stages with their start values, an event picture and a note under each, and a curve above that grows by step. For things that escalate: each stage is darker than the last (the theme's sequential ramp), and the curve is drawn only up to the value the step has reached.
+
+Not for: stages that are not ordered by one value (use `Cycle` or a list), more than 7 stages.
+
+```tsx
+<Stages unit="°C" end={220} stages={[{ from: 60, label: 'Film breaks', note: 'Protective layer lets go', picture: <A />, at: 'onset' }, { from: 100, label: 'Venting', at: 'venting' }]}
+  curve={{ points: [[60, 0.2], [100, 1.1], [220, 128]], label: 'Heat released', unit: 'kW', reveal: { onset: 100, venting: 220 } }} />
+```
+
+| Prop | Meaning |
+|---|---|
+| `stages` | 2 to 7 of `{ from, label, note?, picture?, at?, color? }`; a stage lasts until the next one starts |
+| `end` | Where the last stage ends |
+| `unit` | Written after the axis numbers |
+| `curve` | `{ points: [x, y][], label, unit?, reveal: { step: x } }`: drawn up to `x` of the latest step that names one (the end is interpolated on its segment), with a dot, its value and a dotted line down to the bar |
+| `even` | Equal width for every stage |
+
+Errors: stages not going up, `end` not above the last start, a curve with fewer than 2 points, x not going up or outside the axis, a `reveal` outside the axis, a curve that would be shorter than 150 px (make the picture taller or drop the notes).
+PDF: all text is in the picture layer.

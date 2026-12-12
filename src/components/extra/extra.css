@@ -126,3 +126,14 @@
 .sl-zn-pin { position: absolute; width: 0; height: 84px; }
 .sl-zn-flag { position: absolute; top: 0; left: 0; transform: translateX(-50%); white-space: nowrap; padding: 4px 14px; background: var(--color-fg); color: var(--color-bg); font-family: var(--font-display); font-weight: var(--title-weight); font-size: var(--text-small); font-variant-numeric: tabular-nums; border-radius: var(--radius); }
 .sl-zn-needle { position: absolute; bottom: 0; left: -14px; width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 28px solid var(--color-fg); }
+
+/* Stages */
+.sl-sg { position: relative; flex: none; }
+.sl-sg-curve { position: absolute; left: 0; top: 0; overflow: visible; }
+.sl-sg-now { stroke: var(--color-accent); stroke-width: 3px; stroke-dasharray: 3 9; stroke-linecap: round; }
+.sl-sg-bar { position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 10px; font-family: var(--font-display); font-weight: var(--title-weight); font-size: calc(var(--text-body) * 0.9); letter-spacing: var(--title-tracking); line-height: 1.05; }
+.sl-sg-tick { position: absolute; font-size: var(--text-label); color: var(--color-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sl-sg-lower { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 8px; overflow: hidden; }
+.sl-sg-pic { flex: 1; min-height: 0; width: 100%; display: flex; align-items: flex-start; justify-content: center; overflow: hidden; }
+.sl-sg-note { font-size: var(--text-small); line-height: 1.2; text-align: center; }
+.sl-sg-curve .sl-value { fill: var(--color-fg); }
