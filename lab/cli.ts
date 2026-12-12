@@ -7,6 +7,7 @@ import type { Args } from './args.ts'
 import { claim, readClaim, release } from './claims.ts'
 import { LabError } from './errors.ts'
 import { buildDecks } from './build.ts'
+import { commentsCmd } from './comments-cli.ts'
 import { newDeck, newSlide } from './scaffold.ts'
 import { existingServer, startServer, withServer } from './server.ts'
 import { parseSpec } from './spec.ts'
@@ -25,6 +26,10 @@ const HELP = `lab: SlideLab command line.  Usage: npx lab <command> [args]
                                The demo website: landing page + decks under demo/ (default dist/site).
   new slide <deck> <name>      Add decks/<deck>/slides/NNN-<name>.tsx from the template.
   new deck <name> [--root dir] Scaffold a deck (default root: decks/).
+  comments [--deck d] [--all] [--json]
+                               What people asked for: words, file and line, picture, step. Works with no server.
+  comments done|reply|reopen|wontfix <id> "text" [--as name]
+                               Answer a comment. watch [--deck d] prints new ones as they arrive.
   claim <slide> [--as name]    Say you are working on a slide (.lab/claims). Fails if another agent holds it.
   release <slide> [--as name]  Give it back.
   help                         This text.
@@ -194,6 +199,8 @@ async function main(): Promise<number> {
         console.log(`created ${r.dir}${r.note ? `\n${r.note}` : ''}`)
       } else throw new LabError('Usage: npx lab new slide <deck> <name>  |  npx lab new deck <name> [--root dir]')
       return 0
+    case 'comments':
+      return commentsCmd(args)
     case 'claim':
     case 'release': {
       const target = args.positional[1]

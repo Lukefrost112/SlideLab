@@ -1,0 +1,108 @@
+/* Comment tools. Quiet: nothing here is drawn until comment mode is on, and it never touches the stage's own tree.
+   Dark glass with a hairline edge reads on any slide colour; one accent (the same pink as the frame in the cropped pictures). */
+.lab-cm {
+  --cm-ink: #eef1f6;
+  --cm-dim: #a4adbd;
+  --cm-bg: rgba(15, 17, 24, 0.94);
+  --cm-line: rgba(255, 255, 255, 0.16);
+  --cm-accent: #ff2d95;
+  --cm-done: #7e8798;
+  font: 400 14px/1.45 'Inter', system-ui, sans-serif;
+  color: var(--cm-ink);
+}
+.lab-cm *, .lab-cm *::before, .lab-cm *::after { box-sizing: border-box; }
+.lab-cm button { font: inherit; color: inherit; cursor: pointer; }
+.lab-cm-mono { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; letter-spacing: 0.01em; }
+
+/* bar */
+.lab-cm-bar {
+  position: fixed; left: 14px; bottom: 14px; z-index: 9010;
+  display: flex; gap: 2px; padding: 4px; border-radius: 12px; background: var(--cm-bg); border: 1px solid var(--cm-line);
+  backdrop-filter: blur(10px); transition: opacity 0.25s; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+}
+.lab-cm-bar[data-idle='true'] { opacity: 0; pointer-events: none; }
+.lab-cm-btn {
+  display: inline-flex; align-items: center; gap: 8px; height: 40px; min-width: 40px; padding: 0 12px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--cm-ink);
+}
+.lab-cm-btn:hover { background: rgba(255, 255, 255, 0.1); }
+.lab-cm-btn:focus-visible { outline: 2px solid var(--cm-accent); outline-offset: -2px; }
+.lab-cm-btn[aria-pressed='true'] { background: var(--cm-accent); color: #fff; }
+.lab-cm-btn kbd { font: 500 11px 'JetBrains Mono', monospace; opacity: 0.65; }
+.lab-cm-badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--cm-accent); color: #fff; font: 600 12px/20px 'JetBrains Mono', monospace; text-align: center; }
+
+/* picking */
+.lab-cm-capture { position: fixed; inset: 0; z-index: 9000; cursor: crosshair; touch-action: none; }
+.lab-cm-box { position: fixed; z-index: 9001; pointer-events: none; border-radius: 2px; }
+.lab-cm-hover { outline: 2px dashed var(--cm-accent); outline-offset: 0; box-shadow: 0 0 0 1px #fff, 0 0 0 3px rgba(0, 0, 0, 0.4); background: rgba(255, 45, 149, 0.08); }
+.lab-cm-picked { outline: 3px solid var(--cm-accent); box-shadow: 0 0 0 1px #fff, 0 0 0 4px rgba(0, 0, 0, 0.45); background: rgba(255, 45, 149, 0.12); }
+.lab-cm-drag { outline: 2px solid #fff; box-shadow: 0 0 0 1px var(--cm-accent), 0 0 0 3px rgba(0, 0, 0, 0.4); background: rgba(255, 45, 149, 0.1); }
+.lab-cm-tag {
+  position: absolute; left: -2px; bottom: calc(100% + 6px); max-width: 360px; padding: 3px 8px; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: var(--cm-bg); color: var(--cm-ink); border: 1px solid var(--cm-line);
+}
+.lab-cm-tag[data-below='true'] { bottom: auto; top: calc(100% + 6px); }
+
+/* pins */
+.lab-cm-pin {
+  position: fixed; z-index: 9005; width: 30px; height: 30px; margin: -15px 0 0 -15px; display: grid; place-items: center; padding: 0;
+  border-radius: 50% 50% 50% 4px; border: 2px solid #fff; background: var(--cm-accent); color: #fff; font: 700 13px 'JetBrains Mono', monospace;
+  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.5), 0 3px 10px rgba(0, 0, 0, 0.4);
+}
+.lab-cm-pin[data-status='done'], .lab-cm-pin[data-status='wontfix'] { background: var(--cm-done); }
+.lab-cm-pin[data-on='true'] { transform: scale(1.18); z-index: 9006; }
+
+/* composer */
+.lab-cm-card {
+  position: fixed; z-index: 9020; width: 340px; padding: 12px; border-radius: 12px; background: var(--cm-bg); border: 1px solid var(--cm-line);
+  backdrop-filter: blur(10px); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+.lab-cm-card h3 { margin: 0 0 2px; font: 600 14px 'Inter', sans-serif; }
+.lab-cm-src { margin: 0 0 8px; color: var(--cm-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lab-cm-card textarea, .lab-cm-input {
+  width: 100%; min-height: 96px; resize: vertical; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--cm-line); background: rgba(255, 255, 255, 0.06); color: var(--cm-ink); font: 400 15px/1.45 'Inter', sans-serif;
+}
+.lab-cm-input { min-height: 0; height: 36px; margin-bottom: 8px; }
+.lab-cm-card textarea:focus, .lab-cm-input:focus { outline: 2px solid var(--cm-accent); outline-offset: 0; }
+.lab-cm-row { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 8px; }
+.lab-cm-row .lab-cm-hint { margin-right: auto; color: var(--cm-dim); }
+.lab-cm-go, .lab-cm-ghost { height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--cm-line); background: transparent; }
+.lab-cm-go { background: var(--cm-accent); border-color: transparent; color: #fff; font-weight: 600; }
+.lab-cm-go:disabled { opacity: 0.45; cursor: default; }
+.lab-cm-ghost:hover { background: rgba(255, 255, 255, 0.1); }
+.lab-cm-error { margin: 8px 0 0; padding: 6px 8px; border-radius: 6px; background: rgba(255, 80, 80, 0.16); color: #ffd2d2; }
+
+/* side list */
+.lab-cm-panel {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 9015; width: 360px; display: flex; flex-direction: column; background: var(--cm-bg); border-left: 1px solid var(--cm-line); backdrop-filter: blur(12px);
+}
+.lab-cm-head { display: flex; align-items: center; gap: 6px; padding: 10px 10px 8px 14px; border-bottom: 1px solid var(--cm-line); }
+.lab-cm-head h2 { margin: 0 auto 0 0; font: 600 15px 'Inter', sans-serif; }
+.lab-cm-tabs { display: flex; gap: 4px; padding: 8px 10px; border-bottom: 1px solid var(--cm-line); }
+.lab-cm-tab { height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--cm-line); background: transparent; font-size: 13px; }
+.lab-cm-tab[aria-pressed='true'] { background: rgba(255, 255, 255, 0.14); }
+.lab-cm-list { flex: 1; overflow: auto; margin: 0; padding: 8px; list-style: none; }
+.lab-cm-item { margin: 0 0 8px; padding: 10px; border-radius: 10px; border: 1px solid var(--cm-line); background: rgba(255, 255, 255, 0.04); }
+.lab-cm-item[data-on='true'] { border-color: var(--cm-accent); }
+.lab-cm-item[data-status='done'], .lab-cm-item[data-status='wontfix'] { opacity: 0.78; }
+.lab-cm-meta { display: flex; gap: 8px; align-items: center; color: var(--cm-dim); }
+.lab-cm-num { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 11px; background: var(--cm-accent); color: #fff; font: 700 12px 'JetBrains Mono', monospace; }
+.lab-cm-item[data-status='done'] .lab-cm-num, .lab-cm-item[data-status='wontfix'] .lab-cm-num { background: var(--cm-done); }
+.lab-cm-text { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.lab-cm-thread { margin: 8px 0 0; padding: 0; list-style: none; }
+.lab-cm-thread li { margin: 4px 0; padding: 6px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.07); white-space: pre-wrap; overflow-wrap: anywhere; }
+.lab-cm-thread li[data-kind='done'] { background: rgba(80, 200, 140, 0.18); }
+.lab-cm-thread li b { font-weight: 600; }
+.lab-cm-pic { display: block; width: 100%; margin-top: 8px; border-radius: 6px; border: 1px solid var(--cm-line); }
+.lab-cm-empty { padding: 24px 14px; color: var(--cm-dim); }
+.lab-cm-warn { margin: 8px; padding: 8px 10px; border-radius: 8px; background: rgba(255, 190, 60, 0.16); color: #ffe2a8; }
+
+.lab-cm-faint { background: transparent; }
+
+/* On a phone the slide buttons (TouchNav) sit along the bottom or the sides: they stay on top and nothing of ours hides them. */
+@media (pointer: coarse) {
+  .touch-nav { z-index: 9100; }
+  .lab-cm-bar { bottom: 92px; }
+  .lab-cm-panel { width: min(360px, 100vw); padding-bottom: 96px; }
+  .lab-cm-card { max-width: calc(100vw - 16px); }
+}
