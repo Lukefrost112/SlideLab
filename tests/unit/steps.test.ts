@@ -133,3 +133,87 @@ describe('hooks', () => {
     expect(() => mount(0, () => createElement(Reveal, { at: 'nope', children: null }))).toThrow(/names step "nope"/)
   })
 })
+
+// ---- quick reversals ----
+
+/** Small seeded generator (LCG): the same sequences every run. */
+function lcg(seed: number): () => number {
+  let x = seed
+  return () => (x = (x * 1664525 + 1013904223) % 4294967296) / 4294967296
+}
+
+const fuzzSteps = normalizeSteps(['a', 'b', 'c', 'd', 'e'])
+
+/** Every kind of value the hooks can follow, an eased one with a delay, and a Reveal; all as one string. */
+function Everything() {
+  const n = useMotion(useStepValue({ a: 0, c: 100, d: 40 }, { duration: 0.6 }))
+  const v = useMotion(useStepValue({ a: [0, 0], b: [10, 5], d: [3, 9] } as Record<string, number[]>, { duration: 0.4, delay: 0.1, ease: 'back.out(2)' }))
+  const r = useMotion(useStepValue({ a: { x: 0 }, c: { x: 7 }, e: { x: -2 } } as Record<string, Record<string, number>>, { duration: 1, ease: 'none' }))
+  const s = useMotion(useStepValue({ a: 'one', c: 'two', e: 'three' } as Record<string, string>, { duration: 0.3 }))
+  const f = useMotion(useStepValue({ a: false, d: true } as Record<string, boolean>, { duration: 0.2 }))
+  return createElement(
+    'div',
+    null,
+    createElement('p', { id: 'values' }, JSON.stringify([n, v, r, s, f])),
+    createElement(Reveal, { at: 'b', until: 'd', children: createElement('span', null, 'x') }),
+    createElement(Reveal, { at: 'c', from: { x: 40, scale: 0.5 }, children: createElement('span', null, 'y') }),
+  )
+}
+
+function mountAt(index: number) {
+  const host = document.body.appendChild(document.createElement('div'))
+  const root = createRoot(host)
+  const render = (i: number) => act(() => root.render(createElement(StepProvider, { steps: fuzzSteps, index: i }, createElement(Everything))))
+  render(index)
+  return {
+    render,
+    html: () => host.innerHTML,
+    unmount: () => {
+      act(() => root.unmount())
+      host.remove()
+    },
+  }
+}
+
+describe('quick reversals', () => {
+  it('Right then Left before the clock ticks goes back to where it was (the move to b must not win)', () => {
+    clock.reset()
+    const view = mountAt(0)
+    const start = view.html()
+    view.render(1)
+    view.render(0)
+    act(() => clock.seek(5000))
+    expect(view.html()).toBe(start)
+    view.unmount()
+    gsap.globalTimeline.clear()
+  })
+
+  it('200 random key sequences end exactly where a fresh mount at the last step does', () => {
+    const rnd = lcg(20260101)
+    for (let run = 0; run < 200; run++) {
+      clock.reset()
+      let step = Math.floor(rnd() * fuzzSteps.length)
+      const view = mountAt(step)
+      const moves: string[] = []
+      const count = 2 + Math.floor(rnd() * 8)
+      for (let i = 0; i < count; i++) {
+        // mostly one step either way, sometimes a jump; a pause that is often zero (back to back), sometimes mid-move
+        const next = rnd() < 0.75 ? Math.min(fuzzSteps.length - 1, Math.max(0, step + (rnd() < 0.5 ? 1 : -1))) : Math.floor(rnd() * fuzzSteps.length)
+        const wait = rnd() < 0.4 ? 0 : Math.floor(rnd() * 900)
+        moves.push(`${next}+${wait}`)
+        step = next
+        view.render(step)
+        if (wait > 0) act(() => clock.advance(wait))
+      }
+      act(() => clock.advance(8000))
+      const settled = view.html()
+      view.unmount()
+      gsap.globalTimeline.clear()
+      clock.reset()
+      const fresh = mountAt(step)
+      const expected = fresh.html()
+      fresh.unmount()
+      expect(settled, `run ${run}: ${moves.join(' ')}`).toBe(expected)
+    }
+  })
+})

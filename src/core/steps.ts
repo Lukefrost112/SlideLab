@@ -89,11 +89,14 @@ function isRecord(v: unknown): v is Record<string, number> {
 
 class Motion<T> implements MotionRef<T> {
   current: T
+  /** Where the latest move is heading, as JSON. `current` only gets there when the move ends: it stays put until the first tick. */
+  heading: string
   private listeners = new Set<(v: T) => void>()
   private tween: gsap.core.Tween | null = null
 
   constructor(initial: T) {
     this.current = initial
+    this.heading = JSON.stringify(initial)
   }
 
   subscribe = (fn: (value: T) => void): (() => void) => {
@@ -101,9 +104,12 @@ class Motion<T> implements MotionRef<T> {
     return () => this.listeners.delete(fn)
   }
 
+  /** Head for `target` from wherever the value is now, dropping any move still under way. */
   to(target: T, opts: MotionOptions): void {
     this.kill()
+    this.heading = JSON.stringify(target)
     const from = this.current
+    if (JSON.stringify(from) === this.heading) return // a move that never started (or was reversed before its first tick) has nowhere to go
     const ease = gsap.parseEase(opts.ease ?? 'power2.inOut')
     const progress = { p: 0 }
     this.tween = gsap.to(progress, {
@@ -140,7 +146,8 @@ export function useStepValue<T extends Tweenable>(map: Record<string, T>, opts: 
   optsRef.current = opts
   useEffect(() => {
     const m = motion.current!
-    if (JSON.stringify(m.current) !== key) m.to(JSON.parse(key) as T, optsRef.current)
+    // Compare with where the value is heading, not with where it is: a move that has not ticked yet has not changed `current`.
+    if (m.heading !== key) m.to(JSON.parse(key) as T, optsRef.current)
   }, [key])
   useEffect(() => () => motion.current?.kill(), [])
   return motion.current
