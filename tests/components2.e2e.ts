@@ -20,7 +20,7 @@ await withServer(async (url) => {
     const scale = await page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('.stage')!).transform).a)
     check(Math.abs(scale - viewport.width / 1920) < 0.01, `${tag}: stage is scaled`, String(scale))
     const val = () => page.$eval('.sl-ba-handle', (e) => Number(e.getAttribute('aria-valuenow')))
-    const step = () => page.evaluate(() => window.__lab.state().step)
+    const step = () => page.evaluate(() => window.__lab.state().step ?? '')
     const boxRect = () => page.$eval('.sl-ba', (e) => { const r = e.getBoundingClientRect(); return { left: r.left, width: r.width } })
     check((await step()) === 'start' && (await val()) === 50, `${tag}: starts at step start, divider 50`, `${await step()} ${await val()}`)
 

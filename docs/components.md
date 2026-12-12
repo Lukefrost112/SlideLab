@@ -321,3 +321,22 @@ Not for: more than two things (use `Filmstrip`), or things that are not the same
 Dragging and keys: press on the handle or the strip around the line and drag. A click elsewhere still steps the deck. Tab puts the focus on the handle (a slider): the arrows move it by 5, Page Up and Page Down by 20, Home and End to the ends. While the handle has focus the arrows belong to it; Escape (or a drag, or Tab) hands them back to the deck. Works under the scaled stage because it uses the pointer's share of the box, not pixels.
 Errors: a position outside 0 to 1, naming the step.
 PDF: the divider is at the position of the last step; both corner words that are in view are text.
+
+### Scatter
+Dots on two axes with the same axes, colours and direct labels as `Plot`. Each group is named above itself (no legend), colours follow the theme's fixed order, and an optional dashed least-squares line goes through a group. A third number per point makes the dot's area follow it.
+
+Not for: more than four groups (the error says so: fold the small ones into "Other" or draw one chart per group), or a trend on a log axis (refused). There is no second y axis, on purpose: two measures of different size belong in two charts, because a shared plot invites reading a crossing that means nothing.
+
+```tsx
+<Scatter x={{ label: 'Cost', unit: '$ per kWh' }} y={{ label: 'Energy', unit: 'Wh per kg' }}
+  series={[{ label: 'Family A', data: [[70, 130], [78, 147], [86, 142]], trend: true }, { label: 'Family B', data: [[140, 220], [147, 211]], at: 'b' }]} />
+```
+
+| Prop | Meaning |
+|---|---|
+| `series` | `{ label, data: [x, y] or [x, y, size], color, trend, at, names }`, 1 to 4 |
+| `x`, `y` | As `Plot`: `{ domain, scale, label, unit, ticks, compact, format }` |
+| `size` | Dot radius in pixels, default 13 |
+
+Errors: no groups or more than four, a group with no points, a value that is not a finite number, more names than points, a trend with fewer than 2 points or all the same x.
+PDF: chart text is in the picture, as for `Plot`.
