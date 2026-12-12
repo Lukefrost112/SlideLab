@@ -46,7 +46,9 @@ export function evaluate(input: RuleInput): Issue[] {
     if ((textual(e) || e.kind === 'math') && e.font && e.font.size < MIN_FONT) {
       flag('font-too-small', 'error', e, `${at(e)} is ${e.font.size}px (minimum ${MIN_FONT}px)`, 'Use a larger text token.')
     }
-    if (textual(e) && e.contrast !== undefined && e.contrast < 4.5) {
+    // Text with no ink under another element: that is the finding. Its contrast against whatever it is under means nothing.
+    const by = textual(e) && e.hidden && e.hidden.lines > 0 ? coveredBy(elements, e) : undefined
+    if (textual(e) && !by && e.contrast !== undefined && e.contrast < 4.5) {
       const bad = e.contrast < 3
       flag('contrast', bad ? 'error' : 'warn', e, `${at(e)} has contrast ${e.contrast.toFixed(1)}:1 against what is behind it (needs ${bad ? 3 : 4.5})`, 'Change the text colour or the background behind it.')
     }
@@ -54,8 +56,7 @@ export function evaluate(input: RuleInput): Issue[] {
       const bad = e.distorted >= 0.1
       flag('image-distorted', bad ? 'error' : 'warn', e, `${at(e)} is stretched: shown ${Math.round(e.distorted * 100)}% off its own aspect ratio`, 'Give it the right width and height, or use object-fit: cover or contain.')
     }
-    if (e.hidden && e.hidden.lines > 0 && !(e.contrast !== undefined && e.contrast < 3)) {
-      const by = coveredBy(elements, e)
+    if (e.hidden && e.hidden.lines > 0 && (by || !(e.contrast !== undefined && e.contrast < 3))) {
       flag('text-covered', 'error', e, `${at(e)}: ${e.hidden.lines === e.hidden.of ? 'all' : `${e.hidden.lines} of ${e.hidden.of}`} line(s) show no ink at all${by ? `, covered by ${label(by)} at ${by.src || 'unknown source'}` : ''}`, 'Move it out from under the other element, or raise its z-index.')
     }
     if (e.missingAlt) flag('missing-alt', 'error', e, `Image ${at(e)} has no alt attribute`, 'Add alt="description", or alt="" if it is decoration.')
