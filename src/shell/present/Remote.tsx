@@ -8,7 +8,7 @@ import { JumpBox } from './Jump.tsx'
 import { Picture, Presenter } from './Presenter.tsx'
 import { firstSlide, useRelayStatus } from './relay.ts'
 import { ToolSurface } from './ToolSurface.tsx'
-import { useWakeLock } from './Tools.tsx'
+import { useToolKeys, useWakeLock } from './Tools.tsx'
 import { formatElapsed } from './timer.ts'
 import { useTalkTimer } from './useTimer.ts'
 import { inkKey, setTool, toggleBlack, toggleTool, useToolState } from './toolState.ts'
@@ -67,6 +67,7 @@ function PhoneRemote(props: { deck: string; slide: string; step?: string; neighb
   const tools = useToolState()
   const { timer } = useTalkTimer(props.deck, props.slide, stepId)
   const [jump, setJump] = useState(false)
+  useToolKeys(props.deck, () => keyRef.current) // also what hears the other windows about the tool and the ink
   useWakeLock()
   // The pad is a laser (or a spotlight). The pen belongs to the tablet.
   useEffect(() => {

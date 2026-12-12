@@ -32,6 +32,8 @@ export interface PresentOptions {
   log?: (line: string) => void
   /** Tests give their own clock for the lock-out. */
   now?: () => number
+  /** For tests: treat the computer's own addresses like any other device (no free pass for loopback), to try the rules of `--lan` without a network. */
+  strictLoopback?: boolean
 }
 
 export interface PresentServer {
@@ -40,6 +42,8 @@ export interface PresentServer {
   lanAddresses: string[]
   pairing: Pairing
   relay: Relay
+  /** Cut every connection and refuse new ones for `ms`: what a bad network does. For tests and for trying the "reconnecting" screens. */
+  interrupt(ms: number): void
   stop(): Promise<void>
 }
 
@@ -88,7 +92,10 @@ export async function startPresentServer(o: PresentOptions): Promise<PresentServ
 
   const hostOk = (req: IncomingMessage) => hosts.has(req.headers.host ?? '')
   const addr = (req: IncomingMessage) => req.socket.remoteAddress
-  const authorized = (req: IncomingMessage) => isLoopback(addr(req)) || pairing.has(cookieToken(req.headers.cookie))
+  const local = (req: IncomingMessage) => !o.strictLoopback && isLoopback(addr(req))
+  const authorized = (req: IncomingMessage) => local(req) || pairing.has(cookieToken(req.headers.cookie))
+  const conns = new Set<Conn>()
+  let heldUntil = 0
 
   const server: Server = createServer((req, res) => {
     const common = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' }
@@ -162,11 +169,13 @@ export async function startPresentServer(o: PresentOptions): Promise<PresentServ
     const url = new URL(req.url ?? '/', 'http://x')
     if (url.pathname !== '/relay') return refuse(404, 'Not Found')
     if (!hostOk(req) || !sameOrigin(req.headers.origin, req.headers.host)) return refuse(403, 'Forbidden')
-    if (!authorized(req) && !o.lan) return refuse(403, 'Forbidden')
-    const loopback = isLoopback(addr(req))
+    if (!authorized(req) && !o.lan && !o.strictLoopback) return refuse(403, 'Forbidden')
+    if (Date.now() < heldUntil) return refuse(503, 'Service Unavailable')
+    const loopback = local(req)
     const cookie = cookieToken(req.headers.cookie)
     const conn: Conn | null = accept(req, socket, MAX_FRAME)
     if (!conn) return
+    conns.add(conn)
     let client: Client | null = null
     const timer = setTimeout(() => conn.close(4408, 'no hello'), 5000)
     conn.onMessage = (text) => {
@@ -196,6 +205,7 @@ export async function startPresentServer(o: PresentOptions): Promise<PresentServ
       log(`${role === 'host' ? 'a window of the laptop' : 'a device'} joined (${relay.size} connected)`)
     }
     conn.onClose = () => {
+      conns.delete(conn)
       clearTimeout(timer)
       if (client) {
         relay.leave(client.id)
@@ -215,6 +225,10 @@ export async function startPresentServer(o: PresentOptions): Promise<PresentServ
     lanAddresses: lan,
     pairing,
     relay,
+    interrupt(ms) {
+      heldUntil = Date.now() + ms
+      for (const c of [...conns]) c.close(1012, 'interrupted')
+    },
     stop: () =>
       new Promise<void>((ok) => {
         server.closeAllConnections()

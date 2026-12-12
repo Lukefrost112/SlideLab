@@ -61,10 +61,16 @@ function offerInk(ws: WebSocket, deck: string): void {
 export function startRelay(deck: string, role: 'host' | 'remote'): () => void {
   let ws: WebSocket | null = null
   let stopped = false
+  let online = false
   let retry = 0
   let timer = 0
+  // Ink made while the road was down is kept and sent once it is back (the rest of what happened meanwhile comes in the snapshot).
+  const pending: Wire[] = []
   const detach = attachRelay((m: Wire) => {
-    if (!ws || ws.readyState !== WebSocket.OPEN) return
+    if (!ws || ws.readyState !== WebSocket.OPEN || !online) {
+      if (m.t === 'ink' && pending.length < 200) pending.push(m)
+      return
+    }
     if (m.t === 'ptr' && m.phase === 'move' && ws.bufferedAmount > 100_000) return // a slow road skips pointer moves instead of lagging
     ws.send(JSON.stringify(m))
   })
@@ -88,14 +94,22 @@ export function startRelay(deck: string, role: 'host' | 'remote'): () => void {
         applySnapshot(s, role)
         synced = true
         retry = 0
+        online = true
         setStatus('online')
-        if (role === 'host') offerInk(socket, deck)
+        // The laptop's windows say what they have and where they are (the relay may have missed it while the road was down).
+        if (role === 'host') {
+          offerInk(socket, deck)
+          const r = currentRoute()
+          if (r.kind === 'slide' && r.step) socket.send(JSON.stringify({ t: 'pos', deck, slide: r.slide, step: r.step }))
+        }
+        for (const m of pending.splice(0)) socket.send(JSON.stringify(m))
         return
       }
       const m = parseWire(raw, deck)
       if (m) deliver(m)
     }
     socket.onclose = (e) => {
+      online = false
       if (ws === socket) ws = null
       if (stopped) return
       // 4401: not paired (the cookie is gone). Trying again will not help; the pairing page will.
