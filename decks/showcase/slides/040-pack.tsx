@@ -72,9 +72,9 @@ export default defineSlide({
           <div style={{ gridArea: '1 / 1' }}><HeatLegend range={CELLS.range} ramp={CELLS.ramp} unit={CELLS.unit} label="Cells" ticks={5} height={340} at="field" until="flow" /></div>
           <div style={{ gridArea: '1 / 1' }}><HeatLegend range={COOLANT.range} ramp={COOLANT.ramp} unit={COOLANT.unit} label="Liquid, own scale" ticks={4} height={340} at="flow" /></div>
         </div>
-        <div className="sc-abs" style={{ left: 1560, top: 800, width: 300 }}>
+        <div className="sc-abs" style={{ left: 1560, top: 780, width: 300 }}>
           <Reveal at="law">
-            <p className="sc-small sc-num" style={{ fontWeight: 700 }}>0.1 kg/s × 3 500 J/(kg·K) × 3 K ≈ 1 kW</p>
+            <p className="sc-small sc-num" style={{ fontWeight: 700 }}>0.1 kg/s<br />× 3 500 J/(kg·K)<br />× 3 K<br />= 1 050 W ≈ 1 kW</p>
           </Reveal>
         </div>
         <Sample at="field" until="flow">Sample data. Cells about 26 to 55 °C</Sample>
