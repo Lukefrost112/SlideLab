@@ -49,7 +49,7 @@ export const pack = defineRig({
       heat: { field, range: TEMPERATURE.range, ramp: TEMPERATURE.ramp },
     },
     coolant: {
-      hide: [...outside, 'modules', 'busbars', 'electronics'], ghost: ['tray'],
+      hide: [...outside, 'modules', 'busbars', 'electronics', 'plateTop'], ghost: ['tray'],
       camera: { fit: ['coolantPlate'], from: 'top', margin: 1.1 },
     },
   },
@@ -67,4 +67,5 @@ export const coolantRoute: [number, number, number][] = (() => {
   pts.push([out, C.y, C.z[C.lanes - 1]!])
   return pts
 })()
-export const coolantRadius = Math.min(C.channel * 0.32, C.height * 0.3)
+export const coolantRadius = C.channel * 0.5 // the band is about 55% of the channel wide
+export const coolantFlat = (C.height * 0.28) / coolantRadius

@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { useThree } from '@react-three/fiber'
-import { AdditiveBlending, BufferGeometry, Color, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, SphereGeometry, Vector3 } from 'three'
+import { BufferGeometry, Color, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, SphereGeometry, Vector3 } from 'three'
 import { random } from '../core/random.ts'
 import { useStep, useStepValue } from '../core/steps.ts'
 import { roundedPath } from './blocks.ts'
@@ -30,6 +30,8 @@ export interface FlowPathProps {
   rate?: number
   /** Radius of a particle and half the width of the ribbon (default 0.006). */
   radius?: number
+  /** Squash the flow up and down (1 = round, 0.2 = a flat band). For a channel that is wide and shallow. */
+  flat?: number
   seed?: number
   at?: string
   until?: string
@@ -61,14 +63,16 @@ export function FlowPath(props: FlowPathProps) {
     const kind = props.kind ?? 'both'
     const mats: MeshBasicMaterial[] = []
     if (kind !== 'particles') {
-      const ribbon = ribbonMesh(geo, r * 0.55, colourAt)
+      const ribbon = ribbonMesh(geo, r * 0.55, colourAt, props.flat ?? 1)
+      ribbon.renderOrder = 5 // after the parts it runs inside (they are transparent too, and would paint over it)
       mats.push(ribbon.material as MeshBasicMaterial)
       group.add(ribbon)
     }
     const count = kind === 'ribbon' ? 0 : (props.count ?? 90)
-    const particles = new InstancedMesh(new SphereGeometry(r, 16, 12), new MeshBasicMaterial({ transparent: true, toneMapped: false, blending: AdditiveBlending, depthWrite: false }), Math.max(1, count))
+    const particles = new InstancedMesh(new SphereGeometry(r * 0.38, 16, 12), new MeshBasicMaterial({ transparent: true, toneMapped: false, depthWrite: false }), Math.max(1, count))
     particles.count = count
     particles.frustumCulled = false
+    particles.renderOrder = 6
     mats.push(particles.material as MeshBasicMaterial)
     group.add(particles)
     const seed = props.seed ?? 1
@@ -79,6 +83,7 @@ export function FlowPath(props: FlowPathProps) {
     const period = geo.timeTotal(1) * (geo.length / rate) // seconds for one lap at the base speed
     scene.add(group)
     const m = new Matrix4()
+    const flatV = new Vector3(1, props.flat ?? 1, 1)
     const v = new Vector3()
     const update = (ms: number) => {
       const rig = props.follow ? runtime.rig : null
@@ -94,7 +99,7 @@ export function FlowPath(props: FlowPathProps) {
         geo.pointAt(u, v)
         v.x += lateral[i]![0] * r * 0.9
         v.z += lateral[i]![1] * r * 0.9
-        particles.setMatrixAt(i, m.makeTranslation(v.x, v.y, v.z))
+        particles.setMatrixAt(i, m.makeTranslation(v.x, v.y, v.z).scale(flatV))
         particles.setColorAt(i, colourAt(u))
       }
       particles.instanceMatrix.needsUpdate = true
@@ -107,7 +112,7 @@ export function FlowPath(props: FlowPathProps) {
       group.traverse((o) => { const me = o as Mesh; if (me.geometry) me.geometry.dispose() })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [runtime, scene, geo, props.follow, props.kind, props.ramp, props.range?.join(','), props.count, props.rate, props.radius, props.seed, props.value])
+  }, [runtime, scene, geo, props.follow, props.kind, props.ramp, props.range?.join(','), props.count, props.rate, props.radius, props.flat, props.seed, props.value])
   return null
 }
 
@@ -152,8 +157,8 @@ function buildRoute(corners: Vec3[], bend: number, speed: (u: number) => number)
   }
 }
 
-function ribbonMesh(route: Route, radius: number, colourAt: (u: number) => Color): Mesh {
-  const rings = 160, radial = 10
+function ribbonMesh(route: Route, radius: number, colourAt: (u: number) => Color, flat: number): Mesh {
+  const rings = Math.min(4000, Math.max(160, Math.ceil(route.length / 0.01))), radial = 12
   const pos: number[] = [], col: number[] = [], idx: number[] = []
   const p = new Vector3(), q = new Vector3(), t = new Vector3(), n = new Vector3(), b = new Vector3()
   let prevN = new Vector3(0, 1, 0)
@@ -170,7 +175,7 @@ function ribbonMesh(route: Route, radius: number, colourAt: (u: number) => Color
     const c = colourAt(u)
     for (let k = 0; k < radial; k++) {
       const a = (k / radial) * Math.PI * 2
-      pos.push(p.x + (n.x * Math.cos(a) + b.x * Math.sin(a)) * radius, p.y + (n.y * Math.cos(a) + b.y * Math.sin(a)) * radius, p.z + (n.z * Math.cos(a) + b.z * Math.sin(a)) * radius)
+      pos.push(p.x + (n.x * Math.cos(a) + b.x * Math.sin(a)) * radius, p.y + (n.y * Math.cos(a) + b.y * Math.sin(a)) * radius * flat, p.z + (n.z * Math.cos(a) + b.z * Math.sin(a)) * radius)
       col.push(c.r, c.g, c.b)
     }
   }

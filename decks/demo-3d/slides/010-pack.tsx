@@ -1,5 +1,5 @@
 import { buildBatteryPack, defineSlide, FlowPath, HeatLegend, Kicker, PartLabel, Reveal, Rig, Scene, Title } from 'slidelab'
-import { COOLANT, coolantRadius, coolantRoute, pack, TEMPERATURE } from '../components/pack.ts'
+import { COOLANT, coolantFlat, coolantRadius, coolantRoute, pack, TEMPERATURE } from '../components/pack.ts'
 
 function Heading(p: { at: string; until?: string; kicker: string; title: string }) {
   return (
@@ -33,7 +33,7 @@ export default defineSlide({
         <PartLabel part="windings" at="detail" until="temperatures" side="right">Electrode winding</PartLabel>
         <PartLabel part="pads" at="detail" until="temperatures" side="right">Thermal pad</PartLabel>
         <PartLabel part="coolantPlate" at="detail" until="temperatures" side="right">Cooling plate</PartLabel>
-        <FlowPath path={coolantRoute} follow="coolantPlate" at="coolant" ramp={COOLANT.ramp} range={COOLANT.range} bend={0.012} radius={coolantRadius} count={220} />
+        <FlowPath path={coolantRoute} follow="coolantPlate" at="coolant" ramp={COOLANT.ramp} range={COOLANT.range} bend={0.012} radius={coolantRadius} flat={coolantFlat} count={260} />
       </Scene>
       <div style={{ position: 'absolute', left: 'var(--margin)', top: 'var(--margin)', width: 520 }}>
         <Heading at="assembled" until="exploded" kicker="Traction battery" title="Closed, it is a slab" />

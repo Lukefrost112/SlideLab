@@ -107,6 +107,7 @@ export function coolantLanes(L: PackLayout, lanes = 12) {
 /** Friendly part names for rigs (see `defineRig`). Pack-level parts plus a family per module part, so one module can be taken apart on its own. */
 export const batteryPackParts: PartMap = {
   coolantPlate: 'CoolantPlate',
+  plateTop: 'Plate_Top',
   coolantPorts: 'CoolantPorts',
   tray: 'Tray',
   crossMembers: 'CrossMembers',
