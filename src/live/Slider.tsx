@@ -60,7 +60,7 @@ export function Slider(props: SliderProps) {
   installGuard()
 
   // 44 screen pixels at least: the stage may be scaled down to a phone's width, so the handle grows by 1 / scale.
-  const size = Math.max(56, Math.ceil(44 / scale))
+  const size = Math.max(72, Math.ceil(44 / scale))
   const hit = Math.max(96, size + 16)
   const span = def.max - def.min
   const frac = (v: number) => (v - def.min) / span

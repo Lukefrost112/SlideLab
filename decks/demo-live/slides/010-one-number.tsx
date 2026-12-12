@@ -8,7 +8,7 @@ export default defineSlide({
   master: { section: 'Live models' },
   notes: 'Drag the handle: the heat follows I squared times R. Double click returns the handle to the value of the step.',
   component: () => (
-    <Frame title="Double the current, quadruple the heat" kicker="Live model">
+    <Frame title="Double the current, quadruple the heat">
       <Model of={heating} steps={{ base: { current: 100 }, double: { current: 200 } }}>
         <Columns cols="1.2:1" gap={5} grow align="center">
           <Stack gap={5}>

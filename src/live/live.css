@@ -13,9 +13,9 @@
 .sl-slider-marks { height: 40px; }
 .sl-slider-mark, .sl-slider-tick { position: absolute; left: calc(var(--f) * 100%); transform: translateX(-50%); white-space: nowrap; font-size: var(--text-label); line-height: 1.1; }
 .sl-slider-tick { top: 12px; color: var(--color-muted); }
-.sl-slider-tick::before { content: ''; position: absolute; left: 50%; top: -12px; width: var(--rule-thin); height: 10px; background: var(--color-muted); transform: translateX(-50%); }
+.sl-slider-tick::before { content: ''; position: absolute; left: 50%; top: -12px; width: max(var(--rule-thin), 2px); height: 10px; background: var(--color-muted); transform: translateX(-50%); }
 .sl-slider-mark { bottom: 0; font-weight: 600; padding-bottom: 14px; }
-.sl-slider-mark::after { content: ''; position: absolute; left: 50%; bottom: 0; width: var(--rule); height: 10px; background: var(--color-fg); transform: translateX(-50%); }
+.sl-slider-mark::after { content: ''; position: absolute; left: 50%; bottom: 0; width: max(var(--rule), 3px); height: 12px; background: var(--color-fg); transform: translateX(-50%); }
 .sl-slider-mark[data-anchor='start'] { transform: none; }
 .sl-slider-mark[data-anchor='start']::after { left: 0; transform: none; }
 .sl-slider-mark[data-anchor='end'] { transform: translateX(-100%); }
@@ -24,22 +24,22 @@
 .sl-slider-zone { position: relative; height: var(--hit); touch-action: none; cursor: grab; }
 .sl-slider-zone:active { cursor: grabbing; }
 .sl-slider-track { position: absolute; left: calc(var(--h) / 2); right: calc(var(--h) / 2); top: 0; bottom: 0; }
-.sl-slider-rail, .sl-slider-danger, .sl-slider-fill { position: absolute; top: 50%; height: 10px; margin-top: -5px; border-radius: min(var(--radius), 5px); }
+.sl-slider-rail, .sl-slider-danger, .sl-slider-fill { position: absolute; top: 50%; height: 14px; margin-top: -7px; border-radius: min(var(--radius), 7px); }
 .sl-slider-rail { left: 0; right: 0; background: color-mix(in srgb, var(--color-fg) 22%, transparent); }
 .sl-slider-danger { background: color-mix(in srgb, var(--color-danger) 38%, transparent); }
 .sl-slider-fill { left: 0; background: var(--color-accent); }
 .sl-slider-fill-danger { background: var(--color-danger); }
-.sl-slider-ghost { position: absolute; top: 50%; left: calc(var(--g) * 100%); width: var(--h); height: var(--h); transform: translate(-50%, -50%); box-sizing: border-box; border: var(--rule) dashed var(--color-muted); border-radius: min(var(--radius), 50%); pointer-events: none; }
+.sl-slider-ghost { position: absolute; top: 50%; left: calc(var(--g) * 100%); width: var(--h); height: var(--h); transform: translate(-50%, -50%); box-sizing: border-box; border: max(var(--rule), 3px) dashed var(--color-muted); border-radius: min(var(--radius), 50%); pointer-events: none; }
 .sl-slider-handle {
   position: absolute; top: 50%; left: calc(var(--f) * 100%); width: var(--h); height: var(--h); transform: translate(-50%, -50%);
   box-sizing: border-box; background: var(--color-fg); border-radius: min(var(--radius), 50%); cursor: inherit; outline: none;
-  box-shadow: 0 0 0 var(--rule) var(--color-bg);
+  box-shadow: 0 0 0 max(var(--rule), 3px) var(--color-bg);
 }
 /* a grip: two short lines the colour of the ground */
-.sl-slider-handle::before, .sl-slider-handle::after { content: ''; position: absolute; top: 28%; bottom: 28%; width: var(--rule-thin); background: var(--color-bg); }
-.sl-slider-handle::before { left: calc(50% - 7px); }
-.sl-slider-handle::after { left: calc(50% + 6px); }
-.sl-slider-handle:focus-visible { outline: var(--rule) solid var(--color-accent); outline-offset: 8px; }
+.sl-slider-handle::before, .sl-slider-handle::after { content: ''; position: absolute; top: 28%; bottom: 28%; width: max(var(--rule-thin), 3px); background: var(--color-bg); }
+.sl-slider-handle::before { left: calc(50% - 11px); }
+.sl-slider-handle::after { left: calc(50% + 8px); }
+.sl-slider-handle:focus-visible { outline: max(var(--rule), 4px) solid var(--color-accent); outline-offset: 8px; }
 
 /* ---- Readout ---- */
 .sl-readout { display: flex; flex-direction: column; gap: 8px; color: var(--color-fg); }

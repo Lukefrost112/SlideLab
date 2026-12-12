@@ -12,7 +12,7 @@ export default defineSlide({
   steps: ['light', 'heavy', 'limit'],
   master: { section: 'Live models' },
   component: () => (
-    <Frame title="Along the cooling channel the last cells run hottest" kicker="Live model">
+    <Frame title="The last cells run hottest">
       <Model of={channel} steps={{ light: { current: 100 }, heavy: { current: 200 }, limit: { current: 250 } }}>
         <Stack gap={5} grow justify="center">
           <Columns cols="1.6:1" gap={5} align="end">

@@ -60,7 +60,7 @@ export const cooled = defineModel({
   name: 'cooled',
   inputs: { current, flow: { label: 'Coolant flow', unit: 'L/min', min: 0.2, max: 6, step: 0.1, value: 1.5 } },
   outputs: ({ current, flow }) => {
-    const UA = 12 // W/K, surface between module and water
+    const UA = 20 // W/K, surface between module and water
     const heat = thermal.jouleHeat(current, RESISTANCE)
     const steady = (f: number) => AMBIENT + heat / thermal.coolingConductance(UA, f * LITRE_PER_MIN, WATER)
     const curve = Array.from({ length: 59 }, (_, i) => [0.2 + i * 0.1, steady(0.2 + i * 0.1)] as [number, number])

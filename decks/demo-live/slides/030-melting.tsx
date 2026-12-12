@@ -23,17 +23,21 @@ export default defineSlide({
   steps: ['bare', 'wax', 'more'],
   master: { section: 'Live models' },
   component: () => (
-    <Frame title="While the wax melts the module stays at the melting temperature" kicker="Live model">
+    <Frame title="Melting wax holds the temperature flat">
       <Model of={melting} steps={{ bare: { wax: 0 }, wax: { wax: 0.5 }, more: { wax: 1 } }}>
-        <Columns cols="1:1.75" gap={5} grow align="stretch">
+        <Columns cols="1:1.9" gap={5} grow align="stretch">
           <Stack gap={4} justify="between">
-            <Readout output="plateau" scale={1 / 60} unit="min" none="no plateau" size="large" label="Flat for" />
-            <Readout output="reach" scale={1 / 60} unit="min" none="over 60" size="medium" label={`Reaches ${LIMIT} °C after`} vs="step" />
-            <Slider input="wax" />
+            <Stack gap={4}>
+              <Readout output="plateau" scale={1 / 60} unit="min" none="none" size="large" label="Flat for" />
+              <Readout output="reach" scale={1 / 60} unit="min" none="over 60" size="medium" label={`Reaches ${LIMIT} \u00b0C after`} vs="bare" />
+            </Stack>
+            <Slider input="wax" ticks={5} />
           </Stack>
-          <Curves />
+          <Stack gap={3} grow>
+            <Curves />
+            <SampleNote>Constant 200 W. Wax data (200 kJ/kg, melts at 40 °C) is invented.</SampleNote>
+          </Stack>
         </Columns>
-        <SampleNote>Constant 200 W. Wax data (200 kJ/kg, melts at 40 °C) is invented.</SampleNote>
       </Model>
     </Frame>
   ),

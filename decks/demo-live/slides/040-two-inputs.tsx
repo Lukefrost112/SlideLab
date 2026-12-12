@@ -1,4 +1,4 @@
-import { Columns, defineSlide, Frame, Line, Model, Plot, Points, Readout, Rule, Slider, Stack, useModel } from 'slidelab'
+import { Columns, defineSlide, Frame, Line, Model, Note, Plot, Points, Readout, Rule, Slider, Stack, useModel } from 'slidelab'
 import { LIMIT, cooled } from '../components/pack.ts'
 import { SampleNote } from '../components/Sample.tsx'
 
@@ -7,10 +7,11 @@ function Steady() {
   return (
     <Plot
       x={{ label: 'Coolant flow', unit: 'L/min', domain: [0, 6], ticks: 6 }}
-      y={{ label: 'Steady temperature', unit: '°C', domain: [20, 100], ticks: 5 }}
+      y={{ label: 'Steady temperature', unit: '°C', domain: [20, 80], ticks: 5 }}
       title="Steady module temperature against coolant flow for the current set by the slider; more flow helps less and less"
     >
-      <Rule y={LIMIT} color="danger" label={`Limit ${LIMIT} °C`} />
+      <Rule y={LIMIT} color="danger" />
+      <Note x={4.8} y={LIMIT} dx={0} dy={64} anchor="middle">{`Limit ${LIMIT} °C`}</Note>
       <Line data={o.curve} color="accent" endDot={false} />
       <Points data={o.here} color="fg" size={14} />
     </Plot>
@@ -19,23 +20,25 @@ function Steady() {
 
 export default defineSlide({
   title: 'Two inputs',
-  steps: ['gentle', 'hard', 'more-water'],
+  steps: ['gentle', 'hard', 'thin', 'more-water'],
   master: { section: 'Live models' },
   component: () => (
-    <Frame title="More water helps less and less; the current matters more" kicker="Live model">
-      <Model of={cooled} steps={{ gentle: { current: 100, flow: 1.5 }, hard: { current: 200 }, 'more-water': { flow: 4 } }}>
-        <Columns cols="1:1.5" gap={5} grow align="stretch">
-          <Stack gap={3} justify="between">
+    <Frame title="More water helps less and less">
+      <Model of={cooled} steps={{ gentle: { current: 100, flow: 1.5 }, hard: { current: 200 }, thin: { flow: 0.5 }, 'more-water': { flow: 4 } }}>
+        <Columns cols="1:1.9" gap={5} grow align="stretch">
+          <Stack gap={4} justify="between">
             <Columns cols={2} gap={4}>
-              <Readout output="steady" size="large" label="Settles at" alert={(T) => T > LIMIT} />
-              <Readout output="rise" size="large" label="Water warms by" />
+              <Readout output="steady" size="medium" label="Settles at" alert={(T) => T > LIMIT} />
+              <Readout output="rise" size="medium" label="Water warms by" />
             </Columns>
-            <Slider input="current" ticks={5} danger={[150, 250]} />
-            <Slider input="flow" ticks={3} />
+            <Slider input="current" ticks={false} danger={[150, 250]} />
+            <Slider input="flow" ticks={false} />
           </Stack>
-          <Steady />
+          <Stack gap={3} grow>
+            <Steady />
+            <SampleNote>Surface 20 W/K and inlet water at 25 °C are invented.</SampleNote>
+          </Stack>
         </Columns>
-        <SampleNote>Surface 12 W/K and inlet water at 25 °C are invented.</SampleNote>
       </Model>
     </Frame>
   ),

@@ -13,7 +13,7 @@ function Curve() {
     >
       <Rule y={LIMIT} color="danger" label={`Limit ${LIMIT} °C`} />
       <Line data={outputs.curve} color="accent" endDot={false} />
-      {at !== null && at < 60 && <Note x={at} y={LIMIT} dx={50} dy={90} anchor="start">{`${at.toFixed(1)} min`}</Note>}
+      {at !== null && at < 60 && <Note x={at} y={LIMIT} dx={at > 40 ? -40 : 40} dy={-90}>{`${at.toFixed(1)} min`}</Note>}
     </Plot>
   )
 }
@@ -23,17 +23,18 @@ export default defineSlide({
   steps: ['safe', 'hot'],
   master: { section: 'Live models' },
   component: () => (
-    <Frame title="The harder it is pushed, the sooner the module reaches its limit" kicker="Live model">
+    <Frame title="More current, an earlier limit">
       <Model of={heating} steps={{ safe: { current: 100 }, hot: { current: 200 } }}>
-        <Columns cols="1:1.75" gap={5} grow align="stretch">
+        <Columns cols="1:1.9" gap={5} grow align="stretch">
           <Stack gap={4} justify="between">
-            <Readout output="reach" scale={1 / 60} unit="min" none="never" size="large" label={`Reaches ${LIMIT} °C after`} alert={(m) => m < 60} />
-            <Readout output="settles" size="medium" label="Settles at" alert={(T) => T > LIMIT} />
+            <Readout output="reach" scale={1 / 60} unit="min" none="never" size="hero" label={`Reaches ${LIMIT} \u00b0C after`} alert={(m) => m < 60} />
             <Slider input="current" ticks={5} danger={[150, 250]} />
           </Stack>
-          <Curve />
+          <Stack gap={3} grow>
+            <Curve />
+            <SampleNote>Module and cooling values are invented.</SampleNote>
+          </Stack>
         </Columns>
-        <SampleNote>Module and cooling values are invented.</SampleNote>
       </Model>
     </Frame>
   ),

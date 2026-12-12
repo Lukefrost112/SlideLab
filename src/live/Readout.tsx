@@ -46,7 +46,8 @@ export function Readout(props: ReadoutProps) {
   const fmt = (v: number) => formatNumber(v * k, { sig: props.sig, decimals: props.decimals })
   const shown = value === null ? none : fmt(value)
   const range = store.model.ranges[name]
-  const widest = Math.max(none.length, ...(range ? [fmt(range[0]), fmt(range[1])].map((s) => s.length) : [shown.length]))
+  // as wide as the widest number it can show (not the words for "does not happen": those may be wider and then the box just grows)
+  const widest = Math.max(...(range ? [fmt(range[0]), fmt(range[1]), ...(value === null ? [] : [shown])].map((s) => s.length) : [shown.length]))
   const ratio = props.vs && value !== null && ref !== null ? formatRatio(value, ref) : null
   const against = props.vs === true ? 'step' : props.vs
   const alert = value !== null && props.alert?.(value * k) === true

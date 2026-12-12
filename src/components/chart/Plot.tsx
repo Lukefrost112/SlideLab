@@ -175,13 +175,13 @@ function PlotSvg(props: PlotProps & { width: number; height: number }) {
   if (labelled.length) {
     const wanted: number[] = []
     const which: number[] = []
-    series.forEach((k, i) => {
+    kids.forEach((k, i) => { // i is the position among all children: it is what each Line gets as `_slot`, so a Rule or Band before the lines must count
       if (kindOf(k) !== 'Line' || !(k.props as { label?: string }).label) return
       const pts = pickByStep(isRecord(seriesData(k)) ? (seriesData(k) as Record<string, unknown[]>) : { _: seriesData(k) as unknown[] }, isRecord(seriesData(k)) ? ids : ['_'], isRecord(seriesData(k)) ? step.index : 0) as Pt[]
       const last = pts.at(-1)
       if (last) { wanted.push(sy(last[1])); which.push(i) }
     })
-    const placed = spreadLabels(wanted, 36, top + 14, top + h - 8)
+    const placed = spreadLabels(wanted, 42, top + 14, top + h - 8)
     which.forEach((i, n) => { labelDy[i] = placed[n]! - wanted[n]! })
   }
 
