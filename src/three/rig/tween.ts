@@ -1,6 +1,6 @@
 import { emptyField, farAlong, neutralPart, normalise } from './resolve.ts'
 import { MAX_SPOTS } from './types.ts'
-import type { Bounds, CameraFrame, CutFrame, Frame, HeatField, HeatFrame, PartValues, Vec3 } from './types.ts'
+import type { Bounds, CameraFrame, CutFrame, Frame, HeatField, HeatFrame, PartValues, Stack, Vec3 } from './types.ts'
 
 // Pure: any frame to any frame. progress 0 gives `from` exactly and 1 gives `to` exactly, so a step always ends in the same picture.
 
@@ -44,7 +44,7 @@ export function blendFrames(from: Frame, to: Frame, progress: number, o: BlendOp
   const p = clamp01(progress)
   if (p >= 1) return to
   if (p <= 0) return from
-  // Parts leave in assembly order when they explode and come back in reverse; `stagger` is how much of the move is spent waiting.
+  // The part that travels farthest (the top one) leaves first and comes home last; `stagger` is how much of the move is spent waiting.
   const spread = Math.max(from.stagger, to.stagger)
   const leaving = to.guides >= from.guides
   const move = windowed(p, PHASE.parts[0], PHASE.parts[1])
@@ -57,10 +57,12 @@ export function blendFrames(from: Frame, to: Frame, progress: number, o: BlendOp
   for (const n of Object.keys(to.parts)) {
     const a = from.parts[n] ?? neutralPart()
     const b = to.parts[n]!
-    const rank = leaving ? b.rank : 1 - a.rank
+    const rank = leaving ? 1 - b.rank : a.rank
     const own = spread > 0 ? easeInOut((rawMove - spread * rank) / (1 - spread)) : move
     parts[n] = blendPart(a, b, own, show, ghost, heat)
   }
+  const stack = to.stack ?? from.stack
+  if (stack) separate(parts, stack, from, to)
   return {
     parts,
     camera: blendCamera(from.camera, to.camera, cameraEase(p, o.cameraSlope)),
@@ -68,8 +70,57 @@ export function blendFrames(from: Frame, to: Frame, progress: number, o: BlendOp
     heat: blendHeat(from.heat, to.heat, heat),
     guides: mix(from.guides, to.guides, move),
     stagger: to.stagger,
+    ...(stack ? { stack } : {}),
   }
 }
+
+/**
+ * The rule that keeps an exploding model honest: along the explode axis the order of the layers never changes and the gap between two
+ * neighbours never gets smaller than the smaller of what it is at the start and at the end of the move (so a part never goes
+ * through the one beside it, whatever the timing, and also after a move was interrupted half way). Parts that move up are lifted by the
+ * ones below them, parts that move down are pushed down by the ones above them.
+ */
+export function separate(parts: Record<string, PartValues>, stack: Stack, from: Frame, to: Frame): void {
+  const L = stack.layers
+  const n = L.length
+  if (n < 2) return
+  const ax = stack.axis
+  const at = (f: Record<string, PartValues>, k: number): number => f[L[k]!.members[0]!]?.offset[ax] ?? 0
+  const sf = L.map((_, k) => at(from.parts, k))
+  const st = L.map((_, k) => at(to.parts, k))
+  const s = L.map((_, k) => at(parts, k))
+  const gap = (k: number, o: number[]) => L[k + 1]!.lo + o[k + 1]! - (L[k]!.hi + o[k]!)
+  const floor = L.slice(0, -1).map((_, k) => Math.min(gap(k, sf), gap(k, st)))
+  const up = L.map((_, k) => sf[k]! + st[k]! >= -1e-9)
+  for (let pass = 0; pass < n; pass++) {
+    let moved = false
+    for (let k = 1; k < n; k++) {
+      if (!up[k]) continue
+      const least = s[k - 1]! + L[k - 1]!.hi - L[k]!.lo + floor[k - 1]!
+      if (s[k]! < least - 1e-12) { s[k] = least; moved = true }
+    }
+    for (let k = n - 2; k >= 0; k--) {
+      if (up[k]) continue
+      const most = s[k + 1]! + L[k + 1]!.lo - L[k]!.hi - floor[k]!
+      if (s[k]! > most + 1e-12) { s[k] = most; moved = true }
+    }
+    if (!moved) break
+  }
+  for (let k = 0; k < n; k++) {
+    const d = s[k]! - at(parts, k)
+    if (d === 0) continue
+    for (const m of L[k]!.members) {
+      const v = parts[m]
+      if (v) parts[m] = { ...v, offset: withAxis(v.offset, ax, v.offset[ax] + d) }
+    }
+    for (const [child, parent] of Object.entries(stack.follow)) {
+      if (!L[k]!.members.includes(parent)) continue
+      const v = parts[child]
+      if (v) parts[child] = { ...v, offset: withAxis(v.offset, ax, v.offset[ax] + d) }
+    }
+  }
+}
+const withAxis = (o: Vec3, ax: number, value: number): Vec3 => { const r: Vec3 = [o[0], o[1], o[2]]; r[ax] = value; return r }
 
 /** How long a move should take, in seconds: 2.2 to 3.2 depending on how far the camera turns and moves in and how far the parts travel. */
 export function moveSeconds(from: Frame, to: Frame, bounds: Bounds): number {

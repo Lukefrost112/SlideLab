@@ -37,19 +37,20 @@ export const pack = defineRig({
     top: { position: [0.35, 2.3, 1.2], target: [0, 0.03, 0], fov: 28 },
   },
   states: {
-    assembled: { camera: { fit: 'all', from: 'hero', yaw: 34, margin: 0.95 } },
+    assembled: { frame: { left: 0, right: 0, top: 0.2, bottom: 0.03 }, camera: { fit: 'all', from: 'hero', yaw: 34, margin: 1.04 } },
     exploded: {
+      frame: { left: 0.3, right: 0.24 },
       camera: { fit: 'all', from: 'low', yaw: -14, margin: 1.0 },
       explode: { axis: 'y', gap: 0.11, stagger: 0.5, follow: { servicePlug: 'tray', coolantPorts: 'coolantPlate' } },
     },
-    cutaway: { camera: { fit: 'all', from: 'front', yaw: 14, pitch: 28, margin: 1.0 }, cut: { normal: [0, 0, 1], at: L.rowCentre(1), cap: 'solid' } },
-    detail: { camera: { fit: 'all', box: detail, from: 'front', yaw: -16, pitch: 10, margin: 1.3 }, cut: { normal: [0, 0, 1], at: L.rowCentre(1), cap: 'solid' } },
+    cutaway: { frame: { left: 0, right: 0, top: 0.24, bottom: 0.03 }, camera: { fit: 'all', from: 'front', yaw: 14, pitch: 28, margin: 1.06 }, cut: { normal: [0, 0, 1], at: L.rowCentre(1), cap: 'solid' } },
+    detail: { frame: { left: 0.38, right: 0.24, top: 0, bottom: 0 }, camera: { fit: 'all', box: detail, from: 'front', yaw: -16, pitch: 10, margin: 1.3 }, cut: { normal: [0, 0, 1], at: L.rowCentre(1), cap: 'solid' } },
     temperatures: {
-      hide: outside, focus: 'cells', camera: { fit: 'cells', from: 'top', yaw: 34, margin: 1.1 },
+      frame: { left: 0.25, right: 0, top: 0, bottom: 0 }, hide: outside, focus: 'cells', camera: { fit: 'cells', from: 'top', yaw: 34, margin: 1.22 },
       heat: { field, range: TEMPERATURE.range, ramp: TEMPERATURE.ramp },
     },
     coolant: {
-      hide: [...outside, 'modules', 'busbars', 'electronics', 'plateTop'], ghost: ['tray'],
+      frame: { left: 0.25, right: 0, top: 0, bottom: 0 }, hide: [...outside, 'modules', 'busbars', 'electronics', 'plateTop'], ghost: ['tray'],
       camera: { fit: ['coolantPlate'], from: 'top', yaw: -20, margin: 1.1 },
     },
   },
