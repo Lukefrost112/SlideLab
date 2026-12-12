@@ -29,7 +29,7 @@ export function writeQaFixtures(extRoot: string): void {
 function Clean() {
   return (
     <Frame title="Looks busy, is fine">
-      <div style={{ position: 'absolute', left: 0, top: 150, display: 'flex', gap: 40 }}>
+      <div style={{ position: 'absolute', left: 0, top: 0, display: 'flex', gap: 40 }}>
         {['42', '97', '13'].map((n) => (
           <div key={n} style={{ lineHeight: 0.8 }}>
             <div style={{ fontSize: 200, fontWeight: 800 }}>{n}</div>
@@ -37,16 +37,16 @@ function Clean() {
           </div>
         ))}
       </div>
-      <p style={{ position: 'absolute', left: 0, top: 650, width: 500, margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>A very long caption that is cut with an ellipsis on purpose</p>
-      <div style={{ position: 'absolute', left: 900, top: 700, transform: 'rotate(-12deg)', background: '#facc15', color: '#111827', padding: '10px 24px', fontSize: 40, fontWeight: 800 }}>NEW</div>
-      <div style={{ position: 'absolute', left: 900, top: 400, fontSize: 120, fontWeight: 900, WebkitTextFillColor: 'transparent', WebkitTextStroke: '3px #fde68a' }}>OUTLINE</div>
+      <p style={{ position: 'absolute', left: 0, top: 380, width: 500, margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>A very long caption that is cut with an ellipsis on purpose</p>
+      <div style={{ position: 'absolute', left: 900, top: 420, transform: 'rotate(-12deg)', background: '#facc15', color: '#111827', padding: '10px 24px', fontSize: 40, fontWeight: 800 }}>NEW</div>
+      <div style={{ position: 'absolute', left: 900, top: 0, fontSize: 120, fontWeight: 900, WebkitTextFillColor: 'transparent', WebkitTextStroke: '3px #1e3a5f' }}>OUTLINE</div>
     </Frame>
   )
 }
 export default defineSlide({ title: 'Clean', component: Clean })\n`,
     // Chart labels in a clipped group: the clip does not touch them (visible, must be real text, page stays layered), or hides
     // them completely at this step (not on the slide: no inspect error, not in the PDF text).
-    '060-clip.tsx': `${head}export default defineSlide({ title: 'Clip', component: () => <Frame title="Clipped labels"><svg viewBox="0 0 800 400" style={{ position: 'absolute', left: 0, top: 0, width: 1100, height: 550 }}><defs><clipPath id="qa-clip"><rect x="0" y="0" width="500" height="400" /></clipPath></defs><g clipPath="url(#qa-clip)"><text x="40" y="100" fontSize="36" fill="#111">Visible label</text><text x="600" y="200" fontSize="36" fill="#111">Hiddenword</text></g></svg><p style={{ position: 'absolute', left: 0, top: 600, margin: 0, clipPath: 'inset(0 100% 0 0)' }}>Clippedaway</p><p style={{ position: 'absolute', left: 0, top: 660, margin: 0, opacity: 0 }}>Transparentword</p><p style={{ position: 'absolute', left: 0, top: 720, margin: 0 }}>Shown after all</p></Frame> })\n`,
+    '060-clip.tsx': `${head}export default defineSlide({ title: 'Clip', component: () => <Frame title="Clipped labels"><svg viewBox="0 0 800 400" style={{ position: 'absolute', left: 0, top: 0, width: 800, height: 400 }}><defs><clipPath id="qa-clip"><rect x="0" y="0" width="500" height="400" /></clipPath></defs><g clipPath="url(#qa-clip)"><text x="40" y="100" fontSize="36" fill="#111">Visible label</text><text x="600" y="200" fontSize="36" fill="#111">Hiddenword</text></g></svg><p style={{ position: 'absolute', left: 0, top: 420, margin: 0, clipPath: 'inset(0 100% 0 0)' }}>Clippedaway</p><p style={{ position: 'absolute', left: 0, top: 480, margin: 0, opacity: 0 }}>Transparentword</p><p style={{ position: 'absolute', left: 0, top: 540, margin: 0 }}>Shown after all</p></Frame> })\n`,
     '070-blur.tsx': `${head}export default defineSlide({ title: 'Blur', component: () => <Frame title="Blurred"><p style={{ position: 'absolute', left: 0, top: 300, margin: 0, fontSize: 80, filter: 'blur(1.5px)' }}>Blurry but searchable</p></Frame> })\n`,
     '050-ticking.tsx': `${head}
 function Ticking() {
@@ -97,10 +97,10 @@ export async function qaChecks(env: RuntimeEnv): Promise<void> {
   // SVG text is real text; the rotated line is there too.
   const text = await pdftotext(full)
   for (const w of ['Controller', 'Glowing words here', 'Plain words after the maths']) check(text.includes(w), `pdftotext finds "${w}"`)
-  // Slanted text is one real line in the file; pdftotext's default reading order cuts it into letters, -bbox lists the words it found.
-  const words = [...(await pdftotext(full, ['-bbox'])).matchAll(/>([^<]+)<\/word>/g)].map((m) => m[1])
-  const at = words.indexOf('Rotated')
-  check(at >= 0 && words[at + 1] === 'feedback', 'rotated SVG text is real text in the PDF (words "Rotated feedback" in pdftotext -bbox)', words.join(' ').slice(0, 300))
+  // Slanted text is one real line in the file; pdftotext's default reading order cuts it into letters, -raw keeps the content order.
+  // Content order, spaces ignored: poppler's raw mode drops the space glyphs of letter-spaced text (the file has them, ToUnicode maps them to U+0020).
+  const raw = (await pdftotext(full, ['-raw'])).replace(/\s+/g, '')
+  check(raw.includes('Rotatedfeedback'), 'rotated SVG text is real text in the PDF (pdftotext -raw)', raw.slice(0, 200))
   // Maths: the TeX reading is in place as invisible text, and the glyphs are in the picture (no KaTeX font in the file).
   check(/frac\{a\+b\}\{c\}/.test(text) && /sqrt/.test(text), 'maths has its TeX as selectable text', text.slice(0, 300))
   const fonts = (await run('pdffonts', [full])).stdout
