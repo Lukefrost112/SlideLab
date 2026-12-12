@@ -39,10 +39,7 @@ export async function openSession(browser: Browser, baseUrl: string, scale = 1):
     messages.push({ type: m.type(), text: m.text() })
   })
   page.on('pageerror', (e) => messages.push({ type: 'error', text: e.message }))
-  page.on('requestfailed', (r) => failedRequests.push(r.url()))
-  page.on('response', (r) => {
-    if (r.status() >= 400) failedRequests.push(r.url())
-  })
+  watchRequests(page, failedRequests, blockedOutside)
 
   let loaded = false
   async function load() {
@@ -78,6 +75,29 @@ export async function openSession(browser: Browser, baseUrl: string, scale = 1):
     },
     close: () => context.close(),
   }
+}
+
+/** A request that ends with "aborted" was cancelled by the page itself (a reload, a navigation), not refused by the server. */
+export const isAbort = (errorText: string | undefined) => /ERR_ABORTED|aborted|cancel/i.test(errorText ?? '')
+
+/**
+ * Collect urls that failed to load. A full page reload (Vite does one when it finds a new dependency, or after a file
+ * change) cancels the requests still in flight, and starts a new document: neither may leave a false asset-failed behind.
+ */
+export function watchRequests(page: Pick<Page, 'on' | 'mainFrame'>, failed: string[], blocked: string[]): void {
+  page.on('request', (r) => {
+    // A new document: what the old one had in flight or failed is not this slide's business.
+    if (r.isNavigationRequest() && r.frame() === page.mainFrame()) {
+      failed.length = 0
+      blocked.length = 0
+    }
+  })
+  page.on('requestfailed', (r) => {
+    if (!isAbort(r.failure()?.errorText)) failed.push(r.url())
+  })
+  page.on('response', (r) => {
+    if (r.status() >= 400) failed.push(r.url())
+  })
 }
 
 function cleanError(e: unknown): Error {

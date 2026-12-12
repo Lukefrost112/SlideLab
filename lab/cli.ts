@@ -1,7 +1,7 @@
 #!/usr/bin/env -S node --disable-warning=ExperimentalWarning
 import { resolve } from 'node:path'
 import type { DeckListing, SlideReport } from '../src/core/types.ts'
-import { flag, parseArgs } from './args.ts'
+import { flag, numberFlag, parseArgs } from './args.ts'
 import type { Args } from './args.ts'
 import { claim, readClaim, release } from './claims.ts'
 import { LabError } from './errors.ts'
@@ -88,21 +88,23 @@ async function inspectCmd(args: Args): Promise<number> {
 async function exportCmd(args: Args): Promise<number> {
   const deck = args.positional[1]
   if (!deck) throw new LabError('Usage: npx lab export <deck> [--slides a,b] [--max-mb 10]')
+  const maxMB = numberFlag(args, 'max-mb', { min: 0.1, max: 1000 })
+  const slides = flag(args, 'slides')?.split(',').map((s) => s.trim()).filter(Boolean)
+  if (flag(args, 'slides') !== undefined && slides?.length === 0) throw new LabError('--slides needs slide ids, e.g. --slides intro,results')
   const { launchBrowser } = await import('./browser.ts')
   const { exportDeck } = await import('./export.ts')
   const { browser, renderer } = await launchBrowser(flag(args, 'gpu') === 'off' ? 'off' : 'auto')
   try {
     return await withServer(async (url) => {
       const decks = await fetchDecks(url)
-      const maxMB = flag(args, 'max-mb')
       const report = await exportDeck({
         baseUrl: url,
         browser,
         renderer,
         decks,
         deck,
-        slides: flag(args, 'slides')?.split(','),
-        maxMB: maxMB ? Number(maxMB) : undefined,
+        slides,
+        maxMB,
       })
       console.log(report.text)
       return report.passed ? 0 : 1
@@ -131,7 +133,7 @@ async function dev(args: Args): Promise<void> {
     console.log(`Already running: ${running}`)
     return
   }
-  const server = await startServer({ keep: true, port: Number(flag(args, 'port') ?? 5173) })
+  const server = await startServer({ keep: true, port: numberFlag(args, 'port', { min: 1, max: 65535, integer: true }) ?? 5173 })
   const stop = () => void server.stop().then(() => process.exit(0))
   process.on('SIGINT', stop)
   process.on('SIGTERM', stop)
