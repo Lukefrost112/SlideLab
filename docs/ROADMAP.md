@@ -15,6 +15,19 @@ If time runs short, effects breadth is cut first. Never export or 3D states.
 
 After stage 6 the baseline is complete. New features are added when a real deck needs one.
 
+## Parallel work (stage 2 onwards)
+
+Each worker gets its own git worktree and branch, and a list of folders only it may change. Shared files (`src/index.ts`,
+`src/core/`, `package.json`, `AGENTS.md`) change only through the orchestrator, who merges one branch at a time and runs the full
+checks after each merge. QA runs on the merged result, not on the separate branches.
+
+| Track | Owns | Covers |
+|---|---|---|
+| A. Components | `src/components/`, theme tokens, their docs | Stage 2 |
+| B. Effects | `src/effects/`, slide transitions, their docs | Stage 3 |
+| C. 3D | `src/three/`, model tools, their docs | Stage 4 |
+| D. Comments and presenting | `src/shell/`, `lab/comments*`, their docs | Stages 5 and 6 |
+
 ## Scope rule
 
 SlideLab is a general tool and will be open source. Nothing about a particular university, course, team or person belongs in this
