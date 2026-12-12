@@ -301,3 +301,23 @@ Not for: a process that does not return to its start (use `Process`), or more th
 
 Errors: a flows list of the wrong length, a stage number outside the loop, an unknown step, `kind` not `in` or `out`, too many stages for the space (the message says how to fix it).
 Still: the marker's last position; arcs and values of all reached steps. PDF: labels and values are text, loop and marker are in the picture.
+
+### BeforeAfter
+Two children under one divider, with a labelled corner on each side. The steps decide where the divider is, and so what the still and the PDF show. While presenting, the divider can also be dragged (mouse or touch, from the handle or the strip around the line) or moved with the keyboard; that is live only, it never steps the deck, and the next step puts the divider where it says.
+
+Not for: more than two things (use `Filmstrip`), or things that are not the same size and place (the cut line means "the same picture, changed").
+
+```tsx
+<BeforeAfter labels={['Air only', 'With cold plate']} split={{ start: 0.5, left: 0.92 }}
+  before={<PackTemperatures cooled={false} />} after={<PackTemperatures cooled />} />
+```
+
+| Prop | Meaning |
+|---|---|
+| `before`, `after` | Anything. Each fills the whole box and is cut, not squeezed, so the two line up |
+| `labels` | Corner words, default Before / After; one fades out when the divider comes near it |
+| `split` | 0 to 1, the share that shows `before`; a number, or per step. Default 0.5 |
+
+Dragging and keys: press on the handle or the strip around the line and drag. A click elsewhere still steps the deck. Tab puts the focus on the handle (a slider): the arrows move it by 5, Page Up and Page Down by 20, Home and End to the ends. While the handle has focus the arrows belong to it; Escape (or a drag, or Tab) hands them back to the deck. Works under the scaled stage because it uses the pointer's share of the box, not pixels.
+Errors: a position outside 0 to 1, naming the step.
+PDF: the divider is at the position of the last step; both corner words that are in view are text.
