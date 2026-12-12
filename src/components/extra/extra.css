@@ -214,3 +214,14 @@
 .sl-un-empty { fill: color-mix(in srgb, var(--color-fg) 12%, var(--color-bg)); }
 .sl-un-full { fill: var(--color-accent); }
 .sl-un-cap { fill: color-mix(in srgb, var(--color-fg) 30%, var(--color-bg)); }
+
+/* Zoom */
+.sl-zm { position: relative; flex: none; }
+.sl-zm-pic, .sl-zm-inset { position: absolute; overflow: hidden; }
+.sl-zm-inset { background: var(--color-bg); }
+.sl-zm-over { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.sl-zm-frame { fill: none; stroke: var(--color-accent); stroke-width: 6; }
+.sl-zm-edge { fill: none; stroke: var(--color-accent); stroke-width: 6; }
+.sl-zm-conn { stroke: var(--color-accent); stroke-width: 3; stroke-dasharray: 10 8; }
+.sl-zm-tag { fill: var(--color-accent); }
+.sl-zm-mag { fill: var(--color-on-accent); font-family: var(--font-display); font-weight: var(--title-weight); font-size: 44px; }

@@ -673,3 +673,26 @@ Not for: quantities that are not counts or shares (use `Gauge` or `Plot`), more 
 
 Errors: a total that is not a whole number from 1 to 400, a count outside 0 to total, no count.
 PDF: the grid of the last step.
+
+### Zoom
+A picture with a frame on it and an enlarged inset of what is inside the frame, joined by two dashed lines. The frame travels from place to place by step (and changes size, so the magnification changes); the inset shows the same picture, so nothing in it is a copy that can drift. The magnification is written on the inset (`x6.1`) and is computed from the sizes on the slide.
+
+Not for: a picture that is already large and simple (just show it), moving the whole picture (that is a camera, see the 3D scenes).
+
+```tsx
+<Zoom pictureSize={{ width: 1600, height: 1000 }}
+  frame={{ pack: { x: 0.15, y: 0.03, w: 0.7 }, group: { x: 0.34, y: 0.3, w: 0.36 }, sensor: { x: 0.44, y: 0.5, w: 0.12 } }}>
+  <PackDetail />
+</Zoom>
+```
+
+| Prop | Meaning |
+|---|---|
+| `children` | The picture, laid out at `pictureSize` and shown scaled; it is rendered twice (picture and inset), so keep it pure |
+| `pictureSize` | Natural size in pixels; its shape sets the shape of the picture on the slide |
+| `frame` | `{ step: { x, y, w } }` in fractions of the picture (left, top, width); the height follows from the inset's shape (6:5) so a frame is never distorted. Before the first step named, only the picture shows |
+| `showMagnification` | Write the magnification (default true) |
+
+Text in the picture is checked at its size in the main view; the inset is a deliberate window, so it opts out of the `off-stage` and `text-clipped` rules (`lab inspect` lists the opt-out as info).
+Errors: a frame reaching outside the picture (says how far it may go), a width of 0 or above 1, a picture size of 0.
+PDF: picture, frame and inset of the last step.
