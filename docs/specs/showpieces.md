@@ -42,3 +42,13 @@ Not only dots: any impressive animation. The owners do not know what things are 
 **B. Gallery.** The first slides of `decks/demo-showpieces` are a numbered menu: a grid of large live tiles (6 per slide), each showing its effect playing in a loop from the lab clock, with its number and a plain-words caption of what one sees ("Word melts", "Fly through a letter"), not the technical name. Clicking a tile opens that effect's own slide. It must be light enough for a weak laptop (only the hovered or current tile plays at full rate if needed; the still shows every tile at its most telling moment) and work by touch on a phone. The owner will say "I like 3 and 8".
 
 Each effect still has to explain or present something; the quality bar is unchanged. First report after Particles v2, Melt and the gallery.
+
+## Amendment 2 (new order, deadline 04:00 local time for the showcase)
+
+1. Melt.
+2. Vertical and depth motion ("all slides move sideways"): slide transitions `rise` (next slide comes up from below while the old one sinks back in depth), `drop`, `lift` (the old slide is lifted off like a sheet), `dive` (the camera goes into the slide), `tower` (slides stacked in one vertical shaft, the camera travels down); a `direction` option where it makes sense on existing ones; vertical variants for Stagger and SplitText if missing. One demo slide pair per transition.
+3. `Parallax` with real depth: layers at different distances, camera drift by step, pointer and phone touch add a little live.
+4. Effects tied to a 3D model (an Object3D or points; `src/three` is not edited): a title whose dots become the model, light or pulses running along the model's parts, text that passes behind and in front of the model.
+5. The numbered gallery; then the rest of the list.
+
+Commit after every piece. After 04:00 only fixes.

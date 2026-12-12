@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PointerTrail } from '../../src/effects/show/pointer.ts'
-import { bakeFlight, dotOrder, dotProgress, fitModel, formulaPoints, inkPixels, NO_SPIN, pushAt, r2, sampleInk, samplePicture, sampleObject3D, sampleTriangles, yawAt } from '../../src/effects/show/sample.ts'
+import { bakeFlight, dotOrder, dotProgress, fitModel, formulaPoints, inkPixels, NO_SPIN, pushAt, sampleInk, samplePicture, sampleObject3D, sampleTriangles, yawAt } from '../../src/effects/show/sample.ts'
 import { random } from '../../src/core/random.ts'
 import type { Cloud } from '../../src/effects/show/sample.ts'
 
