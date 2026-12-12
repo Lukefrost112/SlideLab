@@ -1,3 +1,4 @@
+import { flag, parseArgs } from '../../lab/args.ts'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -116,5 +117,11 @@ describe('the output folder', () => {
     for (const bad of ['/', '/work', '/work/slidelab', '/home/me', '/work/slidelab/site', '/work/slidelab/decks/x', '/work/slidelab/src']) {
       expect(() => checkOutDir(bad, root, home), bad).toThrow(/Refusing/)
     }
+  })
+})
+
+describe('lab site --decks', () => {
+  it('reads the deck list as a value', () => {
+    expect(flag(parseArgs(['site', '--decks', 'a,b']), 'decks')).toBe('a,b')
   })
 })

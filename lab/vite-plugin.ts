@@ -97,12 +97,13 @@ export function labPlugin(options: LabPluginOptions = {}): Plugin {
       all.forEach((d) => {
         const bad = (f: string) => found.get(f)
         // Nothing is imported statically: a file that fails to load must only break itself (see src/core/load.ts).
-        const source = (sid: string, f: string) => `id: ${q(sid)}, file: ${q(displayPath(f, roots))}, absFile: ${q(f)}, ${bad(f) ? `error: ${q(bad(f))}` : `load: () => import(${q(f)})`}`
+        // A built site is given to other people: no folder of this computer goes into it.
+        const source = (sid: string, f: string) => `id: ${q(sid)}, file: ${q(displayPath(f, roots))}, absFile: ${q(isBuild ? displayPath(f, roots) : f)}, ${bad(f) ? `error: ${q(bad(f))}` : `load: () => import(${q(f)})`}`
         const slides = d.slides.map((f) => `{ ${source(slideIdFromFile(f), f)} }`)
         const themeError = d.theme ? bad(d.theme) : undefined
         if (d.theme && !themeError) lines.push(`import ${q(d.theme)}`)
         items.push(
-          `{ ${source(d.id, d.deckFile)}, root: ${q(d.root.name)}, rootPath: ${q(d.root.path)}${themeError ? `, themeError: ${q(themeError)}` : ''}, slides: [${slides.join(', ')}] }`,
+          `{ ${source(d.id, d.deckFile)}, root: ${q(d.root.name)}, rootPath: ${q(isBuild ? d.root.name : d.root.path)}${themeError ? `, themeError: ${q(themeError)}` : ''}, slides: [${slides.join(', ')}] }`,
         )
       })
       return `${lines.join('\n')}\nexport default [${items.join(',\n')}]\n`

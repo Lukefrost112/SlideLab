@@ -3,7 +3,8 @@
 // desktop width: no failed request, no console error, the live deck opens and steps (buttons, and tap or click on the slide), no sideways scroll.
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { extname, join, resolve } from 'node:path'
 import type { Page } from 'playwright'
 import { launchBrowser } from '../lab/browser.ts'
@@ -143,6 +144,11 @@ try {
 const demo = readFileSync(join(root, 'demo', 'index.html'), 'utf8')
 check(/name="robots" content="noindex"/.test(demo), 'the built demo is marked noindex')
 check(/name="robots" content="noindex"/.test(readFileSync(join(root, 'index.html'), 'utf8')), 'the landing page is marked noindex')
+// The site is given to other people: it must not say where on this computer it was built.
+const leaks = readdirSync(root, { recursive: true, encoding: 'utf8' })
+  .filter((f) => /\.(html|js|css|json)$/.test(f))
+  .filter((f) => { const t = readFileSync(join(root, f), 'utf8'); return t.includes(homedir()) || t.includes(process.cwd()) })
+check(leaks.length === 0, 'no file names a folder of this computer', leaks.slice(0, 3).join(', '))
 
 console.log(failures.length === 0 ? '\nall site checks passed' : `\n${failures.length} FAILED:\n  ${failures.join('\n  ')}`)
 process.exit(failures.length === 0 ? 0 : 1)
