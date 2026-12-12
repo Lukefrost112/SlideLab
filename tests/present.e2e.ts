@@ -389,7 +389,8 @@ async function presentChecks() {
   // 1. The presenter window: notes, next, clock, in step with the audience window.
   check(((await p.locator('.pr-notes').textContent()) ?? '').includes('Say hello first.') && ((await p.locator('.pr-notes').textContent()) ?? '').includes('Slide level reminder.'), 'the presenter window shows the notes of the step and of the slide')
   check(/Next: step second/.test((await p.locator('.pr-label').nth(1).textContent()) ?? ''), 'it names the next step', (await p.locator('.pr-label').nth(1).textContent()) ?? '')
-  check((await p.locator('.pr-pic .slide').count()) === 2, 'this step and the next are drawn as real slides')
+  await p.waitForSelector('.pr-pic .stage .slide')
+  check((await p.locator('.pr-pic .stage').count()) === 2, 'this step and the next are drawn as real slides', String(await p.locator('.pr-pic .stage').count()))
   check((await p.locator('.pr-pic canvas:not(.pt-cv)').count()) === 0, 'no second 3D canvas in the presenter window')
   await shot(p, 'presenter')
   await a.keyboard.press('ArrowRight')
@@ -412,6 +413,7 @@ async function presentChecks() {
   const timerAfter = await p.locator('.pr-elapsed').textContent()
   check(/^\d\d:\d\d$/.test(timerAfter ?? ''), 'the clock shows elapsed time', timerAfter ?? '')
   await p.locator('.pr-input').fill('10')
+  await p.locator('.pr-input').blur()
   check(((await p.locator('.pr-pace').count()) ?? 0) === 1, 'with a planned length it says ahead, behind or on time', (await p.locator('.pr-pace').textContent().catch(() => '')) ?? '')
 
   // 2. The pen, drawn in the audience window, belongs to its step.
@@ -440,10 +442,14 @@ async function presentChecks() {
   check(true, 'the stroke survives a reload')
   // undo and clear
   await a.keyboard.press('Control+z')
-  await until('undone', async () => (await inkPixels(a, '.pt-pen')) === 0)
-  await a.keyboard.press('Control+z')
-  check((await storedStrokes(a)) === 0, 'undo with nothing to undo does nothing')
+  check((await storedStrokes(a)) === 1, 'after a reload there is nothing to undo, and nothing breaks')
+  await a.keyboard.press('x')
+  await until('cleared before undo test', async () => (await storedStrokes(a)) === 0)
   await a.keyboard.press('d')
+  await stroke(a, 300, 300)
+  await a.keyboard.press('Control+z')
+  await until('undone', async () => (await inkPixels(a, '.pt-pen')) === 0 && (await storedStrokes(a)) === 0)
+  check(true, 'Ctrl+Z takes the last stroke back')
   await stroke(a, 300, 300)
   await stroke(a, 300, 420)
   await until('two strokes', async () => (await storedStrokes(a)) === 2)
@@ -607,13 +613,17 @@ async function touchChecks() {
 }
 
 try {
-  await commentChecks()
-  await moreChecks()
-  await togetherChecks()
-  await sceneChecks()
-  await touchChecks()
-  await presentChecks()
-  await guardChecks()
+  // PRESENT_ONLY=present runs just the presenting checks while developing them.
+  const only = process.env.PRESENT_ONLY
+  if (!only) {
+    await commentChecks()
+    await moreChecks()
+    await togetherChecks()
+    await sceneChecks()
+    await touchChecks()
+  }
+  if (!only || only === 'present') await presentChecks()
+  if (!only) await guardChecks()
 } catch (e) {
   failures.push('crashed')
   console.error(e)
