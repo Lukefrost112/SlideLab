@@ -503,3 +503,24 @@ Not for: more than two curves (use `Plot`), curves that do not share an x range 
 Also exported: `crossings(a, b)` and `regions(a, b)` (the stretches with who is on top and the exact area between), for numbers on the slide that must agree with the picture (see the demo: the "safe point" figure is the first crossing).
 Errors: a curve with fewer than 2 points, a non-finite value, x not going up, no shared x range.
 PDF: all text is in the picture layer.
+
+### Matrix
+Options against criteria, with words in the cells, and the winner of each row standing out (filled with the accent colour, bold). Who wins is decided by a `score` you give, not by the words: the highest score, or the lowest when `better: 'lower'` (cost, weight). Ties are won by every tied option. A last row can count the rows each option wins and mark the option with the most.
+
+Not for: numbers to compare exactly (use `Table`), more than 5 options or 8 criteria (refused).
+
+```tsx
+<Matrix options={['Air', 'Cold plate']} tallyAt="tally" criteria={[
+  { label: 'Heat removed', values: [{ text: '2 kW', score: 2 }, { text: '6 kW', score: 6 }], at: 'heat' },
+  { label: 'Cost', better: 'lower', values: [{ text: 'Low', score: 1 }, { text: 'Medium', score: 2 }], at: 'cost' },
+]} />
+```
+
+| Prop | Meaning |
+|---|---|
+| `options` | 2 to 5 column names |
+| `criteria` | 1 to 8 rows: `{ label, values: [{ text, score }], better?, at?, winAt? }`; `at` shows the row, `winAt` (default `at`) makes its winner stand out later |
+| `tallyAt`, `tallyLabel` | Step at which the "Wins" row appears (count per option, the best filled) |
+
+Errors: a row with the wrong number of values (names the row), a score that is not finite (names the option), `better` other than `higher` / `lower`, text wider than a column, rows that would be under 60 px tall.
+PDF: all text is in the picture layer.

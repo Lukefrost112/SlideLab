@@ -141,3 +141,15 @@
 /* Balance */
 .sl-bal-ring { fill: var(--color-bg); stroke: var(--color-fg); stroke-width: 5px; }
 .sl-bal-drop { stroke: var(--color-fg); stroke-width: 3px; stroke-dasharray: 3 9; stroke-linecap: round; }
+
+/* Matrix */
+.sl-mx { position: relative; flex: none; font-family: var(--font-sans); }
+.sl-mx-head { position: absolute; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 14px; text-align: center; font-family: var(--font-display); font-weight: var(--title-weight); letter-spacing: var(--title-tracking); font-size: calc(var(--text-body) * 0.95); line-height: 1.05; }
+.sl-mx-rule { position: absolute; height: 0; border-top: var(--rule-thin) solid var(--color-line); }
+.sl-mx-rule-thick { border-top-width: var(--rule); border-top-color: var(--color-fg); }
+.sl-mx-label { position: absolute; left: 0; display: flex; align-items: center; font-size: var(--text-small); font-weight: 600; line-height: 1.1; }
+.sl-mx-tally { font-family: var(--font-label); text-transform: var(--label-case); letter-spacing: var(--label-tracking); color: var(--color-muted); font-size: var(--text-label); }
+.sl-mx-cell { position: absolute; display: grid; place-items: center; text-align: center; font-size: var(--text-small); line-height: 1.1; padding: 0 8px; box-sizing: border-box; }
+.sl-mx-fill { position: absolute; inset: 0; background: var(--color-accent); border-radius: var(--radius); }
+.sl-mx-count { font-family: var(--font-display); font-weight: var(--title-weight); font-size: calc(var(--text-body) * 1.1); font-variant-numeric: tabular-nums; }
+.sl-mx-count small { font-family: var(--font-sans); font-size: var(--text-label); font-weight: 500; }
