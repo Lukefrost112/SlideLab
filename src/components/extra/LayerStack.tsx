@@ -36,6 +36,8 @@ export interface LayerStackProps {
   toScale?: boolean
   /** A value at every boundary, drawn as a line through the stack. */
   curve?: LayerCurve
+  /** Width of the curve's panel as a share of the whole box (0.2 to 0.7). Default: what is left after the names and the stack. */
+  curveWidth?: number
   /** Which side the names stand on. Default: left with a curve, right without. */
   labels?: 'left' | 'right'
   /** Per step, the layer(s) to keep lit (index or list of indexes); the others recede. */
@@ -67,10 +69,11 @@ function Body(props: LayerStackProps & { width: number; height: number }) {
   const head = curve ? 56 : 0 // room above for the curve's title
   const foot = 120 // room under the stack for the scale note, and under the curve for its axis
   const stackH = H - foot - head
-  const labelW = Math.max(360, Math.round(W * (curve ? 0.3 : 0.4)))
-  const stackW = Math.round(W * (curve ? 0.2 : 0.3))
+  if (props.curveWidth !== undefined && !(props.curveWidth >= 0.2 && props.curveWidth <= 0.7)) throw new Error(`<LayerStack> curveWidth is ${props.curveWidth}; use a share of the width from 0.2 to 0.7`)
   const gapLead = 56
-  const curveW = curve ? W - labelW - stackW - gapLead * 2 : 0
+  const labelW = Math.max(340, Math.round(W * (curve ? 0.25 : 0.4)))
+  const stackW = Math.round(W * (curve ? 0.16 : 0.3))
+  const curveW = curve ? (props.curveWidth !== undefined ? Math.round(W * props.curveWidth) : W - labelW - stackW - gapLead * 2) : 0
   const stackX = side === 'left' ? labelW + gapLead : 0
   const labelX = side === 'left' ? 0 : stackW + gapLead
   const curveX = side === 'left' ? stackX + stackW + gapLead : 0
@@ -159,19 +162,22 @@ function CurvePanel(props: { curve: LayerCurve; x: number; w: number; bands: Ret
   let lo = Math.min(...curve.values), hi = Math.max(...curve.values)
   if (lo === hi) { lo -= 1; hi += 1 }
   const padR = 130 // room for the value written beside the last point
-  const sx = makeScale('linear', [lo, hi], [props.x + 8, props.x + props.w - padR])
+  const padL = 110 // and on the other side, for values written to the left of a point
+  const sx = makeScale('linear', [lo, hi], [props.x + padL, props.x + props.w - padR])
   const ticks = axisTicks('linear', [lo, hi], 3, false)
   const ys = boundaries(bands)
   const d = pts.map(([v, y], i) => `${i ? 'L' : 'M'}${sx(v).toFixed(1)} ${y.toFixed(1)}`).join('')
   const dec = curve.decimals ?? (curve.values.every(Number.isInteger) ? 0 : 1)
   const text = (v: number) => v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }).replace('-', '−')
   const axisY = props.stackH + 12
+  // a value is written on the side away from the line that arrives at its point, so the line never runs through the number
+  const left = (i: number) => (i > 0 ? curve.values[i - 1]! > curve.values[i]! : curve.values[1]! > curve.values[0]!)
   // the value written beside each point: spread so that neighbours at nearly the same depth do not touch
   const vTops = stackLabels(pts.map(([, y]) => y), pts.map(() => 34), 4, 2, props.stackH + 6)
   return (
     <g>
       {ys.map((y, i) => <line key={i} className="sl-ls-guide" x1={props.x - 24} x2={props.x + props.w - padR + 40} y1={y} y2={y} />)}
-      <line className="sl-axis-line" x1={props.x} x2={props.x + props.w - padR + 40} y1={axisY} y2={axisY} />
+      <line className="sl-axis-line" x1={props.x + padL - 40} x2={props.x + props.w - padR + 40} y1={axisY} y2={axisY} />
       {ticks.map((t) => <text key={t.value} className="sl-tick" x={sx(t.value)} y={axisY + 34} textAnchor="middle">{t.label}</text>)}
       <text className="sl-axis-title" x={props.x} y={-22}>{[curve.label, curve.unit && `(${curve.unit})`].filter(Boolean).join(' ')}</text>
       <path d={d} pathLength={1} className="sl-ls-curve" strokeDasharray="1" strokeDashoffset={1 - p} />
@@ -180,7 +186,7 @@ function CurvePanel(props: { curve: LayerCurve; x: number; w: number; bands: Ret
         return (
           <g key={i} opacity={shown}>
             <circle className="sl-dot" cx={sx(v)} cy={y} r={10} fill="var(--color-accent)" />
-            <text className="sl-value sl-halo" x={sx(v) + 24} y={vTops[i]! + 17} dominantBaseline="central" fill="var(--color-fg)">{text(v)}</text>
+            <text className="sl-value sl-halo" x={sx(v) + (left(i) ? -24 : 24)} y={vTops[i]! + 17} dominantBaseline="central" textAnchor={left(i) ? 'end' : 'start'} fill="var(--color-fg)">{text(v)}</text>
           </g>
         )
       })}

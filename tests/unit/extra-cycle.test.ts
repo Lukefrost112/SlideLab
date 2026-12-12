@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cycleLayout, unwrapMarker } from '../../src/components/extra/cycle.ts'
+import { cycleLayout, markerAngle, unwrapMarker } from '../../src/components/extra/cycle.ts'
 
 const box = { w: 1700, h: 620 }
 const node = { w: 340, h: 120 }
@@ -66,5 +66,29 @@ describe('unwrapMarker', () => {
     expect(() => unwrapMarker(4, order, { a: 4 })).toThrow(/0 to 3/)
     expect(() => unwrapMarker(4, order, { a: -1 })).toThrow(/whole stage/)
     expect(() => unwrapMarker(4, order, { zzz: 1 })).toThrow(/This slide has: a, b, c/)
+  })
+})
+
+describe('markerAngle', () => {
+  const l = cycleLayout(4, box, node)
+  it('sits where the arc leaves the stage at a whole number, and reaches the arrow tip just before the next', () => {
+    expect(markerAngle(l, 0)).toBeCloseTo(l.arcs[0]!.t0)
+    expect(markerAngle(l, 1)).toBeCloseTo(l.arcs[1]!.t0)
+    expect(markerAngle(l, 0.999999)).toBeCloseTo(l.arcs[0]!.t1, 3)
+  })
+  it('moves steadily along the visible arc, never into a stage box', () => {
+    const a = l.arcs[2]!
+    for (let k = 0; k <= 10; k++) {
+      const [x, y] = l.point(markerAngle(l, 2 + k / 10))
+      for (const s of [l.stages[2]!, l.stages[3]!]) {
+        const inside = x > s.rect.x + 1 && x < s.rect.x + s.rect.w - 1 && y > s.rect.y + 1 && y < s.rect.y + s.rect.h - 1
+        expect(inside).toBe(false)
+      }
+    }
+    expect(markerAngle(l, 2.5)).toBeCloseTo((a.t0 + a.t1) / 2)
+  })
+  it('goes round again after a full lap to the same place', () => {
+    expect(markerAngle(l, 4)).toBeCloseTo(markerAngle(l, 0))
+    expect(markerAngle(l, 5.5)).toBeCloseTo(markerAngle(l, 1.5))
   })
 })

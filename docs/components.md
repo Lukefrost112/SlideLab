@@ -250,6 +250,7 @@ Not for: more than about eight layers, or layers that are not stacked (use `Diag
 | `toScale` | `true`: heights in the ratio of the thicknesses, with a scale bar. `false` (default): thin layers are drawn thicker, "Not to scale" is written under the stack |
 | `curve` | `{ label, unit, values, at, decimals }`; `values` has one entry per boundary: layers + 1 (top, between each pair, bottom). Straight between boundaries |
 | `labels` | `left` or `right`: the side of the names. Default `left` with a curve, `right` without |
+| `curveWidth` | Width of the curve panel as a share of the box, 0.2 to 0.7. Default: what is left after the names and the stack |
 | `focus` | Per step, the layer index (or list) that stays lit; the others recede |
 
 Errors: a layer thickness that is 0, negative or not a number, no layers, or a curve with the wrong number of values.
@@ -295,7 +296,7 @@ Not for: a process that does not return to its start (use `Process`), or more th
 |---|---|
 | `stages` | `{ label, sub, at }`, 2 to 8 |
 | `flows` | One entry per arc (arc i runs from stage i to stage i + 1; the last closes the loop), `null` for a plain arc: `{ label, value, unit, kind: 'in' or 'out', at }` |
-| `marker` | `{ step: stageNumber }`. It only ever moves forward round the loop (3 to 0 goes on round, not back). Steps you leave out keep the last stage; the marker is not drawn before the first |
+| `marker` | `{ step: stageNumber }`. It only ever moves forward round the loop (3 to 0 goes on round, not back) and rides the visible arc, so it can be seen the whole way; at rest it waits where the arc leaves the filled stage. Steps you leave out keep the last stage; the marker is not drawn before the first |
 | `center` | Anything, drawn inside the loop |
 | `nodeWidth` | Width of a stage box, default 340 |
 
@@ -316,11 +317,12 @@ Not for: more than two things (use `Filmstrip`), or things that are not the same
 |---|---|
 | `before`, `after` | Anything. Each fills the whole box and is cut, not squeezed, so the two line up |
 | `labels` | Corner words, default Before / After; one fades out when the divider comes near it |
+| `captions` | `[left, right]`: anything, drawn above the picture so the divider never cuts through it (the pictures are cut). Each fades out when the divider comes near; put numbers and sentences here, not inside `before` / `after` |
 | `split` | 0 to 1, the share that shows `before`; a number, or per step. Default 0.5 |
 
 Dragging and keys: press on the handle or the strip around the line and drag. A click elsewhere still steps the deck. Tab puts the focus on the handle (a slider): the arrows move it by 5, Page Up and Page Down by 20, Home and End to the ends. While the handle has focus the arrows belong to it; Escape (or a drag, or Tab) hands them back to the deck. Works under the scaled stage because it uses the pointer's share of the box, not pixels.
 Errors: a position outside 0 to 1, naming the step.
-PDF: the divider is at the position of the last step; both corner words that are in view are text.
+PDF: the divider is at the position of the last step; captions and corner words that are in view are text. Touch: a drag that starts on the divider does not swipe the deck.
 
 ### Scatter
 Dots on two axes with the same axes, colours and direct labels as `Plot`. Each group is named above itself (no legend), colours follow the theme's fixed order, and an optional dashed least-squares line goes through a group. A third number per point makes the dot's area follow it.

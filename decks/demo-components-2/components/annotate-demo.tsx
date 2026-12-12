@@ -5,7 +5,8 @@ import { CellCutaway } from './CellCutaway.tsx'
 export function AnnotateDemo() {
   return (
     <Slide tone="dark" gap={2}>
-      <Title size="heading">Five parts in one can</Title>
+      {/* the title sits in the corner, over the empty top-left of the left label column, so the picture can use the whole height */}
+      <div style={{ position: 'absolute', left: 'var(--margin)', top: 'var(--content-top)', width: 520, zIndex: 2 }}><Title size="heading">Five parts in one can</Title></div>
       <Annotate
         ratio={0.8}
         solo

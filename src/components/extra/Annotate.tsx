@@ -76,7 +76,7 @@ function Body(props: AnnotateProps & { width: number; height: number }) {
   let content: ReactNode
   if (style === 'words') {
     const items: CalloutInput[] = callouts.map((_, i) => ({ point: pts[i]!, side: sides[i]!, height: heights[i]! }))
-    const plan = placeCallouts(items, { left: LABEL_W + 8, right: W - LABEL_W - 8 }, 14, 0, H)
+    const plan = placeCallouts(items, { left: LABEL_W + 8, right: W - LABEL_W - 8 }, 40, 0, H)
     content = (
       <>
         <svg className="sl-an-lines" width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden>

@@ -80,6 +80,12 @@ await withServer(async (url) => {
     await page.keyboard.press('ArrowRight')
     await sleep(1800)
     check((await step()) === 'left' && Math.abs((await val()) - 92) <= 1, `${tag}: a step after a drag wins over the drag`, `${await step()} ${await val()}`)
+    // the shell's own swipe still works on the rest of the slide (so the checks above prove the divider shields its drag)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 120, y: 120 }] })
+    for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 120 + i * 20, y: 120 }] })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await sleep(1800)
+    check((await step()) === 'start', `${tag}: a swipe elsewhere on the slide steps the deck back`, await step())
     check(errors.length === 0, `${tag}: no page errors`, errors.join('; '))
     await ctx.close()
   }

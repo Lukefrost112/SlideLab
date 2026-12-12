@@ -18,7 +18,7 @@ const WOOL_SHARE = Math.round((R[2]! / R_TOTAL) * 100)
 export function LayersDemo() {
   return (
     <Slide>
-    <Columns cols="1:2" gap={5} grow align="stretch">
+    <Columns cols="1:3.2" gap={4} grow align="stretch">
       <Stack gap={4} justify="between">
         <Stack gap={3}>
           <Kicker>Cross-section of a wall</Kicker>

@@ -118,3 +118,15 @@ export function unwrapMarker(n: number, order: string[], marker: Record<string, 
   }
   return out
 }
+
+/**
+ * Angle of the marker at `pos` (stage units, growing). Whole numbers put it where the arc leaving that stage begins, just outside
+ * the stage box; the way to the next stage runs along the visible part of the arc, so the marker is on screen all the time it travels.
+ */
+export function markerAngle(layout: CycleLayout, pos: number): number {
+  const n = layout.arcs.length
+  const whole = Math.floor(pos)
+  const f = pos - whole
+  const arc = layout.arcs[((whole % n) + n) % n]!
+  return arc.t0 + f * (arc.t1 - arc.t0) // laps do not change the picture: the loop closes on itself
+}

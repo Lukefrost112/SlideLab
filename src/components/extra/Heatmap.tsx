@@ -114,7 +114,7 @@ function Cell(props: { at?: string; delay: number; x: number; y: number; w: numb
     <div
       className={'sl-hm-cell' + (props.lit ? ' sl-hm-lit' : '') + (props.bin === null ? ' sl-hm-empty' : '')}
       style={{
-        left: props.x + 1, top: props.y + 1, width: props.w - 2, height: props.h - 2, opacity: k,
+        left: props.x + 1, top: props.y + 1, width: props.w - 2, height: props.h - 2, opacity: k, transform: `scale(${0.9 + 0.1 * k})`,
         background: props.bin === null ? undefined : `var(--${props.ramp}-${props.bin + 1})`, color: props.ink,
       }}
     >

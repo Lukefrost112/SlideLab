@@ -23,9 +23,9 @@
 .sl-an-leader { fill: none; stroke: var(--color-fg); stroke-width: 3px; }
 .sl-an-dot { fill: var(--color-accent); stroke: var(--color-bg); stroke-width: 4px; }
 .sl-an-label { position: absolute; }
-.sl-an-title { font-family: var(--font-display); font-size: calc(var(--text-body) * 0.82); font-weight: var(--title-weight); letter-spacing: var(--title-tracking); line-height: 1.04; }
+.sl-an-title { font-family: var(--font-display); font-size: calc(var(--text-body) * 0.9); font-weight: var(--title-weight); letter-spacing: var(--title-tracking); line-height: 1.04; }
 .sl-an-text { font-size: var(--text-small); line-height: 1.22; margin-top: 4px; }
-.sl-an-title + .sl-an-text { color: var(--color-muted); font-size: var(--text-label); text-transform: none; }
+.sl-an-title + .sl-an-text { color: var(--color-muted); font-size: max(28px, calc(var(--text-small) * 0.9)); text-transform: none; }
 .sl-an-past { color: var(--color-muted); }
 .sl-an-past .sl-an-title, .sl-an-past .sl-an-text { color: var(--color-muted); }
 .sl-an-leader.sl-an-past { stroke: var(--color-muted); stroke-width: 2px; }
@@ -82,3 +82,7 @@
 .sl-hm-unit { margin-left: 4px; }
 .sl-hm-nodata { display: flex; align-items: center; gap: 12px; margin-left: 40px; }
 .sl-hm-nodata i { width: 40px; height: 28px; border: var(--rule-thin) dashed var(--color-muted); display: block; }
+
+.sl-ba-cap { position: absolute; top: 20px; max-width: 46%; pointer-events: none; }
+.sl-ba-cap-l { left: 24px; }
+.sl-ba-cap-r { right: 24px; text-align: right; }

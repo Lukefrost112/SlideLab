@@ -3,7 +3,7 @@ import { useStep } from '../../core/steps.ts'
 import { FitBox } from '../chart/FitBox.tsx'
 import { clamp01 } from '../chart/scales.ts'
 import { oneOf, useByStep, useReached, useStepIds } from '../util.ts'
-import { cycleLayout, unwrapMarker } from './cycle.ts'
+import { cycleLayout, markerAngle, unwrapMarker } from './cycle.ts'
 import type { CycleArc, CycleLayout } from './cycle.ts'
 
 export interface CycleStage {
@@ -53,7 +53,7 @@ export function Cycle(props: CycleProps) {
 function Body(props: CycleProps & { width: number; height: number }) {
   const n = props.stages.length
   const nodeW = props.nodeWidth ?? 340
-  const L = cycleLayout(n, { w: props.width, h: props.height }, { w: nodeW, h: NODE_H }, { margin: 0 })
+  const L = cycleLayout(n, { w: props.width, h: props.height }, { w: nodeW, h: NODE_H }, { margin: 16 })
   const step = useStep()
   const ids = useStepIds()
   const stepOrder = (at?: string) => (at === undefined ? -1 : ids.indexOf(at))
@@ -63,8 +63,7 @@ function Body(props: CycleProps & { width: number; height: number }) {
   const track = props.marker ? unwrapMarker(n, ids, props.marker) : undefined
   const pos = useByStep(track && Object.keys(track).length ? { [step.id]: track[step.id] ?? Object.values(track)[0]! } : { [step.id]: 0 }, { duration: 1.0, ease: 'power2.inOut' })
   const hasMarker = !!track && Object.keys(track).length > 0 && step.index >= ids.indexOf(Object.keys(track)[0]!)
-  const theta = L.stages[0]!.theta + (pos * 2 * Math.PI) / n
-  const [mx, my] = L.point(theta)
+  const [mx, my] = L.point(markerAngle(L, pos))
 
   return (
     <div className="sl-cy" style={{ width: props.width, height: props.height }} role="group" aria-label={props.title ?? 'A loop of ' + props.stages.map((s) => s.label).join(', then ')}>
@@ -72,13 +71,13 @@ function Body(props: CycleProps & { width: number; height: number }) {
         {L.arcs.map((a, i) => (
           <Arc key={i} arc={a} at={laterOf(props.stages[a.from]!.at, props.stages[a.to]!.at)} />
         ))}
-        {hasMarker && <circle className="sl-cy-marker" cx={mx} cy={my} r={17} />}
+        {hasMarker && <circle className="sl-cy-marker" cx={mx} cy={my} r={21} />}
       </svg>
       {L.stages.map((s, i) => (
         <StageBox key={i} stage={props.stages[i]!} index={i} rect={s.rect} pos={hasMarker ? pos : undefined} n={n} />
       ))}
       {L.arcs.map((a, i) => (props.flows?.[i] ? <FlowLabel key={i} flow={props.flows[i]!} arc={a} laterAt={laterOf(props.stages[a.from]!.at, props.stages[a.to]!.at)} /> : null))}
-      {props.center && <div className="sl-cy-center" style={{ left: L.cx - (L.rx - nodeW / 2 - 40), top: L.cy - (L.ry - NODE_H / 2 - 30), width: 2 * (L.rx - nodeW / 2 - 40), height: 2 * (L.ry - NODE_H / 2 - 30) }}>{props.center}</div>}
+      {props.center && <div className="sl-cy-center" style={{ left: L.cx - Math.max(80, L.rx - nodeW / 2 - 40), top: L.cy - Math.max(60, L.ry - NODE_H / 2 - 30), width: 2 * Math.max(80, L.rx - nodeW / 2 - 40), height: 2 * Math.max(60, L.ry - NODE_H / 2 - 30) }}>{props.center}</div>}
     </div>
   )
 }
@@ -110,7 +109,7 @@ function StageBox(props: { stage: CycleStage; index: number; rect: { x: number; 
         left: props.rect.x, top: props.rect.y, width: props.rect.w, height: props.rect.h,
         opacity: p, visibility: p === 0 ? 'hidden' : undefined,
         background: `color-mix(in srgb, var(--color-accent) ${pct}%, var(--color-surface))`,
-        color: `color-mix(in srgb, var(--color-on-accent) ${pct}%, var(--color-fg))`,
+        color: lit > 0.5 ? 'var(--color-on-accent)' : 'var(--color-fg)',
         borderColor: `color-mix(in srgb, var(--color-accent) ${pct}%, var(--color-line))`,
       }}
     >

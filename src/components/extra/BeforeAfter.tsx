@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react'
 import { useStep } from '../../core/steps.ts'
 import { FitBox } from '../chart/FitBox.tsx'
@@ -12,6 +12,8 @@ export interface BeforeAfterProps {
   after: ReactNode
   /** Words in the bottom corners. Default `['Before', 'After']`. */
   labels?: [string, string]
+  /** A caption for each side, drawn above the picture and never cut by the divider (the picture itself is). Each fades out when the divider comes too close to it. */
+  captions?: [ReactNode, ReactNode]
   /** Where the divider sits, from 0 (all `after`) to 1 (all `before`); a number, or one per step: `{ start: 0.5, look: 0.9 }`. Default 0.5. */
   split?: number | Record<string, number>
   width?: number
@@ -46,6 +48,13 @@ function Body(props: BeforeAfterProps & { width: number; height: number }) {
   const split = live ?? fromStep
   const x = split * W
   const labels = props.labels ?? ['Before', 'After']
+  const capL = useRef<HTMLDivElement>(null)
+  const capR = useRef<HTMLDivElement>(null)
+  const [capW, setCapW] = useState<[number, number]>([0, 0])
+  useLayoutEffect(() => {
+    const next: [number, number] = [capL.current?.offsetWidth ?? 0, capR.current?.offsetWidth ?? 0]
+    setCapW((o) => (o[0] === next[0] && o[1] === next[1] ? o : next))
+  })
 
   const down = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return
@@ -82,6 +91,12 @@ function Body(props: BeforeAfterProps & { width: number; height: number }) {
     <div ref={box} className="sl-ba" style={{ width: W, height: H }} role="group" aria-label={props.title ?? 'Before and after'}>
       <div className="sl-ba-layer">{props.before}</div>
       <div className="sl-ba-layer" style={{ clipPath: `inset(0 0 0 ${x}px)` }}>{props.after}</div>
+      {props.captions && (
+        <>
+          <div ref={capL} className="sl-ba-cap sl-ba-cap-l" style={{ opacity: labelFade(x, capW[0] + 64, 60) }}>{props.captions[0]}</div>
+          <div ref={capR} className="sl-ba-cap sl-ba-cap-r" style={{ opacity: labelFade(W - x, capW[1] + 64, 60) }}>{props.captions[1]}</div>
+        </>
+      )}
       <span className="sl-ba-chip" style={{ left: 24, opacity: labelFade(x, 220) }}>{labels[0]}</span>
       <span className="sl-ba-chip" style={{ right: 24, opacity: labelFade(W - x, 220) }}>{labels[1]}</span>
       <div
@@ -89,6 +104,8 @@ function Body(props: BeforeAfterProps & { width: number; height: number }) {
         style={{ left: x - GRAB / 2, width: GRAB }}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
         onClick={(e) => e.stopPropagation()}
+        // the deck's swipe (src/shell/TouchNav.tsx) must not see a drag that starts on the divider
+        onTouchStart={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}
       >
         <div className="sl-ba-line" />
         <div
