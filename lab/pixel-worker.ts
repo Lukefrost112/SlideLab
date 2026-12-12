@@ -1,4 +1,4 @@
-import { readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { readFileSync, rmSync } from 'node:fs'
 import { parentPort } from 'node:worker_threads'
 import { compare, compareHalo, compareInk, decodePng, decodePpm, downscale } from './pixels.ts'
 import type { Image } from './pixels.ts'
@@ -33,11 +33,6 @@ parentPort!.on('message', (m: Request) => {
         worstInk: compareInk(r, p.ref, p.back).worstInk,
         worstHalo: m.halo ? compareHalo(r, p.ref, p.back, m.text).worstHalo : 0,
       }
-      if (process.env.LAB_DEBUG_DIR && m.halo) { // DEBUGDUMP
-        const h = compareHalo(r, p.ref, p.back, m.text); const dd = process.env.LAB_DEBUG_DIR // DEBUGDUMP
-        const w = (n: string, im: Image) => writeFileSync(`${dd}/${m.page}-${n}.ppm`, Buffer.concat([Buffer.from(`P6\n${im.w} ${im.h}\n255\n`), Buffer.from(Array.from({ length: im.w * im.h }, (_, i) => [im.data[i * 4]!, im.data[i * 4 + 1]!, im.data[i * 4 + 2]!]).flat())])) // DEBUGDUMP
-        w('r', r); w('ref', p.ref); w('back', p.back); writeFileSync(`${dd}/${m.page}.json`, JSON.stringify({ tile: d.worstAt, halo: h.worstAt, h: h.worstHalo, text: m.text })) // DEBUGDUMP
-      } // DEBUGDUMP
       parentPort!.postMessage({ id: m.id, ok: true, result: out })
     } else {
       pages.delete(m.page)

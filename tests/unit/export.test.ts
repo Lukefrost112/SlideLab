@@ -86,6 +86,27 @@ describe('halo measure', () => {
   })
 })
 
+describe('halo measure: what is not a halo', () => {
+  const back = solid(240, 100, [10, 10, 40])
+  it('counts glyphs that run past the reported line rect (tight tracking, overhang) as glyphs', () => {
+    const ref = solid(240, 100, [10, 10, 40])
+    paint(ref, 80, 40, 134, 60, [255, 255, 255])
+    const shifted = solid(240, 100, [10, 10, 40]) // the text layer's glyphs sit a pixel off
+    paint(shifted, 81, 40, 135, 60, [255, 255, 255])
+    expect(compareHalo(shifted, ref, back, [{ x: 80, y: 40, w: 50, h: 20 }]).worstHalo).toBeLessThan(6)
+  })
+  it('counts a text outline as part of the text when the page says how far it reaches', () => {
+    const ref = solid(240, 100, [10, 10, 40])
+    paint(ref, 76, 36, 124, 64, [110, 110, 140]) // the outline: 4 px around the letters
+    paint(ref, 80, 40, 120, 60, [255, 255, 255])
+    const plain = solid(240, 100, [10, 10, 40]) // a layer that lacks the outline
+    paint(plain, 80, 40, 120, 60, [255, 255, 255])
+    const rect = { x: 80, y: 40, w: 40, h: 20 }
+    expect(compareHalo(plain, ref, back, [rect]).worstHalo).toBeGreaterThan(6)
+    expect(compareHalo(plain, ref, back, [{ ...rect, grow: 6 }]).worstHalo).toBeLessThan(6)
+  })
+})
+
 describe('assembling a page', () => {
   const jpeg = new Uint8Array(readFileSync(resolve(import.meta.dirname, '../../decks/stage1/assets/photo.jpg')))
   it('writes maths as invisible text over the picture', async () => {

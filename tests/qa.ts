@@ -44,6 +44,10 @@ function Clean() {
   )
 }
 export default defineSlide({ title: 'Clean', component: Clean })\n`,
+    // Chart labels in a clipped group: the clip does not touch them (visible, must be real text, page stays layered), or hides
+    // them completely at this step (not on the slide: no inspect error, not in the PDF text).
+    '060-clip.tsx': `${head}export default defineSlide({ title: 'Clip', component: () => <Frame title="Clipped labels"><svg viewBox="0 0 800 400" style={{ position: 'absolute', left: 0, top: 150, width: 1100, height: 550 }}><defs><clipPath id="qa-clip"><rect x="0" y="0" width="500" height="400" /></clipPath></defs><g clipPath="url(#qa-clip)"><text x="40" y="100" fontSize="36" fill="#fff">Visible label</text><text x="600" y="200" fontSize="36" fill="#fff">Hiddenword</text></g></svg><p style={{ position: 'absolute', left: 0, top: 750, margin: 0, clipPath: 'inset(0 100% 0 0)' }}>Clippedaway</p><p style={{ position: 'absolute', left: 0, top: 820, margin: 0, opacity: 0 }}>Transparentword</p><p style={{ position: 'absolute', left: 0, top: 890, margin: 0 }}>Shown after all</p></Frame> })\n`,
+    '070-blur.tsx': `${head}export default defineSlide({ title: 'Blur', component: () => <Frame title="Blurred"><p style={{ position: 'absolute', left: 0, top: 300, margin: 0, fontSize: 80, filter: 'blur(1.5px)' }}>Blurry but searchable</p></Frame> })\n`,
     '050-ticking.tsx': `${head}
 function Ticking() {
   const [n, setN] = useState(0)
@@ -108,6 +112,13 @@ export async function qaChecks(env: RuntimeEnv): Promise<void> {
   for (let i = 0; i < rendered.data.length; i += 4) if (rendered.data[i]! > 120 && rendered.data[i + 1]! > 60 && rendered.data[i + 1]! < 170 && rendered.data[i + 2]! < 60) amber++
   check(amber > 200, `the glow is in the exported picture (${amber} amber pixels)`)
 
+  // Clipped labels: layered when the clip does not touch the visible text; invisible words are not in the file; fallback pages stay searchable.
+  const clipPage = page('clip')
+  check(clipPage.mode === 'layered' && !clipPage.reasons.some((r) => r.includes('clip-path')), 'a clip-path that does not touch the visible text no longer forces a fallback', JSON.stringify(clipPage))
+  check(text.includes('Visible label') && text.includes('Shown after all'), 'text inside a clipped SVG group is in the PDF')
+  check(!/Hiddenword|Clippedaway|Transparentword/.test(text), 'text a clip-path or opacity 0 hides completely is not in the PDF text')
+  check(page('blur').mode === 'fallback' && text.includes('Blurry but searchable'), 'a fallback page (picture over the text) is still searchable')
+
   // Size limit: heavy pages lose quality, the file fits, or the failure names the pages.
   const heavyPdf = resolve(repoRoot, 'exports/qaheavy.pdf')
   const t0 = Date.now()
@@ -134,6 +145,10 @@ export async function qaChecks(env: RuntimeEnv): Promise<void> {
   check(svg.elements.some((e) => e.kind === 'text' && e.text === 'Controller' && e.src.includes('020-svg.tsx')), 'SVG text is probed as a text element with its source')
   const maths = await inspect('maths')
   check(maths.elements.filter((e) => e.kind === 'math').every((e) => e.src.includes('030-maths.tsx')), 'maths elements name their source', maths.elements.filter((e) => e.kind === 'math').map((e) => e.src).join(' '))
+  const clip = await inspect('clip')
+  const said = clip.elements.map((e) => e.text ?? '').join(' | ')
+  check(clip.issues.filter((i) => i.level === 'error').length === 0 && said.includes('Visible label') && said.includes('Shown after all'), 'inspect: labels a clip-path does not touch are checked, no false errors', clip.issues.map((i) => i.message).join('; '))
+  check(!/Hiddenword|Clippedaway|Transparentword/.test(said), 'inspect: text hidden by a clip-path or opacity 0 is not reported', said)
   const ticking = await inspect('ticking')
   check(ticking.issues.some((i) => i.rule === 'not-deterministic'), 'a slide that follows real time (setInterval) is flagged', ticking.issues.map((i) => i.rule).join(','))
 }
