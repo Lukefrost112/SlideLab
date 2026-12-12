@@ -19,6 +19,4 @@ export function useEnterDelay(): number {
   return useContext(LayerContext)?.enterDelay ?? 0
 }
 
-export function prefersReducedMotion(): boolean {
-  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
-}
+export { prefersReducedMotion } from '../core/motion.ts'

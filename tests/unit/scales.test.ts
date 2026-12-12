@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { axisTicks, formatNumber, linearTicks, logTicks, makeScale, niceDomain, spreadLabels, timeTicks } from '../../src/components/chart/scales.ts'
+import { axisTicks, formatNumber, labelRoom, linearTicks, logTicks, makeScale, niceDomain, spreadLabels, timeTicks } from '../../src/components/chart/scales.ts'
 
 describe('linear ticks', () => {
   it('uses steps of 1, 2 or 5', () => {
@@ -66,5 +66,18 @@ describe('spreadLabels', () => {
   it('returns results in the original order', () => {
     const out = spreadLabels([300, 100], 30, 0, 500)
     expect(out[0]).toBeGreaterThan(out[1]!)
+  })
+})
+describe('labelRoom', () => {
+  it('is nothing without labels and grows with the longest one', () => {
+    expect(labelRoom([])).toBe(0)
+    expect(labelRoom(['Warm', 'Cool'])).toBe(labelRoom(['Cool']))
+    expect(labelRoom(['Warmer'])).toBeGreaterThan(labelRoom(['Warm']))
+  })
+  it('leaves room for a wide font: 30 px semibold, 20 px a character, plus the 24 px gap', () => {
+    expect(labelRoom(['Warm'])).toBeGreaterThanOrEqual(4 * 20 + 24)
+  })
+  it('is capped', () => {
+    expect(labelRoom(['x'.repeat(100)])).toBe(380)
   })
 })

@@ -4,7 +4,7 @@ All of it is imported from `slidelab`. Every effect is a function of (step, lab 
 interrupted. Demo deck with every feature: `decks/demo-effects/` (`npx lab inspect demo-effects/<slide> --all-steps`).
 
 Common props: `at="stepId"` (play from that step on; leave out to play when the slide appears), `until="stepId"` (hide again),
-`duration`, `delay` (seconds). A wrong prop value throws an error naming the allowed values. `prefers-reduced-motion` turns moves into 150 ms fades.
+`duration`, `delay` (seconds). A wrong prop value throws an error naming the allowed values. Reduced motion turns moves into 150 ms fades: ask `prefersReducedMotion()` from `src/core/motion.ts`, never the media query itself (section 14 of ARCHITECTURE.md says why).
 A slide that arrives with a transition delays its intro animations until it has mostly arrived.
 
 ## Slide transitions

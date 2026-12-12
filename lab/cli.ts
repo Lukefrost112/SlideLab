@@ -2,11 +2,11 @@
 import { resolve } from 'node:path'
 import { problemLine } from '../src/core/problems.ts'
 import type { DeckListing, SlideReport } from '../src/core/types.ts'
-import { flag, parseArgs } from './args.ts'
+import { flag, numberFlag, parseArgs } from './args.ts'
 import type { Args } from './args.ts'
 import { claim, readClaim, release } from './claims.ts'
 import { LabError } from './errors.ts'
-import { deckRoots, repoRoot, scanDecks } from './roots.ts'
+import { buildDecks } from './build.ts'
 import { newDeck, newSlide } from './scaffold.ts'
 import { existingServer, startServer, withServer } from './server.ts'
 import { parseSpec } from './spec.ts'
@@ -21,6 +21,8 @@ const HELP = `lab: SlideLab command line.  Usage: npx lab <command> [args]
   export <deck> [--slides a,b] [--max-mb 10] [--gpu off]
                                PDF at exports/<deck>.pdf. Each page is checked against the screenshot.
   build <deck...> [--out dir]  Static site with only those decks, relative paths (default dist/<deck>).
+  site [--decks a,b] [--out dir]
+                               The demo website: landing page + decks under demo/ (default dist/site).
   new slide <deck> <name>      Add decks/<deck>/slides/NNN-<name>.tsx from the template.
   new deck <name> [--root dir] Scaffold a deck (default root: decks/).
   claim <slide> [--as name]    Say you are working on a slide (.lab/claims). Fails if another agent holds it.
@@ -104,6 +106,9 @@ function refuseIfBroken(decks: DeckListing[], id: string): void {
 async function exportCmd(args: Args): Promise<number> {
   const deck = args.positional[1]
   if (!deck) throw new LabError('Usage: npx lab export <deck> [--slides a,b] [--max-mb 10]')
+  const maxMB = numberFlag(args, 'max-mb', { min: 0.1, max: 1000 })
+  const slides = flag(args, 'slides')?.split(',').map((s) => s.trim()).filter(Boolean)
+  if (flag(args, 'slides') !== undefined && slides?.length === 0) throw new LabError('--slides needs slide ids, e.g. --slides intro,results')
   const { launchBrowser } = await import('./browser.ts')
   const { exportDeck } = await import('./export.ts')
   const { browser, renderer } = await launchBrowser(flag(args, 'gpu') === 'off' ? 'off' : 'auto')
@@ -111,15 +116,14 @@ async function exportCmd(args: Args): Promise<number> {
     return await withServer(async (url) => {
       const decks = await fetchDecks(url)
       refuseIfBroken(decks, deck)
-      const maxMB = flag(args, 'max-mb')
       const report = await exportDeck({
         baseUrl: url,
         browser,
         renderer,
         decks,
         deck,
-        slides: flag(args, 'slides')?.split(','),
-        maxMB: maxMB ? Number(maxMB) : undefined,
+        slides,
+        maxMB,
       })
       console.log(report.text)
       return report.passed ? 0 : 1
@@ -132,19 +136,17 @@ async function exportCmd(args: Args): Promise<number> {
 async function build(args: Args): Promise<void> {
   const ids = args.positional.slice(1)
   if (ids.length === 0) throw new LabError('Usage: npx lab build <deck...> [--out dir]')
-  const known = scanDecks(deckRoots()).map((d) => d.id)
-  const missing = ids.filter((i) => !known.includes(i))
-  if (missing.length > 0) throw new LabError(`No deck ${missing.join(', ')}. Decks: ${known.join(', ')}`)
   const out = resolve(flag(args, 'out') ?? `dist/${ids.join('-')}`)
-  process.env.SLIDELAB_ONLY = ids.join(',')
-  const { build: viteBuild } = await import('vite')
-  try {
-    await viteBuild({ root: repoRoot, base: './', logLevel: 'warn', build: { outDir: out, emptyOutDir: true } })
-  } catch {
-    // A site is not made around a file that does not load (unlike the dev server, which shows it as a panel). Vite has printed which file and why.
-    throw new LabError('The build failed: a deck file does not load (see above). `npx lab list` shows each broken file.')
-  }
+  await buildDecks(ids, out)
   console.log(`built ${ids.join(', ')} -> ${out}\nOpen index.html through any static web server; it works from a sub-path.`)
+}
+
+async function siteCmd(args: Args): Promise<void> {
+  const { buildSite } = await import('./site.ts')
+  const decks = flag(args, 'decks')?.split(',').map((s) => s.trim()).filter(Boolean)
+  if (flag(args, 'decks') !== undefined && decks?.length === 0) throw new LabError('--decks needs deck ids, e.g. --decks demo-components,demo-effects')
+  const report = await buildSite({ decks, out: flag(args, 'out') })
+  console.log(`built the demo website -> ${report.out}\n  decks: ${report.decks.join(', ')}  (live deck on the page: ${report.hero})\n  pdf: ${report.pdfs.length ? report.pdfs.join(', ') : 'none (no exports/<deck>.pdf yet)'}\nServe the folder from any path, for example: npx vite preview --outDir ${report.out}`)
 }
 
 async function dev(args: Args): Promise<void> {
@@ -153,7 +155,7 @@ async function dev(args: Args): Promise<void> {
     console.log(`Already running: ${running}`)
     return
   }
-  const server = await startServer({ keep: true, port: Number(flag(args, 'port') ?? 5173) })
+  const server = await startServer({ keep: true, port: numberFlag(args, 'port', { min: 1, max: 65535, integer: true }) ?? 5173 })
   const stop = () => void server.stop().then(() => process.exit(0))
   process.on('SIGINT', stop)
   process.on('SIGTERM', stop)
@@ -180,6 +182,9 @@ async function main(): Promise<number> {
       return exportCmd(args)
     case 'build':
       await build(args)
+      return 0
+    case 'site':
+      await siteCmd(args)
       return 0
     case 'new':
       if (sub === 'slide' && args.positional[2] && args.positional[3]) {

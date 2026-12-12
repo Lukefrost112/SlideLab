@@ -22,3 +22,13 @@ describe('theme.css scoping', () => {
     expect(themeScopeProblems(".stage[data-deck='ab'] { --x: 1 }", 'a')).toHaveLength(1)
   })
 })
+
+describe('master layer', () => {
+  it('stays transparent when the slide gives it a tone (a [data-tone] box is otherwise painted opaque by the theme)', async () => {
+    const { readFileSync } = await import('node:fs')
+    const { resolve } = await import('node:path')
+    const css = readFileSync(resolve(process.cwd(), 'src/components/components.css'), 'utf8')
+    const rule = /^\.sl-master \{([^}]*)\}/m.exec(css)
+    expect(rule?.[1]).toMatch(/background:\s*none/)
+  })
+})

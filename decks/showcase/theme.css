@@ -1,0 +1,123 @@
+/* Graphite and off-white. The only saturated colours are the thermal ramp, and they always mean degrees.
+   Archivo throughout (static weights 400-900). Backgrounds: light is a cool grey, dark is near black (the lit pack),
+   accent is a deep warm tone kept for the hottest slide. */
+
+.stage[data-deck='showcase'] {
+  /* the thermal ramp, as plain variables (the same stops as components/ramp.ts) */
+  --heat-m20: #1b3a8c;
+  --heat-m5: #2f6bc7;
+  --heat-10: #7fb0e0;
+  --heat-24: #dfe8ec;
+  --heat-32: #f1e2b4;
+  --heat-42: #f4b63f;
+  --heat-55: #ec6a2f;
+  --heat-70: #cf2a24;
+  --heat-90: #8f1520;
+
+  --ink: #0c0e11; /* the dark of an instrument window, also on light slides */
+  --text-display: 300px;
+  --text-title: 168px;
+  --text-heading: 72px;
+  --text-body: 44px;
+  --text-small: 34px;
+  --text-label: 26px;
+  --title-tracking: -0.035em;
+  --title-leading: 0.9;
+  --margin: 96px;
+  --content-top: 112px;
+  --content-bottom: 112px;
+  --lm: 232px; /* left edge of content: the thermometer lives to the left of it */
+  --rm: 104px;
+
+  --color-bg: #e4e8ea;
+  --color-surface: #d6dcdf;
+  --color-fg: #14171a;
+  --color-muted: #50575e;
+  --color-line: #14171a;
+  --color-grid: #c3cacf;
+  --color-accent: #14171a;
+  --color-accent-2: #50575e;
+  --color-positive: #14171a;
+  --color-warning: #14171a;
+  --color-danger: #14171a;
+  --color-on-accent: #e4e8ea;
+  --color-wash: #d0d6da;
+  --hot: #c4301c; /* readable heat colour on this tone: for text and thin marks that mean "hot" */
+  --cold: #2a5fb0;
+}
+.stage[data-deck='showcase'] [data-tone='light'] {
+  --color-bg: #e4e8ea;
+  --color-surface: #d6dcdf;
+  --color-fg: #14171a;
+  --color-muted: #50575e;
+  --color-line: #14171a;
+  --color-grid: #c3cacf;
+  --color-accent: #14171a;
+  --color-accent-2: #50575e;
+  --color-on-accent: #e4e8ea;
+  --color-wash: #d0d6da;
+  --hot: #c4301c;
+  --cold: #2a5fb0;
+}
+.stage[data-deck='showcase'] [data-tone='dark'] {
+  --color-bg: #0c0e11;
+  --color-surface: #171a1e;
+  --color-fg: #eef0ec;
+  --color-muted: #9ca4ab;
+  --color-line: #eef0ec;
+  --color-grid: #2a2f35;
+  --color-accent: #eef0ec;
+  --color-accent-2: #9ca4ab;
+  --color-on-accent: #0c0e11;
+  --color-wash: #1f2328;
+  --hot: #ff7a4a;
+  --cold: #6fa6ff;
+}
+.stage[data-deck='showcase'] [data-tone='accent'] {
+  --color-bg: #260f0b;
+  --color-surface: #3a1912;
+  --color-fg: #f7ede4;
+  --color-muted: #d0aa9b;
+  --color-line: #f7ede4;
+  --color-grid: #4d261c;
+  --color-accent: #f7ede4;
+  --color-accent-2: #d0aa9b;
+  --color-on-accent: #260f0b;
+  --color-wash: #3a1912;
+  --hot: #ff8a4f;
+  --cold: #7fb0e0;
+}
+
+/* ---- the thermometer (master) ---- */
+.stage[data-deck='showcase'] .sc-thermo-track { left: 96px; width: 14px; }
+.stage[data-deck='showcase'] .sc-thermo-band { left: 82px; width: 42px; border: 3px solid var(--color-fg); box-sizing: border-box; }
+.stage[data-deck='showcase'] .sc-thermo-tick { left: 110px; height: 0; display: flex; align-items: center; gap: 8px; }
+.stage[data-deck='showcase'] .sc-thermo-tick i { display: block; width: 12px; height: 2px; background: var(--color-fg); flex: none; }
+.stage[data-deck='showcase'] .sc-thermo-tick span { font-size: 26px; font-weight: 600; color: var(--color-muted); font-variant-numeric: tabular-nums; line-height: 1; transform: translateY(1px); }
+.stage[data-deck='showcase'] .sc-thermo-unit { left: 96px; font-size: 26px; font-weight: 700; color: var(--color-muted); line-height: 1; }
+.stage[data-deck='showcase'] .sc-thermo-marker { left: 12px; width: 112px; height: 0; color: var(--color-fg); }
+.stage[data-deck='showcase'] .sc-thermo-marker b { position: absolute; right: 56px; top: 0; transform: translateY(-50%); font-size: 32px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; white-space: nowrap; }
+.stage[data-deck='showcase'] .sc-thermo-marker svg { position: absolute; left: 60px; top: -11px; }
+.stage[data-deck='showcase'] .sc-thermo-marker i { position: absolute; left: 78px; width: 30px; top: -2px; height: 4px; background: var(--color-fg); }
+.stage[data-deck='showcase'] .sc-thermo-page { left: 40px; bottom: 50px; font-size: 26px; font-weight: 500; color: var(--color-muted); line-height: 1.3; }
+.stage[data-deck='showcase'] .sc-thermo-page b { color: var(--color-fg); font-weight: 800; }
+.stage[data-deck='showcase'] .sc-thermo-page span { display: block; text-transform: uppercase; letter-spacing: 0.1em; font-size: 26px; font-weight: 700; color: var(--color-muted); }
+
+/* ---- slide parts ---- */
+.stage[data-deck='showcase'] .sc-abs { position: absolute; }
+.stage[data-deck='showcase'] .sc-h { margin: 0; font-family: var(--font-display); font-weight: 800; letter-spacing: var(--title-tracking); line-height: 0.9; text-wrap: balance; word-spacing: 0.02em; }
+.stage[data-deck='showcase'] .sc-p { margin: 0; font-size: var(--text-body); line-height: 1.22; font-weight: 500; text-wrap: pretty; }
+.stage[data-deck='showcase'] .sc-small { margin: 0; font-size: var(--text-small); line-height: 1.28; font-weight: 500; color: var(--color-muted); text-wrap: pretty; }
+.stage[data-deck='showcase'] .sc-label { margin: 0; font-size: var(--text-label); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-muted); }
+.stage[data-deck='showcase'] .sc-sample { position: absolute; z-index: 2; right: var(--rm); bottom: 76px; margin: 0; font-size: 26px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-muted); }
+.stage[data-deck='showcase'] .sc-num { font-variant-numeric: tabular-nums lining-nums; }
+.stage[data-deck='showcase'] .sc-swap { display: grid; }
+.stage[data-deck='showcase'] .sc-swap > * { grid-area: 1 / 1; }
+.stage[data-deck='showcase'] .sc-term { position: relative; display: inline-block; transition: color 0.4s var(--ease); }
+.stage[data-deck='showcase'] .sc-term sup { font-size: 0.52em; font-weight: 800; position: relative; top: -0.42em; margin-left: 0.04em; vertical-align: baseline; line-height: 0; }
+.stage[data-deck='showcase'] .sc-cap { position: absolute; left: 0; top: 100%; white-space: nowrap; font-size: 44px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.1; margin-top: 4px; }
+.stage[data-deck='showcase'] .sc-cap small { display: block; font-size: 34px; font-weight: 500; letter-spacing: 0; color: var(--color-muted); }
+.stage[data-deck='showcase'] .sc-sankey svg path { fill-opacity: 0.9; }
+.stage[data-deck='showcase'] .sc-sankey .sl-halo { stroke: none; }
+.stage[data-deck='showcase'] .sc-window { background: color-mix(in srgb, var(--color-fg) 7%, transparent); }
+.stage[data-deck='showcase'] .sc-sankey .sl-sk-value { fill: var(--color-fg) !important; }

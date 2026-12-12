@@ -118,6 +118,17 @@ export interface ElementInfo {
 export interface ProbeElement extends ElementInfo {
   parent: string | null // ref of the nearest enclosing probe element
   rects: Box[] // one per line of text (text, link and math only)
+  ink?: Box[] // the same lines, cut down to where glyphs can be (ascender to descender), for overlap tests
+  frame?: Box // the element's own box, when it paints a background or border: the card the text sits in
+  stack?: string[] // the whole font-family list, unquoted
+  leaf?: boolean // no child elements: Chromium's font report for it is about its own text only
+  stroked?: boolean // text drawn with an outline (-webkit-text-stroke or SVG stroke)
+  masked?: boolean // a mask on the element or an ancestor: it may show nothing at this step
+  rotated?: boolean // the text (or an ancestor) is rotated or skewed, so its rects are bounding boxes
+  distorted?: number // images: how much the aspect ratio is off (0.3 = 30% too wide or tall)
+  order?: number[] // paint-order key (see probe)
+  hidden?: { lines: number; of: number } // set by inspect: lines of text with no visible ink at all (covered, or invisible)
+  fonts?: { family: string; custom: boolean; glyphs: number }[] // set by inspect: what Chromium really used
   allow: string[] // rules opted out with data-lab-allow, own or inherited
   alpha: number // text colour alpha times ancestors' opacity
   gradientText: boolean // text is painted through background-clip, colour not measurable

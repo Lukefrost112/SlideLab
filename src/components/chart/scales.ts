@@ -167,3 +167,12 @@ export function spreadLabels(wanted: number[], minGap: number, lo: number, hi: n
 }
 
 export const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
+
+/**
+ * Room to the right of a plot for direct labels at line ends: the dot and gap (24), the text (about 20.5 px a character for a
+ * 30 px semibold label, which covers the widest theme font) and a little air. Capped, so a long label wraps its own problem.
+ */
+export function labelRoom(labels: string[]): number {
+  if (labels.length === 0) return 0
+  return Math.min(380, Math.max(...labels.map((l) => l.length)) * 20.5 + 56)
+}

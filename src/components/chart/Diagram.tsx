@@ -94,7 +94,7 @@ function NodeBox(props: { node: DiagramNode; box: Box }) {
       className={`sl-dnode sl-dnode-${n.tone ?? 'plain'}`}
       style={{ left: props.box.x, top: props.box.y, width: props.box.w, height: props.box.h, opacity: p, transform: `translateY(${(1 - p) * 14}px)`, visibility: p === 0 ? 'hidden' : undefined }}
     >
-      {n.icon && <Icon icon={n.icon} size={48} color="currentColor" />}
+      {n.icon && <Icon icon={n.icon} size={40} color="currentColor" />}
       <div className="sl-dnode-label">{n.label}</div>
       {n.sub && <div className="sl-dnode-sub">{n.sub}</div>}
     </div>

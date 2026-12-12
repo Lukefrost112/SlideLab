@@ -4,10 +4,10 @@ Each stage ends with: QA by an agent that did not write it, export checked, push
 
 | Stage | What | Status |
 |---|---|---|
-| 1 | Skeleton, clock, steps, `inspect`, PDF export | building |
-| 2 | Components, theme tokens, component docs, hosted build | |
-| 3 | Effects, transitions, sample deck art direction | |
-| 4 | 3D: named parts, states, exploded view, section cut, temperature map, flow, labels | |
+| 1 | Skeleton, clock, steps, `inspect`, PDF export | built |
+| 2 | Components, theme tokens, component docs, hosted build | built |
+| 3 | Effects, transitions, sample deck art direction | effects built, sample deck in progress |
+| 4 | 3D: named parts, states, exploded view, section cut, temperature map, flow, labels | in progress |
 | 5 | Design comments: click, type, agent gets it. Claims, history, restore | |
 | 6 | Presenting: presenter window, laser, pen, spotlight, video render | |
 
