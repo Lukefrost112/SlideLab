@@ -31,6 +31,8 @@ export function Model<I extends Record<string, InputDef>, O extends Record<strin
   const at = stepInputs(model as LiveModel<I, Record<string, OutputValue>>, props.steps, ids, step.index)
   const key = `${step.index}:${JSON.stringify(model.inputNames.map((n) => at[n]))}`
   const [store] = useState(() => new ModelStore<I, O>(model, at, key))
+  // What each step shows, by id: a plain function of the props, so assigning it while rendering is safe and the same every time.
+  store.named = Object.fromEntries(ids.map((id, i) => [id, stepInputs(model as LiveModel<I, Record<string, OutputValue>>, props.steps, ids, i)]))
   // A step change (or an edit of the step's values) sends the inputs to the step's values, even when they equal the previous step's: that is what undoes a drag.
   useEffect(() => {
     if (store.stepKey !== key) store.goTo(key, at, { duration: props.duration })

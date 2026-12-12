@@ -104,7 +104,7 @@ describe('formatting', () => {
   it('ratios and ticks', () => {
     expect(formatRatio(320, 80)).toBe('×4.0')
     expect(formatRatio(40, 80)).toBe('×0.50')
-    expect(formatRatio(80.1, 80)).toBe('= step')
+    expect(formatRatio(80.1, 80)).toBe('=')
     expect(formatRatio(1, 0)).toBeNull()
     expect(niceTicks(0, 300, 6)).toEqual([0, 50, 100, 150, 200, 250, 300])
     expect(niceTicks(0.5, 10, 6)).toEqual([2, 4, 6, 8, 10])
@@ -223,7 +223,7 @@ describe('in React', () => {
       Model,
       { of: m, steps: { fast: { current: 200 }, again: { current: 200 } } },
       createElement(Slider, { input: 'current', marks: [{ value: 30, label: 'home charger' }] }),
-      createElement(Readout, { output: 'heat', vs: 'step' }),
+      createElement(Readout, { output: 'heat', vs: true }),
       createElement(Readout, { output: 'later', none: 'never' }),
     )
   const text = (sel: string) => host!.querySelector(sel)!.textContent
@@ -248,7 +248,7 @@ describe('in React', () => {
     expect(Number(readouts()[0])).toBeLessThan(320)
     act(() => clock.seek(1000))
     expect(readouts()[0]).toBe('320')
-    expect(text('.sl-readout-vs')).toBe('= step')
+    expect(text('.sl-readout-vs')).toBe('\u00a0') // at the step's own value there is nothing to say
   })
   it('an unknown input or output is an error that lists the right ones', () => {
     const quiet = console.error

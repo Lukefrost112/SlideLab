@@ -54,6 +54,8 @@ export class ModelStore<I extends Record<string, InputDef> = Record<string, Inpu
   private target: AnyValues
   /** Index and values of the step this store last headed for. */
   stepKey: string
+  /** The inputs of every step of the slide, by step id (set by <Model>), for comparisons "against the step called base". */
+  named: Record<string, Values<I>> = {}
   /** Dragging only works in live mode; tests of the store itself switch it on. */
   interactive: boolean
   private version = 0
@@ -96,6 +98,13 @@ export class ModelStore<I extends Record<string, InputDef> = Record<string, Inpu
     const key = JSON.stringify(this.model.inputNames.map((n) => this.target[n]))
     if (this.ref?.key !== key) this.ref = { key, value: this.outputsFor(this.target) }
     return this.ref.value
+  }
+
+  /** Outputs at the inputs of the step with this id. */
+  outputsAtStep(id: string): O {
+    const at = this.named[id]
+    if (!at) throw new Error(`Unknown step "${id}". This slide has: ${Object.keys(this.named).join(', ')}`)
+    return this.outputsFor(at as AnyValues)
   }
 
   private outputsFor(values: AnyValues): O {

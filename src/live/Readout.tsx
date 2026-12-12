@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import type { LiveModel } from './model.ts'
-import { formatNumber, formatRatio } from './format.ts'
+import { formatNumber, formatRatio, SAME } from './format.ts'
 import { useStoreFor } from './Model.tsx'
 
 export interface ReadoutProps {
@@ -18,8 +18,8 @@ export interface ReadoutProps {
   sig?: number
   /** Fixed number of decimals instead. */
   decimals?: number
-  /** Show how many times the step's own value this is ("x4.0 vs step"). */
-  vs?: 'step'
+  /** Show how many times as large as a reference this is: `true` for the current step's own value (changes as soon as somebody drags), or a step id: `vs="base"` gives "x4.0 vs base". */
+  vs?: boolean | string
   /** What to show when the model says the thing does not happen (null). Default a dash. */
   none?: string
   /** Colour the number red while this is true: a limit that was crossed. */
@@ -39,7 +39,7 @@ export function Readout(props: ReadoutProps) {
     return v
   }
   const value = useSyncExternalStore(store.subscribe, () => pick(store.getSnapshot().outputs))
-  const ref = useSyncExternalStore(store.subscribe, () => (props.vs ? pick(store.reference()) : null))
+  const ref = useSyncExternalStore(store.subscribe, () => (props.vs === undefined || props.vs === false ? null : pick(props.vs === true ? store.reference() : store.outputsAtStep(props.vs))))
   const k = props.scale ?? 1
   const unit = props.unit ?? store.model.units[name]
   const none = props.none ?? '–'
@@ -48,6 +48,7 @@ export function Readout(props: ReadoutProps) {
   const range = store.model.ranges[name]
   const widest = Math.max(none.length, ...(range ? [fmt(range[0]), fmt(range[1])].map((s) => s.length) : [shown.length]))
   const ratio = props.vs && value !== null && ref !== null ? formatRatio(value, ref) : null
+  const against = props.vs === true ? 'step' : props.vs
   const alert = value !== null && props.alert?.(value * k) === true
   const size = props.size ?? 'large'
   return (
@@ -57,7 +58,7 @@ export function Readout(props: ReadoutProps) {
         <b className="sl-num" style={{ minWidth: `${widest}ch` } as CSSProperties}>{shown}</b>
         {unit && value !== null && <i>{unit}</i>}
       </div>
-      {props.vs && <div className="sl-readout-vs sl-num">{ratio === null ? ' ' : ratio === '= step' ? ratio : `${ratio} vs step`}</div>}
+      {props.vs && <div className="sl-readout-vs sl-num">{ratio === null || ratio === SAME ? '\u00a0' : `${ratio} vs ${against}`}</div>}
     </div>
   )
 }

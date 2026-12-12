@@ -36,11 +36,14 @@ export function formatNumber(v: number, o: { sig?: number; decimals?: number } =
   return group(s)
 }
 
+/** What formatRatio says when there is nothing to compare. */
+export const SAME = '='
+
 /** "x4.0", "x0.50", "x12": how many times as large as the reference. null when the reference is zero. */
 export function formatRatio(value: number, reference: number): string | null {
   if (!Number.isFinite(value) || !Number.isFinite(reference) || reference === 0) return null
   const r = value / reference
-  if (Math.abs(r - 1) < 0.005) return '= step'
+  if (Math.abs(r - 1) < 0.005) return SAME
   const body = r >= 10 ? r.toFixed(0) : r >= 1 ? r.toFixed(1) : r.toFixed(2)
   return `×${body}`
 }
