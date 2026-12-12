@@ -115,7 +115,7 @@ function place(
     state.set(spec.id, { spec, alpha, ax: a.x, ay: a.y })
     items.push({ id: spec.id, ax: a.x, ay: a.y, w: node.offsetWidth, h: node.offsetHeight, side: spec.side })
   }
-  for (const out of layoutLabels(items, { x0, x1 }, { w: W, h: H, x0: (runtime.rig?.insets()?.left ?? runtime.frame?.left ?? 0) * W, x1: W }, undefined, outline)) {
+  for (const out of layoutLabels(items, { x0, x1 }, { w: W, h: H, x0: 0, x1: W }, undefined, outline)) {
     const node = labels.get(out.id)!
     const s = state.get(out.id)!
     node.style.transform = `translate(${Math.round(out.x)}px, ${Math.round(out.y)}px)`

@@ -43,9 +43,13 @@ export function debugOn(search: string = typeof location === 'undefined' ? '' : 
 }
 
 /** A cheap first guess from the renderer name and the device, before anything is measured. */
-export function guessLevel(renderer: string, ua: string, cores: number): Level {
-  if (/swiftshader|llvmpipe|software|softpipe/i.test(renderer)) return 'low'
-  if (/android|iphone|ipad|mobile/i.test(ua)) return 'medium'
+export function guessLevel(renderer: string, ua: string, cores: number, touchPoints = 0): Level {
+  if (/swiftshader|llvmpipe|software|softpipe/i.test(renderer)) return 'still' // animation is pointless where one picture takes a second
+  // A phone starts on `low` (no shadow map, simple materials, cheaper cells) so that the first move is already smooth; it never steps back up
+  // by itself. Tablets, which have more room, start on `medium`. `?quality=medium` overrides.
+  const tablet = /ipad/i.test(ua) || (/macintosh/i.test(ua) && touchPoints > 1) || (/android/i.test(ua) && !/mobile/i.test(ua))
+  if (tablet) return 'medium'
+  if (/android|iphone|ipod|mobile/i.test(ua)) return 'low'
   if (/intel|mali|adreno|powervr|apple gpu|videocore/i.test(renderer) && cores <= 4) return 'medium'
   return 'high'
 }
@@ -58,6 +62,7 @@ export class Governor {
   level: Level
   private gaps: number[] = []
   private last = -1
+  private slow = 0
   private readonly window: number
   private readonly onChange: (l: Level) => void
   private fixed: boolean
@@ -72,7 +77,13 @@ export class Governor {
   /** `now` is wall-clock milliseconds (performance.now), `moving` says this frame belongs to a continuous move. */
   tick(now: number, moving: boolean): void {
     if (!moving) { this.last = -1; this.gaps.length = 0; return }
-    if (this.last >= 0) this.gaps.push(now - this.last)
+    if (this.last >= 0) {
+      const gap = now - this.last
+      this.gaps.push(gap)
+      // Two frames in a row over 250 ms: nothing a move could do is worth it here, go straight to still pictures.
+      this.slow = gap > 250 ? this.slow + 1 : 0
+      if (!this.fixed && this.slow >= 2 && this.level !== 'still') { this.level = 'still'; this.gaps.length = 0; this.slow = 0; this.onChange('still'); this.last = now; return }
+    }
     this.last = now
     if (this.fixed || this.gaps.length < this.window) return
     const sorted = [...this.gaps].sort((a, b) => a - b)

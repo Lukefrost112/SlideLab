@@ -5,7 +5,9 @@ import type { PerspectiveCamera } from 'three'
 import type { MotionRef } from '../core/steps.ts'
 import type { RigRuntime } from './rig/runtime.ts'
 import type { Vec3 } from './rig/types.ts'
+import { SETTINGS } from './quality.ts'
 import type { Level } from './quality.ts'
+import { prefersReducedMotion } from '../core/motion.ts'
 
 // One per <Scene>. Rigs, labels and the interaction layer meet here; the Scene calls `update` before each render and `after` once it has drawn.
 
@@ -66,8 +68,18 @@ export class SceneRuntime {
   /** How long the move that is under way takes (seconds). Labels and flow wait for the camera: they come in when it is nearly there. */
   moveSeconds = 0
   get followDelay(): number {
-    return this.moveSeconds * 0.8
+    return this.still() ? 0 : this.moveSeconds * 0.8
   }
+  /** How long a title waits before it comes in (seconds): while the camera is under way, about a third of the move. No wait without a move. */
+  get textDelay(): number {
+    return this.still() ? 0 : this.moveSeconds * 0.3
+  }
+  /** No flight: reduced motion, or the `still` level. Everything follows at once. */
+  private still(): boolean {
+    return SETTINGS[this.level].still || prefersReducedMotion()
+  }
+  /** Live use: drawing waits while this is above zero (the shaders for the first picture are being compiled). */
+  hold = 0
   /** Live use: the quality level in force. Manual-clock paths (inspect, export) are always `high`. */
   level: Level = 'high'
   readonly stats: FrameStats = { frames: 0, skipped: 0, calls: 0, triangles: 0, update: 0, main: 0, after: 0, id: 0, total: 0, ms: 0, gap: 0 }
@@ -135,3 +147,12 @@ export function useSceneRuntime(): SceneRuntime {
   return r
 }
 export type { ReactNode }
+
+let latest: SceneRuntime | null = null
+/** The scene that was mounted last: what text outside the scene (a title) asks for its timing. */
+export function setLatestScene(r: SceneRuntime | null): void { latest = r }
+/**
+ * Seconds a title should wait before it comes in so that it arrives while the camera is on its way (about a third of the move);
+ * zero where nothing flies (reduced motion, the `still` level). 0.9 where there is no scene to ask.
+ */
+export function titleDelay(): number { return latest ? latest.textDelay : 0.9 }

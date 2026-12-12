@@ -1,5 +1,6 @@
 // Public API of the 3D track. Decks import everything from 'slidelab'.
 export { Scene } from './Scene.tsx'
+export { titleDelay } from './runtime.ts'
 export type { SceneProps } from './Scene.tsx'
 export { Rig } from './Rig.tsx'
 export type { RigProps, StateRef } from './Rig.tsx'

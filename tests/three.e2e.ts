@@ -116,6 +116,49 @@ for (const level of ['high', 'medium', 'low', 'still']) {
   await page.context().close()
 }
 
+// 6. The still level: the answer to a key press is the text and a fade at once, the picture is drawn in slices and shown when whole.
+{
+  const page = await open('quality=still&debug=3d', 'assembled')
+  await page.waitForFunction(() => document.querySelector('canvas')!.style.opacity === '1', undefined, { timeout: 60000 })
+  const texts = () => page.evaluate(() => [...document.querySelectorAll('[data-lab-slide] *')].filter((e) => e.children.length === 0 && Number(getComputedStyle(e).opacity) > 0.5 && getComputedStyle(e).visibility !== 'hidden').map((e) => e.textContent).join('|'))
+  const before = await texts()
+  const t0 = Date.now()
+  await page.keyboard.press('ArrowRight')
+  let answered = -1
+  while (Date.now() - t0 < 3000) { if ((await texts()) !== before) { answered = Date.now() - t0; break }; await page.waitForTimeout(10) }
+  check(answered >= 0 && answered < 400, 'still level: the new text answers a key press within 400 ms', `${answered} ms`)
+  const sawHidden = await page.evaluate(async () => { for (let i = 0; i < 200; i++) { if (document.querySelector('canvas')!.style.opacity === '0') return true; await new Promise((r) => setTimeout(r, 5)) } return false })
+  await page.waitForFunction(() => document.querySelector('canvas')!.style.opacity === '1', undefined, { timeout: 60000 })
+  check(sawHidden, 'still level: the old picture goes while the new one is drawn, and the new one is shown once whole')
+  await page.context().close()
+}
+
+// 7. Touch: a swipe that starts off the model steps the deck, a finger that starts on the model turns it, and neither does both.
+{
+  const ctx = await browser.newContext({ viewport: { width: 1642, height: 846 }, hasTouch: true })
+  const page = await ctx.newPage()
+  page.on('pageerror', (e) => failures.push(`page error: ${e.message}`))
+  await page.goto(`${server.url}/?quality=high&debug=3d#/demo-3d/pack/assembled`)
+  await page.waitForFunction(() => window.__lab3d && window.__lab3d.stats.frames > 0, undefined, { timeout: 120000 })
+  await page.waitForTimeout(2500)
+  const cdp = await ctx.newCDPSession(page)
+  const swipe = async (x0: number, y0: number, x1: number, y1: number) => {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y: y0 }] })
+    for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + ((x1 - x0) * i) / 8, y: y0 + ((y1 - y0) * i) / 8 }] })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await page.waitForTimeout(400)
+  }
+  const yaw = () => page.evaluate(() => [...window.__lab3d!.rigs][0]!.shown.yaw)
+  const hash = () => page.evaluate(() => location.hash.split('/').pop())
+  const y0 = await yaw()
+  await swipe(900, 560, 1000, 580) // on the model: turns it
+  const y1 = await yaw()
+  check(Math.abs(y1 - y0) > 0.05 && (await hash()) === 'assembled', 'touch: a finger that starts on the model turns it and does not step', `yaw ${y0.toFixed(2)} -> ${y1.toFixed(2)}, ${await hash()}`)
+  await swipe(900, 30, 500, 40) // above the model, mostly sideways: steps the deck
+  check((await hash()) === 'exploded', 'touch: a sideways swipe that starts off the model steps the deck', await hash())
+  await ctx.close()
+}
+
 await browser.close()
 await server.stop()
 if (failures.length) { console.log(`\n${failures.length} failed`); process.exit(1) }

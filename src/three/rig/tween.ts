@@ -1,6 +1,6 @@
-import { emptyField, farAlong, neutralPart, normalise } from './resolve.ts'
+import { basis, cameraPosition, emptyField, farAlong, neutralPart, normalise } from './resolve.ts'
 import { MAX_SPOTS } from './types.ts'
-import type { Bounds, CameraFrame, CutFrame, Frame, HeatField, HeatFrame, PartValues, Stack, Vec3 } from './types.ts'
+import type { Bounds, CameraFrame, CutFrame, Frame, FrameInsets, HeatField, HeatFrame, PartValues, Stack, Vec3 } from './types.ts'
 
 // Pure: any frame to any frame. progress 0 gives `from` exactly and 1 gives `to` exactly, so a step always ends in the same picture.
 
@@ -38,6 +38,8 @@ export interface BlendOptions {
   bounds: Bounds
   /** Speed the camera already has when the move begins (see cameraEase). */
   cameraSlope?: number
+  /** Width / height of the picture. With it, a move between two states that both show the whole model keeps the model out of the insets (see `keepClear`). */
+  aspect?: number
 }
 
 export function blendFrames(from: Frame, to: Frame, progress: number, o: BlendOptions): Frame {
@@ -63,15 +65,91 @@ export function blendFrames(from: Frame, to: Frame, progress: number, o: BlendOp
   }
   const stack = to.stack ?? from.stack
   if (stack) separate(parts, stack, from, to)
+  let camera = blendCamera(from.camera, to.camera, cameraEase(p, o.cameraSlope))
+  if (o.aspect && stack) camera = keepClear(camera, parts, stack, from, to, p, o)
   return {
     parts,
-    camera: blendCamera(from.camera, to.camera, cameraEase(p, o.cameraSlope)),
+    camera,
     cut: blendCut(from.cut, to.cut, cut, o.bounds),
     heat: blendHeat(from.heat, to.heat, heat),
     guides: mix(from.guides, to.guides, move),
     stagger: to.stagger,
     ...(stack ? { stack } : {}),
   }
+}
+
+const smooth = (t: number) => { const c = clamp01(t); return c * c * (3 - 2 * c) }
+
+/** The part of the picture, as the sides of a rectangle in -1..1 picture coordinates. */
+interface Region { x0: number; x1: number; y0: number; y1: number }
+const regionOf = (f: FrameInsets | undefined): Region => ({ x0: -1 + 2 * (f?.left ?? 0), x1: 1 - 2 * (f?.right ?? 0), y0: -1 + 2 * (f?.bottom ?? 0), y1: 1 - 2 * (f?.top ?? 0) })
+
+/** Where a box of the model lands in the picture (-1..1 on both sides) seen from a camera. */
+export function project(cam: CameraFrame, box: Bounds, aspect: number): Region {
+  const { right, up, back } = basis(cam)
+  const eye = cameraPosition(cam)
+  const tanV = Math.tan((cam.fov * Math.PI) / 360)
+  const r: Region = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity }
+  for (const x of [box.min[0], box.max[0]]) for (const y of [box.min[1], box.max[1]]) for (const z of [box.min[2], box.max[2]]) {
+    const k: Vec3 = [x - eye[0], y - eye[1], z - eye[2]]
+    const depth = Math.max(1e-6, -(k[0] * back[0] + k[1] * back[1] + k[2] * back[2]))
+    const sx = (k[0] * right[0] + k[1] * right[1] + k[2] * right[2]) / (depth * tanV * aspect)
+    const sy = (k[0] * up[0] + k[1] * up[1] + k[2] * up[2]) / (depth * tanV)
+    r.x0 = Math.min(r.x0, sx); r.x1 = Math.max(r.x1, sx); r.y0 = Math.min(r.y0, sy); r.y1 = Math.max(r.y1, sy)
+  }
+  return r
+}
+
+/** The box round a model whose layers are spread along the explode axis. */
+export function stackBox(rest: Bounds, stack: Stack, parts: Record<string, PartValues>): Bounds {
+  const min: Vec3 = [...rest.min], max: Vec3 = [...rest.max]
+  const ax = stack.axis
+  let lo = Infinity, hi = -Infinity
+  for (const l of stack.layers) {
+    const o = parts[l.members[0]!]?.offset[ax] ?? 0
+    lo = Math.min(lo, l.lo + o); hi = Math.max(hi, l.hi + o)
+  }
+  if (lo <= hi) { min[ax] = Math.min(min[ax], lo); max[ax] = Math.max(max[ax], hi) }
+  return { min, max }
+}
+
+const inside = (r: Region, g: Region, slack = 0.1): boolean => r.x0 >= g.x0 - slack && r.x1 <= g.x1 + slack && r.y0 >= g.y0 - slack && r.y1 <= g.y1 + slack
+const overflow = (r: Region, g: Region): number => Math.max(0, g.x0 - r.x0) + Math.max(0, r.x1 - g.x1) + Math.max(0, g.y0 - r.y0) + Math.max(0, r.y1 - g.y1)
+
+/**
+ * When the framing has to get wider (or the model has to settle into a smaller place), the camera does it first: while the new text is
+ * on screen (the middle of the move) the whole model stays inside what both the start and the target state leave free. It only applies
+ * to a move between two states that show the whole model, and only pulls the camera out and sideways as far as needed, so it is
+ * invisible where the plain move already keeps clear. The model is judged by a box: the rest bounds with the layers spread out.
+ */
+export function keepClear(cam: CameraFrame, parts: Record<string, PartValues>, stack: Stack, from: Frame, to: Frame, p: number, o: BlendOptions): CameraFrame {
+  const aspect = o.aspect!
+  const gate = smooth((p - 0.15) / 0.2) * (1 - smooth((p - 0.7) / 0.25))
+  if (gate <= 0) return cam
+  const a = regionOf(from.frame), b = regionOf(to.frame)
+  const free: Region = { x0: Math.max(a.x0, b.x0), x1: Math.min(a.x1, b.x1), y0: Math.max(a.y0, b.y0), y1: Math.min(a.y1, b.y1) }
+  if (free.x1 - free.x0 < 0.2 || free.y1 - free.y0 < 0.2) return cam
+  // Both ends must show the whole model inside their own free area, or there is nothing to keep (a close-up, say).
+  const boxAt = (f: Frame) => stackBox(o.bounds, stack, f.parts)
+  if (!inside(project(from.camera, boxAt(from), aspect), a) || !inside(project(to.camera, boxAt(to), aspect), b)) return cam
+  const box = stackBox(o.bounds, stack, parts)
+  let c = cam
+  const need = overflow(project(c, box, aspect), free)
+  if (need <= 1e-4) return cam
+  for (let i = 0; i < 4; i++) {
+    const r = project(c, box, aspect)
+    // Too big for the free area: back off by the ratio.
+    const k = Math.max(1, (r.x1 - r.x0) / (free.x1 - free.x0), (r.y1 - r.y0) / (free.y1 - free.y0))
+    if (k > 1.0005) c = { ...c, dist: c.dist * k }
+    // Then slide it into the area (shift is in units of half the picture's height at the target's distance).
+    const q = project(c, box, aspect)
+    const dx = q.x0 < free.x0 ? free.x0 - q.x0 : q.x1 > free.x1 ? free.x1 - q.x1 : 0
+    const dy = q.y0 < free.y0 ? free.y0 - q.y0 : q.y1 > free.y1 ? free.y1 - q.y1 : 0
+    if (dx === 0 && dy === 0 && k <= 1.0005) break
+    c = { ...c, shift: [c.shift[0] - dx * aspect, c.shift[1] - dy] }
+  }
+  const w = gate * smooth(need / 0.12)
+  return blendCamera(cam, c, w)
 }
 
 /**

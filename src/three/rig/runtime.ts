@@ -3,7 +3,7 @@ import {
   Box3, BufferAttribute, BufferGeometry, Color, DoubleSide, EdgesGeometry, Euler, InstancedMesh, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, MeshStandardMaterial, NearestFilter, PerspectiveCamera, Plane, Quaternion, Raycaster, Vector2, Vector3, WebGLRenderTarget,
 } from 'three'
 import { LinearSRGBColorSpace } from 'three'
-import type { Material, Object3D, Scene, WebGLRenderer } from 'three'
+import type { Camera, Material, Object3D, Scene, WebGLRenderer } from 'three'
 import { Sections } from '../look/sections.ts'
 import type { CapSource } from '../look/sections.ts'
 import { applyHeat, install, makeGlobals, makeMeshUniforms } from '../look/rigMaterial.ts'
@@ -354,7 +354,7 @@ export class RigRuntime {
   /** The frame for the current progress. */
   private current(): Frame {
     if (this.prog.p >= 1) return this.to
-    return blendFrames(this.from, this.to, this.prog.p, { bounds: this.rest, cameraSlope: this.slope })
+    return blendFrames(this.from, this.to, this.prog.p, { bounds: this.rest, cameraSlope: this.slope, aspect: this.lastAspect || this.aspect() })
   }
 
   // ---- drawing ----
@@ -580,6 +580,82 @@ export class RigRuntime {
     return null
   }
 
+  // ---- getting ready before the first move ----
+
+  /**
+   * Start compiling the shaders every state will need, without stopping the page: each state is posed for an instant, the card is told to
+   * compile what that pose uses (`compileAsync` hands the work to the driver's own threads), and the scene goes straight back. The first
+   * element is for the state on screen, so a picture can wait for it; the others are for the states the presenter will step to. The programs
+   * that the label picture uses are included. Live use only: nothing here changes what a picture looks like.
+   */
+  warm(): { first: Promise<void>; rest: Promise<void> } {
+    const gl = this.opts.gl as unknown as { compileAsync(s: Scene, c: Camera): Promise<unknown> }
+    const scene = this.opts.scene, camera = this.opts.camera
+    const pose = (frame: Frame, ids = false): Promise<unknown> => {
+      this.applyParts(frame, this.lastMs)
+      this.applyLook(frame)
+      const swap: (() => void)[] = []
+      if (ids) {
+        this.meshes.forEach((r, i) => {
+          const m = this.idMaterial(i, r)
+          const material = r.mesh.material
+          r.mesh.material = m
+          swap.push(() => { r.mesh.material = material })
+        })
+      }
+      const done = gl.compileAsync(scene, camera).catch(() => {})
+      for (const f of swap) f()
+      return done
+    }
+    const settle = () => { if (this.lastFrame) { this.applyParts(this.lastFrame, this.lastMs); this.applyLook(this.lastFrame) } }
+    const here = this.names.join('+')
+    const first = pose(this.to)
+    settle()
+    // The other states one per task, so that no single task is long (each only issues the compile; the driver does the work).
+    const todo: (() => Promise<unknown>)[] = []
+    for (const name of Object.keys(this.def.states)) if (name !== here) todo.push(() => pose(this.resolve([name])))
+    if (SETTINGS[this.level].idPicture) todo.push(() => pose(this.to, true))
+    const done: Promise<unknown>[] = []
+    const rest = new Promise<void>((resolve) => {
+      const next = () => {
+        const job = todo.shift()
+        if (!job) { void Promise.all(done).then(() => resolve()); return }
+        done.push(job())
+        settle()
+        setTimeout(next, 20)
+      }
+      setTimeout(next, 20)
+    })
+    return { first: first.then(() => {}), rest }
+  }
+
+  /** Label anchors and outlines for the other states, one state per call, so that the first move does not pay for the picture. `wait`: busy, ask again later. */
+  prefetch(items: { part: string; hint?: Vec3 }[]): 'did' | 'wait' | 'done' {
+    if (!SETTINGS[this.level].idPicture) return 'done'
+    if (this.moving()) return 'wait'
+    const here = this.names.join('+')
+    for (const name of Object.keys(this.def.states)) {
+      const key = `${name}|${this.lastAspect.toFixed(3)}`
+      if (name === here || this.prefetched.has(key)) continue
+      this.prefetched.add(key)
+      this.prepare(items, [name])
+      return 'did'
+    }
+    return 'done'
+  }
+  private prefetched = new Set<string>()
+
+  private idMaterial(i: number, r: MeshRT): MeshBasicMaterial {
+    let m = this.idMats.get(i)
+    if (!m) {
+      m = new MeshBasicMaterial({ side: DoubleSide, toneMapped: false })
+      m.color.setRGB(Math.floor((i + 1) / 256) / 255, ((i + 1) % 256) / 255, 0, LinearSRGBColorSpace)
+      this.idMats.set(i, m)
+    }
+    m.clippingPlanes = r.materials[0]?.clippingPlanes ?? null
+    return m
+  }
+
   // ---- what is actually visible ----
 
   /**
@@ -610,13 +686,7 @@ export class RigRuntime {
       const solid = v && r.uniforms.uShow.value > 0.5 && r.uniforms.uGhost.value < 0.5
       r.mesh.visible = solid
       if (solid) {
-        let m = this.idMats.get(i)
-        if (!m) {
-          m = new MeshBasicMaterial({ side: DoubleSide, toneMapped: false })
-          m.color.setRGB(Math.floor((i + 1) / 256) / 255, ((i + 1) % 256) / 255, 0, LinearSRGBColorSpace)
-          this.idMats.set(i, m)
-        }
-        m.clippingPlanes = r.materials[0]?.clippingPlanes ?? null
+        const m = this.idMaterial(i, r)
         r.mesh.material = m
       }
       const edgeV = r.edges?.visible
@@ -656,12 +726,13 @@ export class RigRuntime {
    * Work out, for the state the rig is heading for, where each label can point (a spot on its part that can be seen) and where the model
    * is on screen row by row. One small off-screen picture serves all of them. Results are kept until the state or the shape of the picture changes.
    */
-  prepare(items: { part: string; hint?: Vec3 }[]): void {
+  prepare(items: { part: string; hint?: Vec3 }[], state?: string[]): void {
     if (this.names.length === 0 || !SETTINGS[this.level].idPicture) return
-    const base = `${this.names.join('+')}|${this.lastAspect.toFixed(3)}`
+    const names = state ?? this.names
+    const base = `${names.join('+')}|${this.lastAspect.toFixed(3)}`
     const todo = items.filter((i) => this.byName.has(i.part) && !this.anchors.has(`${base}|${i.part}|${i.hint?.join(',') ?? ''}`))
     if (todo.length === 0 && this.outlines.has(base)) return
-    const frame = this.to
+    const frame = state ? this.resolve(state) : this.to
     this.withIdPicture(frame, (ids, w, h, cam) => {
       const rows = new Float32Array(h * 2)
       for (let y = 0; y < h; y++) {
@@ -671,7 +742,7 @@ export class RigRuntime {
         rows[y * 2 + 1] = hi < 0 ? -1 : (hi + 1) / w
       }
       this.outlines.set(base, rows)
-      for (const it of todo) this.anchors.set(`${base}|${it.part}|${it.hint?.join(',') ?? ''}`, this.pointIn(ids, w, h, cam, it.part, it.hint))
+      for (const it of todo) this.anchors.set(`${base}|${it.part}|${it.hint?.join(',') ?? ''}`, this.pointIn(ids, w, h, cam, it.part, it.hint, frame))
     })
   }
 
@@ -694,9 +765,8 @@ export class RigRuntime {
   }
 
   /** Starts from `hint` when that spot is visible, otherwise picks the middle of the part's visible area. Must run while the scene is posed (inside withIdPicture). */
-  private pointIn(ids: Uint16Array, w: number, h: number, cam: PerspectiveCamera, part: string, hint?: Vec3): Vec3 | null {
+  private pointIn(ids: Uint16Array, w: number, h: number, cam: PerspectiveCamera, part: string, hint: Vec3 | undefined, frame: Frame): Vec3 | null {
     const p = this.byName.get(part)!
-    const frame = this.to
     const v = frame.parts[part]
     if (!v || v.show < 0.5 || v.ghost > 0.5) return null
     const mine = new Set<number>()
@@ -714,6 +784,14 @@ export class RigRuntime {
       const x = Math.round(((s.x + 1) / 2) * w - 0.5), y = Math.round(((1 - s.y) / 2) * h - 0.5)
       // The hint counts when its spot is the part and the part is the first thing in front of it.
       if (mine.has(at(x, y)) && mine.has(at(x - 2, y)) && mine.has(at(x + 2, y)) && mine.has(at(x, y - 2)) && mine.has(at(x, y + 2))) return hint
+      // A thin part (a can wall is a fraction of a millimetre): the nearest pixel of the part within a few pixels of where the hint lands.
+      let bx = -1, by = -1, bd = Infinity
+      for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
+        if (!mine.has(at(x + dx, y + dy))) continue
+        const d = dx * dx + dy * dy
+        if (d < bd) { bd = d; bx = x + dx; by = y + dy }
+      }
+      if (bx >= 0) { const q = hit(bx, by); if (q) return q }
     }
     let sx = 0, sy = 0, n = 0
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (mine.has(ids[y * w + x]!)) { sx += x; sy += y; n++ }

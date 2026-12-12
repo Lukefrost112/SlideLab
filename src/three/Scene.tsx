@@ -12,8 +12,9 @@ import { registerScene } from '../core/scenes.ts'
 import { describeRig } from './describe.ts'
 import { Overlay } from './Overlay.tsx'
 import { debugOn, forcedLevel, Governor, guessLevel, SETTINGS } from './quality.ts'
+import { Progressive } from './progressive.ts'
 import type { Level } from './quality.ts'
-import { SceneRuntime, SceneRuntimeContext } from './runtime.ts'
+import { SceneRuntime, SceneRuntimeContext, setLatestScene } from './runtime.ts'
 import type { Box, SceneInfo } from '../core/types.ts'
 
 const LIVE = () => clock.mode === 'live'
@@ -37,7 +38,7 @@ export function Scene(props: SceneProps) {
   runtime.current ??= new SceneRuntime()
   runtime.current.frame = props.frame
   // Live use may start cheaper and step down; every manual-clock path (inspect, export, tests) is `high` and never changes.
-  const [level, setLevel] = useState<Level>(() => (LIVE() ? (forcedLevel() ?? guessLevel('', navigator.userAgent, navigator.hardwareConcurrency || 4)) : 'high'))
+  const [level, setLevel] = useState<Level>(() => (LIVE() ? (forcedLevel() ?? guessLevel('', navigator.userAgent, navigator.hardwareConcurrency || 4, navigator.maxTouchPoints)) : 'high'))
   const antialias = useRef(level === 'high' || level === 'medium')
   runtime.current.level = level
   const ready = useRef<Promise<void>>(null)
@@ -75,7 +76,12 @@ export function Scene(props: SceneProps) {
 
 const reported = new Set<string>()
 
-/** Live use only: drag to turn the model, wheel to move in and out, hover for a part's name, `0` to go back to the step's view. */
+/**
+ * Live use only: drag to turn the model, wheel to move in and out, hover for a part's name, `0` to go back to the step's view.
+ * Touch (decided so that the model never traps the page): one finger that starts ON the model turns it; one finger that starts anywhere
+ * else is the deck's, so a sideways swipe steps the slide (sent as the arrow keys, which is what the deck listens to); two fingers
+ * are left to the browser (pinch zooms the page). A tap steps like a click does. The mouse keeps drag-anywhere to turn the model.
+ */
 function attachPointer(canvas: HTMLCanvasElement, runtime: SceneRuntime): () => void {
   let drag: { x: number; y: number } | null = null
   let lastPick = 0
@@ -84,16 +90,25 @@ function attachPointer(canvas: HTMLCanvasElement, runtime: SceneRuntime): () => 
     return new Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1))
   }
   let moved = 0
+  let swipe: { x: number; y: number } | null = null
   const down = (e: PointerEvent) => {
     if (e.button !== 0) return
     moved = 0
+    swipe = null
+    if (e.pointerType === 'touch') {
+      const rig = runtime.rig
+      const onModel = !!(rig && runtime.camera && rig.pick(ndc(e), runtime.camera))
+      if (!onModel) { swipe = { x: e.clientX, y: e.clientY }; return }
+    }
     drag = { x: e.clientX, y: e.clientY }
-    canvas.setPointerCapture(e.pointerId)
+    try { canvas.setPointerCapture(e.pointerId) } catch { /* a pointer that is already gone */ }
     canvas.style.cursor = 'grabbing'
   }
   const move = (e: PointerEvent) => {
     const rig = runtime.rig
     if (!rig) return
+    if (swipe) { moved = Math.abs(e.clientX - swipe.x) + Math.abs(e.clientY - swipe.y); return }
+    if (e.pointerType === 'touch' && !drag) return
     if (drag) {
       moved += Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y)
       const o = rig.orbit
@@ -111,6 +126,15 @@ function attachPointer(canvas: HTMLCanvasElement, runtime: SceneRuntime): () => 
     canvas.style.cursor = part ? 'pointer' : 'grab'
   }
   const up = (e: PointerEvent) => {
+    if (swipe) {
+      const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y
+      swipe = null
+      // The same size as the deck's own swipe (48 px, clearly more sideways than up or down).
+      if (Math.abs(dx) > 48 && Math.abs(dx) > 1.5 * Math.abs(dy)) {
+        moved = 99 // the click that follows must not step a second time
+        dispatchEvent(new KeyboardEvent('keydown', { key: dx < 0 ? 'ArrowRight' : 'ArrowLeft', bubbles: true, cancelable: true }))
+      }
+    }
     drag = null
     canvas.releasePointerCapture?.(e.pointerId)
     canvas.style.cursor = 'grab'
@@ -128,10 +152,11 @@ function attachPointer(canvas: HTMLCanvasElement, runtime: SceneRuntime): () => 
     if (e.key === '0' && !e.metaKey && !e.ctrlKey && !e.altKey) runtime.rig?.resetView()
   }
   canvas.style.cursor = 'grab'
-  canvas.style.touchAction = 'none'
+  canvas.style.touchAction = 'pinch-zoom' // one finger comes to us (to turn the model or to swipe), two fingers stay with the browser
   canvas.addEventListener('pointerdown', down)
   canvas.addEventListener('pointermove', move)
   canvas.addEventListener('pointerup', up)
+  canvas.addEventListener('pointercancel', up)
   canvas.addEventListener('pointerleave', leave)
   canvas.addEventListener('click', click, true)
   canvas.addEventListener('wheel', wheel, { passive: false })
@@ -140,6 +165,7 @@ function attachPointer(canvas: HTMLCanvasElement, runtime: SceneRuntime): () => 
     canvas.removeEventListener('pointerdown', down)
     canvas.removeEventListener('pointermove', move)
     canvas.removeEventListener('pointerup', up)
+    canvas.removeEventListener('pointercancel', up)
     canvas.removeEventListener('pointerleave', leave)
     canvas.removeEventListener('click', click, true)
     canvas.removeEventListener('wheel', wheel)
@@ -173,14 +199,18 @@ function Bridge(props: { src: string; runtime: SceneRuntime; onLevel: (l: Level)
     if (live && !forced) {
       const ext = state.gl.getContext().getExtension('WEBGL_debug_renderer_info')
       const name = ext ? String(state.gl.getContext().getParameter(ext.UNMASKED_RENDERER_WEBGL)) : ''
-      const guess = guessLevel(name, navigator.userAgent, navigator.hardwareConcurrency || 4)
+      const guess = guessLevel(name, navigator.userAgent, navigator.hardwareConcurrency || 4, navigator.maxTouchPoints)
       if (guess !== 'high' && runtime.level === 'high') { governor.level = guess; setLevel(guess) }
     }
+    // Still pictures are drawn in slices (see progressive.ts) while the canvas is hidden; the old picture is kept on top and fades away.
+    const progressive = new Progressive()
+    const showCanvas = () => { canvas.style.transition = 'opacity 450ms ease-in-out'; canvas.style.opacity = '1' }
+    const hideCanvas = () => { canvas.style.transition = 'none'; canvas.style.opacity = '0' }
     // A step change without a flight: the old picture is kept on top and fades away over the new state, which is drawn at once.
     if (live) runtime.swap = (apply) => {
       const host = canvas.parentElement
       let veil: HTMLCanvasElement | null = null
-      if (host) {
+      if (host && !progressive.busy) { // half a picture is not worth keeping
         veil = document.createElement('canvas')
         veil.width = canvas.width
         veil.height = canvas.height
@@ -190,19 +220,67 @@ function Bridge(props: { src: string; runtime: SceneRuntime; onLevel: (l: Level)
       }
       apply()
       runtime.forceDraw()
-      if (veil) {
+      if (veil && SETTINGS[runtime.level].still) {
+        // The answer to a key press comes at once, whatever the new picture costs: the old one fades out now, the new one fades in when it is whole.
         const v = veil
-        requestAnimationFrame(() => requestAnimationFrame(() => { v.style.opacity = '0' }))
-        setTimeout(() => v.remove(), 600)
-      }
+        requestAnimationFrame(() => { v.style.transition = 'opacity 300ms ease-out'; v.style.opacity = '0' })
+        setTimeout(() => v.remove(), 450)
+      } else pendingVeil = veil // fades once the card has really finished the new picture (see the draw below)
+    }
+    let pendingVeil: HTMLCanvasElement | null = null
+    const fade = (v: HTMLCanvasElement) => {
+      requestAnimationFrame(() => { v.style.opacity = '0' })
+      setTimeout(() => v.remove(), 650)
     }
 
     let lastDrawn = -1
     const stats = runtime.stats
+    /** `still` level: pose the scene once, then send the picture in slices over the next frames; show it when it is whole. */
+    const drawStill = (ms: number, size: string, dom: boolean) => {
+      if (runtime.needsDraw(size)) {
+        const t0 = performance.now()
+        state.gl.info.reset()
+        guard(() => {
+          runtime.update(ms)
+          const real = state.gl.render
+          state.gl.render = (() => {}) as typeof state.gl.render // the clock's own render step runs the scene's per-frame code; the drawing is ours
+          try { get().advance(ms / 1000) } finally { state.gl.render = real }
+          progressive.begin(state.scene, state.gl)
+          hideCanvas()
+          runtime.after(ms)
+        })
+        runtime.drawn(size)
+        stats.ms = ms
+        stats.update = performance.now() - t0
+        stats.frames++
+      } else if (!progressive.busy) {
+        stats.skipped++
+        if (dom) guard(() => runtime.after(ms))
+        return
+      }
+      if (progressive.busy) {
+        const t0 = performance.now()
+        guard(() => {
+          if (progressive.advance(state.gl, state.scene, state.camera, t0)) {
+            runtime.after(ms)
+            showCanvas()
+            stats.calls = state.gl.info.render.calls
+            stats.triangles = state.gl.info.render.triangles
+          }
+        })
+        stats.main = performance.now() - t0
+      }
+    }
+    // Live: the model comes in when its shaders are ready (the page, its text and its keys work before that) and fades in.
+    let revealed = false
+    if (live) canvas.style.opacity = '0'
     const draw = (ms: number) => {
       const size = `${canvas.width}x${canvas.height}`
       if (live) {
+        if (runtime.hold > 0) return
         const dom = runtime.domChanged()
+        if (SETTINGS[runtime.level].still) { drawStill(ms, size, dom); return }
+        if (progressive.busy) { progressive.cancel(state.gl); showCanvas() } // the level changed under a picture
         if (!runtime.needsDraw(size)) {
           // A model at rest costs nothing: no update, no render, no id picture. Labels that are fading are DOM only.
           stats.skipped++
@@ -226,6 +304,8 @@ function Bridge(props: { src: string; runtime: SceneRuntime; onLevel: (l: Level)
       }
       const t3 = performance.now()
       runtime.drawn(size)
+      if (live && !revealed) { revealed = true; showCanvas() }
+      if (pendingVeil) { const v = pendingVeil; pendingVeil = null; whenGpuDone(state.gl.getContext(), () => fade(v)) }
       stats.frames++
       stats.ms = ms
       stats.calls = state.gl.info.render.calls
@@ -254,8 +334,10 @@ function Bridge(props: { src: string; runtime: SceneRuntime; onLevel: (l: Level)
     canvas.addEventListener('webglcontextrestored', restored)
     document.addEventListener('visibilitychange', visible)
     if (debugOn() || live) (window as unknown as { __lab3d?: SceneRuntime }).__lab3d = runtime
+    setLatestScene(runtime)
     return () => {
       off()
+      setLatestScene(null)
       unregister()
       detach()
       canvas.removeEventListener('webglcontextlost', lost)
@@ -264,6 +346,22 @@ function Bridge(props: { src: string; runtime: SceneRuntime; onLevel: (l: Level)
     }
   }, [get, props.src, props.runtime])
   return null
+}
+
+/** Calls `then` once the graphics card has finished what was sent so far, without waiting for it (a slow card must not block the page). */
+function whenGpuDone(gl: WebGLRenderingContext | WebGL2RenderingContext, then: () => void): void {
+  const g = gl as WebGL2RenderingContext
+  if (typeof g.fenceSync !== 'function') { setTimeout(then, 250); return }
+  const sync = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0)
+  g.flush()
+  if (!sync) { setTimeout(then, 250); return }
+  const t0 = performance.now()
+  const poll = () => {
+    const r = g.clientWaitSync(sync, 0, 0)
+    if (r === g.ALREADY_SIGNALED || r === g.CONDITION_SATISFIED || r === g.WAIT_FAILED || performance.now() - t0 > 8000) { g.deleteSync(sync); then(); return }
+    requestAnimationFrame(poll)
+  }
+  requestAnimationFrame(poll)
 }
 
 /** A fault in one scene is reported (once per message) and must not stop the clock for the whole deck. */
