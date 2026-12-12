@@ -1,0 +1,98 @@
+import { useThree } from '@react-three/fiber'
+import { useEffect, useRef, useState } from 'react'
+import type { Object3D, PerspectiveCamera } from 'three'
+import { trackAsset } from '../core/assets.ts'
+import { useStep } from '../core/steps.ts'
+import type { LightingName } from './look/lighting.ts'
+import { LIGHTING_NAMES } from './look/lighting.ts'
+import { loadModel } from './loaders.ts'
+import { RigRuntime } from './rig/runtime.ts'
+import type { RigDef } from './rig/types.ts'
+import { useSceneRuntime } from './runtime.ts'
+
+export type StateRef = string | string[]
+export interface RigProps {
+  rig: RigDef
+  /** A GLB file. */
+  src?: string
+  /** Or a function that builds the model in code. */
+  object?: () => Object3D
+  /** The state to show: a name, a list that combines (later wins), or one of those per step id. */
+  state: StateRef | Record<string, StateRef>
+  /** Studio light: studio, workshop, dark-rim or blueprint. false: no lights of its own. Default studio. */
+  lighting?: LightingName | false
+  /** Soft contact shadow on the floor. Default true. */
+  floor?: boolean
+  /** Parts shade each other. Default true. */
+  shadows?: boolean
+  /** Display names for the hover tip, by part. */
+  names?: Record<string, string>
+}
+
+const asList = (s: StateRef): string[] => (Array.isArray(s) ? s : [s])
+
+/** Which state a step shows: the entry for that step, else the last earlier one listed. */
+function pick(map: StateRef | Record<string, StateRef>, step: ReturnType<typeof useStep>): string[] {
+  if (typeof map === 'string' || Array.isArray(map)) return asList(map)
+  const keys = Object.keys(map)
+  if (keys.length === 0) throw new Error('<Rig state={...}> is empty: give it at least one step')
+  if (keys.includes(step.id)) return asList(map[step.id]!)
+  let chosen = keys[0]!
+  for (const k of keys) if (step.reached(k)) chosen = k
+  return asList(map[chosen]!)
+}
+
+/** A model with named parts and named states. See docs/three.md. */
+export function Rig(props: RigProps) {
+  const gl = useThree((s) => s.gl)
+  const scene = useThree((s) => s.scene)
+  const camera = useThree((s) => s.camera) as PerspectiveCamera
+  const runtime = useSceneRuntime()
+  const step = useStep()
+  if (props.lighting !== undefined && props.lighting !== false && !LIGHTING_NAMES.includes(props.lighting)) {
+    throw new Error(`<Rig lighting="${props.lighting}">: allowed values are ${LIGHTING_NAMES.join(', ')} or false`)
+  }
+  const names = pick(props.state, step)
+  const namesKey = names.join('+')
+  const [root, setRoot] = useState<Object3D | null>(null)
+  const current = useRef<RigRuntime | null>(null)
+  const wanted = useRef(names)
+  wanted.current = names
+
+  useEffect(() => {
+    let alive = true
+    if (props.object) {
+      setRoot(props.object())
+    } else if (props.src) {
+      const p = loadModel(props.src)
+      trackAsset(`model ${props.src}`, p)
+      p.then((o) => alive && setRoot(o), () => undefined)
+    } else throw new Error('<Rig> needs src="model.glb" or object={() => model}')
+    return () => { alive = false }
+  }, [props.src, props.object])
+
+  useEffect(() => {
+    if (!root) return
+    const rt = new RigRuntime({
+      def: props.rig, root, scene, camera, gl,
+      lighting: props.lighting ?? 'studio', floor: props.floor ?? true, shadows: props.shadows ?? true,
+      driveCamera: true, titles: props.names,
+    })
+    rt.setState(wanted.current, true)
+    runtime.camera = camera
+    runtime.rigs.add(rt)
+    current.current = rt
+    return () => {
+      runtime.rigs.delete(rt)
+      rt.dispose()
+      current.current = null
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [root, props.rig, props.lighting, props.floor, props.shadows])
+
+  useEffect(() => {
+    current.current?.setState(names)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [namesKey])
+  return null
+}

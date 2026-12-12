@@ -188,13 +188,17 @@ export function explode(spec: ExplodeSpec, parts: PartInfo[], values: Record<str
   if (ax === undefined) throw new Error(`${where}: axis must be x, y or z`)
   const gap = spec.gap ?? 0.1
   const known = new Set(parts.map((p) => p.name))
-  const chosen = spec.parts ?? parts.filter((p) => p.parent === null && !p.family).map((p) => p.name)
+  const follow = spec.follow ?? {}
+  check(Object.keys(follow), known, `${where} follow`)
+  check(Object.values(follow), known, `${where} follow`)
+  const chosen = spec.parts ?? parts.filter((p) => p.parent === null && !p.family && !(p.name in follow)).map((p) => p.name)
   check(chosen, known, `${where} parts`)
   check(spec.order ?? [], known, `${where} order`)
   check(Object.keys(spec.offsets ?? {}), known, `${where} offsets`)
   const infos = chosen.map((n) => parts.find((p) => p.name === n)!)
   const order = spec.order
-  const centreOn = (p: PartInfo) => (p.bounds.min[ax]! + p.bounds.max[ax]!) / 2
+  // Parts are stacked by their lowest point: a box that holds other parts comes before them, not between them.
+  const centreOn = (p: PartInfo) => p.bounds.min[ax]! + (p.bounds.max[ax]! - p.bounds.min[ax]!) * 1e-3
   const sorted = [...infos].sort((a, b) => {
     const ia = order?.indexOf(a.name) ?? -1
     const ib = order?.indexOf(b.name) ?? -1
@@ -235,6 +239,10 @@ export function explode(spec: ExplodeSpec, parts: PartInfo[], values: Record<str
     }
   })
   for (const [n, o] of Object.entries(spec.offsets ?? {})) add3(values[n]!.offset, o)
+  for (const [child, parent] of Object.entries(follow)) {
+    add3(values[child]!.offset, values[parent]!.offset)
+    values[child]!.rank = values[parent]!.rank
+  }
 }
 
 // ---- camera ----

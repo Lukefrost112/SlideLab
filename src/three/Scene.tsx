@@ -8,6 +8,9 @@ import { trackAsset } from '../core/assets.ts'
 import { clock } from '../core/clock.ts'
 import { usePreview, useStageScale } from '../core/preview.ts'
 import { registerScene } from '../core/scenes.ts'
+import { describeRig } from './describe.ts'
+import { Overlay } from './Overlay.tsx'
+import { SceneRuntime, SceneRuntimeContext } from './runtime.ts'
 import type { Box, SceneInfo } from '../core/types.ts'
 
 const MAX_RATIO = 2 // drawing-buffer pixels per stage pixel, at most
@@ -25,6 +28,8 @@ export function Scene(props: SceneProps) {
   const preview = usePreview()
   const scale = useStageScale()
   const created = useRef<(() => void) | null>(null)
+  const runtime = useRef<SceneRuntime>(null)
+  runtime.current ??= new SceneRuntime()
   const ready = useRef<Promise<void>>(null)
   // ready() must wait for the canvas to exist: it measures its container first, so it appears a frame or two late.
   if (!preview && !ready.current) {
@@ -34,11 +39,12 @@ export function Scene(props: SceneProps) {
   if (preview) return <div style={{ ...props.style, background: 'rgba(255,255,255,0.06)' }} />
   const camera = { position: props.camera?.position ?? [0, 0, 6], fov: props.camera?.fov ?? 45 }
   return (
+    <SceneRuntimeContext.Provider value={runtime.current}>
     <div style={{ position: 'absolute', inset: 0, ...props.style }}>
       <Canvas
         frameloop="never"
         camera={camera}
-        gl={{ antialias: true, preserveDrawingBuffer: true }}
+        gl={{ antialias: true, preserveDrawingBuffer: true, stencil: true }}
         // The canvas is laid out at stage size and R3F reads that size from the layout (offsetWidth), not from getBoundingClientRect,
         // which the stage's CSS scale changes (and which lags a resize behind). What follows the real screen is the number of pixels
         // drawn: sharp when the stage is shown larger or on a dense screen, at most 2x the stage.
@@ -46,29 +52,38 @@ export function Scene(props: SceneProps) {
         dpr={Math.min(MAX_RATIO, scale * (window.devicePixelRatio || 1))}
         onCreated={() => created.current?.()}
       >
-        <Bridge src={props.labsrc ?? ''} />
+        <Bridge src={props.labsrc ?? ''} runtime={runtime.current} />
         {props.children}
       </Canvas>
+      <Overlay runtime={runtime.current} />
     </div>
+    </SceneRuntimeContext.Provider>
   )
 }
 
 /** Inside the canvas: hook the scene up to the clock and to the probe. */
-function Bridge(props: { src: string }) {
+function Bridge(props: { src: string; runtime: SceneRuntime }) {
   const get = useThree((s) => s.get)
   useEffect(() => {
-    const off = clock.addRenderer({ draw: (ms) => get().advance(ms / 1000) })
-    const unregister = registerScene(() => describe(get(), props.src))
+    const { runtime } = props
+    const off = clock.addRenderer({
+      draw: (ms) => {
+        runtime.update(ms) // bring the rigs to their state at this time, then draw, then place the DOM that depends on the picture
+        get().advance(ms / 1000)
+        runtime.after(ms)
+      },
+    })
+    const unregister = registerScene(() => describe(get(), props.src, runtime))
     return () => {
       off()
       unregister()
     }
-  }, [get, props.src])
+  }, [get, props.src, props.runtime])
   return null
 }
 
 /** Camera and named objects with their on-screen boxes, in stage pixels. */
-function describe(state: RootState, src: string): Omit<SceneInfo, 'ref'> {
+function describe(state: RootState, src: string, runtime: SceneRuntime): Omit<SceneInfo, 'ref'> {
   const stage = document.querySelector('[data-lab-slide]')!.getBoundingClientRect()
   const k = stage.width / 1920
   const canvas = state.gl.domElement.getBoundingClientRect()
@@ -91,11 +106,14 @@ function describe(state: RootState, src: string): Omit<SceneInfo, 'ref'> {
     parts.push({ name: o.name, visible: o.visible, position: o.getWorldPosition(new Vector3()).toArray().map(round), box })
   })
   const origin = toStage(canvas.left, canvas.top)
+  const rig = describeRig(runtime, state.camera as PerspectiveCamera, canvas, stage)
+  if (rig) parts.length = 0
   return {
+    ...(rig ?? {}),
     src,
     box: { x: round(origin.x), y: round(origin.y), w: round(canvas.width / k), h: round(canvas.height / k) },
     camera: { position: state.camera.position.toArray().map(round), fov: (state.camera as PerspectiveCamera).fov },
-    parts,
+    parts: rig ? rig.parts : parts,
   }
 }
 

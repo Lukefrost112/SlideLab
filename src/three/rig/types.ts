@@ -36,6 +36,7 @@ export interface ExplodeSpec {
   parts?: string[] // which parts take part (default: every top-level part)
   order?: string[] // bottom-to-top assembly order, overrides the position along the axis
   stagger?: number // 0..0.8: how much of the move is spent waiting for the parts before it
+  follow?: Record<string, string> // parts that stay attached to another part: { servicePlug: 'tray' }
   guides?: boolean // thin lines back to where each part came from (default true)
 }
 export interface CutSpec {
