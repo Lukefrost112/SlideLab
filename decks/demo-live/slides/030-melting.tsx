@@ -23,7 +23,7 @@ export default defineSlide({
   steps: ['bare', 'wax', 'more'],
   master: { section: 'Live models' },
   component: () => (
-    <Frame title="Melting wax holds the temperature flat">
+    <Frame title="Melting wax holds 40 °C">
       <Model of={melting} steps={{ bare: { wax: 0 }, wax: { wax: 0.5 }, more: { wax: 1 } }}>
         <Columns cols="1:1.9" gap={5} grow align="stretch">
           <Stack gap={4} justify="between">

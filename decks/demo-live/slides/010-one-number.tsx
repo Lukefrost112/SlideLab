@@ -17,7 +17,7 @@ export default defineSlide({
           </Stack>
           <Readout output="heat" size="hero" label="Heat in the module" vs="base" />
         </Columns>
-        <SampleNote>Module resistance 8 mΩ is invented.</SampleNote>
+        <SampleNote>Module resistance 8 milliohm is invented.</SampleNote>
       </Model>
     </Frame>
   ),
