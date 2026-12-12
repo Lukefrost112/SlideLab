@@ -38,3 +38,15 @@
 .cy-point-num { font-family: var(--font-display); font-size: 28px; font-weight: 700; fill: var(--color-bg); text-anchor: middle; dominant-baseline: central; }
 /* inside the box that measures its own size (FitBox), the drawing must not take part in the measuring */
 .sl-plot-box > .cy-loop, .sl-plot-box > .cy-plot { position: absolute; inset: 0; display: block; }
+/* property plot */
+.cy-plot { display: block; overflow: visible; font-family: var(--font-sans); }
+.cy-grid { stroke: var(--color-grid); stroke-width: 2; }
+.cy-axis { stroke: var(--color-fg); stroke-width: var(--rule-thin); }
+.cy-tick { font-family: var(--font-sans); font-size: 26px; fill: var(--color-muted); font-variant-numeric: tabular-nums; }
+.cy-dome { fill: color-mix(in srgb, var(--color-fg) 7%, transparent); stroke: none; }
+.cy-dome-edge { fill: none; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.cy-iso { fill: none; stroke: var(--color-muted); stroke-width: 2.5; stroke-dasharray: 10 8; }
+.cy-ideal { fill: none; stroke: var(--color-muted); stroke-width: 4; stroke-dasharray: 3 10; stroke-linecap: round; }
+.cy-cycle { fill: none; stroke: var(--color-fg); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.cy-guide { stroke: var(--color-muted); stroke-width: 2; stroke-dasharray: 4 8; }
+.cy-unit { text-transform: none; letter-spacing: 0; font-family: var(--font-sans); font-weight: 500; }

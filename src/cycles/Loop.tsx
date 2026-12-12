@@ -142,8 +142,8 @@ function LoopSvg(props: LoopProps & { width: number; height: number }) {
   const kW = (w: number) => `${(w / 1000).toFixed(1)} kW`
   const opening = clamp01(0.2 + 0.6 * (cycle.input.massFlow / 0.04))
   const cellCenter = (id: Id): [number, number] => P(id, [BOX.w / 2, BOX.h / 2])
-  const dim = (id: Id) => lerp(1, cut[id] > 0.5 ? 1 : 0.5, spot)
-  const scaleOf = (id: Id) => 1 + 0.05 * cut[id] * spot
+  const dim = (id: Id) => 1 - spot * 0.5 * (1 - cut[id])
+  const scaleOf = (_id: Id) => 1
 
   const machine = (id: Id) => {
     const o = P(id, [0, 0])
@@ -192,12 +192,15 @@ function LoopSvg(props: LoopProps & { width: number; height: number }) {
       {pipes.map((p) => {
         const col = fluidColor(p.s.x, L(p.s).t ?? 0)
         const d = `M${p.a[0]} ${p.a[1]} L${p.b[0]} ${p.b[1]}`
-        const dx = p.b[0] - p.a[0], dy = p.b[1] - p.a[1]
+        // a pipe is a thin coloured line between two signs and grows into a real pipe between two cutaways
+        const ends: Record<number, [Id, Id]> = { 1: ['evaporator', 'compressor'], 2: ['compressor', 'condenser'], 3: ['condenser', 'valve'], 4: ['valve', 'evaporator'] }
+        const a = (cut[ends[p.n]![0]] + cut[ends[p.n]![1]]) / 2
+        const wall = lerp(7, pipeW + 8 * sc, a), core = lerp(3.5, pipeW, a)
         return (
           <g key={p.n}>
-            <path d={d} className="cy-pipe-wall" strokeWidth={pipeW + 8 * sc} />
-            <path d={d} className="cy-pipe-fluid" strokeWidth={pipeW} style={{ stroke: col }} />
-            <path d={d} className="cy-pipe-flow" strokeWidth={Math.max(4, pipeW * 0.2)} strokeDashoffset={-(flowPhase * 72 * sc) - 0 * (dx + dy)} />
+            <path d={d} className="cy-pipe-wall" strokeWidth={wall} />
+            <path d={d} className="cy-pipe-fluid" strokeWidth={core} style={{ stroke: col }} />
+            <path d={d} className="cy-pipe-flow" strokeWidth={Math.max(4, pipeW * 0.2)} strokeDashoffset={-(flowPhase * 72 * sc)} opacity={a} />
           </g>
         )
       })}

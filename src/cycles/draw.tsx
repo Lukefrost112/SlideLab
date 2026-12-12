@@ -38,11 +38,11 @@ export function hash(i: number, k = 0): number {
 
 export type Amount = number | Record<string, number>
 /** A number that may be given per step (`{ idle: 0, run: 1 }`, tweened) or as a plain value (used as is, so a slider answers at once). */
-export function useAmount(v: Amount | undefined, fallback: number): number {
+export function useAmount(v: Amount | undefined, fallback: number, duration = 0.8): number {
   const step = useStep()
   const map = typeof v === 'object' && v !== null ? v : { [step.id]: v ?? fallback }
   // hooks must run in the same order every time: always call useByStep
-  const moved = useByStep(map as Record<string, number>, { duration: 0.8 })
+  const moved = useByStep(map as Record<string, number>, { duration })
   return typeof v === 'object' && v !== null ? moved : (v ?? fallback)
 }
 
