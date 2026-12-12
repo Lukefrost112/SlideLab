@@ -108,5 +108,11 @@
 .stage[data-deck='showcase'] .sc-p { margin: 0; font-size: var(--text-body); line-height: 1.22; font-weight: 500; text-wrap: pretty; }
 .stage[data-deck='showcase'] .sc-small { margin: 0; font-size: var(--text-small); line-height: 1.28; font-weight: 500; color: var(--color-muted); text-wrap: pretty; }
 .stage[data-deck='showcase'] .sc-label { margin: 0; font-size: var(--text-label); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-muted); }
-.stage[data-deck='showcase'] .sc-sample { position: absolute; right: var(--rm); bottom: 48px; margin: 0; font-size: 26px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-muted); }
+.stage[data-deck='showcase'] .sc-sample { position: absolute; z-index: 2; right: var(--rm); bottom: 76px; margin: 0; font-size: 26px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-muted); }
 .stage[data-deck='showcase'] .sc-num { font-variant-numeric: tabular-nums lining-nums; }
+.stage[data-deck='showcase'] .sc-swap { display: grid; }
+.stage[data-deck='showcase'] .sc-swap > * { grid-area: 1 / 1; }
+.stage[data-deck='showcase'] .sc-term { position: relative; display: inline-block; transition: color 0.4s var(--ease); }
+.stage[data-deck='showcase'] .sc-term sup { font-size: 0.52em; font-weight: 800; position: relative; top: -0.42em; margin-left: 0.04em; vertical-align: baseline; line-height: 0; }
+.stage[data-deck='showcase'] .sc-cap { position: absolute; left: 0; top: 100%; white-space: nowrap; font-size: 44px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.1; margin-top: 4px; }
+.stage[data-deck='showcase'] .sc-cap small { display: block; font-size: 34px; font-weight: 500; letter-spacing: 0; color: var(--color-muted); }
