@@ -271,9 +271,13 @@ function Bridge(props: { src: string; runtime: SceneRuntime; onLevel: (l: Level)
         stats.main = performance.now() - t0
       }
     }
+    // Live: the model comes in when its shaders are ready (the page, its text and its keys work before that) and fades in.
+    let revealed = false
+    if (live) canvas.style.opacity = '0'
     const draw = (ms: number) => {
       const size = `${canvas.width}x${canvas.height}`
       if (live) {
+        if (runtime.hold > 0) return
         const dom = runtime.domChanged()
         if (SETTINGS[runtime.level].still) { drawStill(ms, size, dom); return }
         if (progressive.busy) { progressive.cancel(state.gl); showCanvas() } // the level changed under a picture
@@ -300,6 +304,7 @@ function Bridge(props: { src: string; runtime: SceneRuntime; onLevel: (l: Level)
       }
       const t3 = performance.now()
       runtime.drawn(size)
+      if (live && !revealed) { revealed = true; showCanvas() }
       if (pendingVeil) { const v = pendingVeil; pendingVeil = null; whenGpuDone(state.gl.getContext(), () => fade(v)) }
       stats.frames++
       stats.ms = ms

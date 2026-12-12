@@ -78,6 +78,8 @@ export class SceneRuntime {
   private still(): boolean {
     return SETTINGS[this.level].still || prefersReducedMotion()
   }
+  /** Live use: drawing waits while this is above zero (the shaders for the first picture are being compiled). */
+  hold = 0
   /** Live use: the quality level in force. Manual-clock paths (inspect, export) are always `high`. */
   level: Level = 'high'
   readonly stats: FrameStats = { frames: 0, skipped: 0, calls: 0, triangles: 0, update: 0, main: 0, after: 0, id: 0, total: 0, ms: 0, gap: 0 }

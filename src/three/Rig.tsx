@@ -2,6 +2,7 @@ import { useThree } from '@react-three/fiber'
 import { useEffect, useRef, useState } from 'react'
 import type { Object3D, PerspectiveCamera } from 'three'
 import { trackAsset } from '../core/assets.ts'
+import { clock } from '../core/clock.ts'
 import { useStep } from '../core/steps.ts'
 import type { LightingName } from './look/lighting.ts'
 import { LIGHTING_NAMES } from './look/lighting.ts'
@@ -102,7 +103,27 @@ export function Rig(props: RigProps) {
     current.current = rt
     runtime.forceDraw()
     mounted.current?.done()
+    // Live use: the shaders are compiled by the driver's own threads before the first picture and before the first move, so that neither
+    // stops the page (the text is readable and the keys work while the model is getting ready); then the label pictures of the other
+    // states are prepared one at a time while nothing moves.
+    let alive = true
+    if (clock.mode === 'live' && !new URLSearchParams(location.search).has('nowarm')) { // `?nowarm=1` for comparing
+      const t = performance.now()
+      const w = rt.warm()
+      runtime.hold++
+      void w.first.then(() => { runtime.load.compile = performance.now() - t; runtime.hold--; runtime.forceDraw() })
+      void w.rest.then(() => {
+        runtime.load.compileAll = performance.now() - t
+        const next = () => {
+          if (!alive) return
+          const r = rt.prefetch(runtime.labels.snapshot().map((sp) => ({ part: sp.part, hint: sp.point })))
+          if (r !== 'done') setTimeout(next, r === 'did' ? 120 : 400)
+        }
+        setTimeout(next, 300)
+      })
+    }
     return () => {
+      alive = false
       runtime.rigs.delete(rt)
       rt.dispose()
       current.current = null

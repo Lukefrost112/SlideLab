@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { useThree } from '@react-three/fiber'
 import { BufferGeometry, Color, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, SphereGeometry, Vector3 } from 'three'
+import { clock } from '../core/clock.ts'
 import { random } from '../core/random.ts'
 import { useStep, useStepValue } from '../core/steps.ts'
 import { roundedPath } from './blocks.ts'
@@ -45,6 +46,7 @@ const SAMPLES = 240
 export function FlowPath(props: FlowPathProps) {
   const runtime = useSceneRuntime()
   const scene = useThree((s) => s.scene)
+  const get = useThree((s) => s.get)
   const step = useStep()
   const want = !props.at || (step.reached(props.at) && !(props.until && step.reached(props.until))) ? 1 : 0
   // Flow comes in late, when the camera is nearly there, and goes quickly.
@@ -83,6 +85,11 @@ export function FlowPath(props: FlowPathProps) {
     const rate = props.rate ?? geo.length / 5
     const period = geo.timeTotal(1) * (geo.length / rate) // seconds for one lap at the base speed
     scene.add(group)
+    // Live use: the driver compiles the flow's shaders now, in its own threads, not in the middle of the first move that shows it.
+    if (clock.mode === 'live' && !new URLSearchParams(location.search).has('nowarm')) {
+      const { gl, camera } = get()
+      void (gl as unknown as { compileAsync(s: unknown, c: unknown): Promise<unknown> }).compileAsync(scene, camera).catch(() => {})
+    }
     const m = new Matrix4()
     const flatV = new Vector3(1, props.flat ?? 1, 1)
     const v = new Vector3()
@@ -119,7 +126,7 @@ export function FlowPath(props: FlowPathProps) {
       group.traverse((o) => { const me = o as Mesh; if (me.geometry) me.geometry.dispose() })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [runtime, scene, geo, props.follow, props.kind, props.ramp, props.range?.join(','), props.count, props.rate, props.radius, props.flat, props.seed, props.value])
+  }, [runtime, scene, get, geo, props.follow, props.kind, props.ramp, props.range?.join(','), props.count, props.rate, props.radius, props.flat, props.seed, props.value])
   return null
 }
 
