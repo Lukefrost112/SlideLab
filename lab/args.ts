@@ -29,3 +29,15 @@ export function flag(args: Args, name: string): string | undefined {
   const v = args.flags.get(name)
   return typeof v === 'string' ? v : undefined
 }
+
+/** A numeric flag, or undefined when absent. "--max-mb abc" is an error, not NaN. */
+export function numberFlag(args: Args, name: string, o: { min?: number; max?: number; integer?: boolean } = {}): number | undefined {
+  const raw = flag(args, name)
+  if (raw === undefined) return undefined
+  const n = raw.trim() === '' ? NaN : Number(raw)
+  const range = o.min !== undefined && o.max !== undefined ? ` between ${o.min} and ${o.max}` : o.min !== undefined ? ` of at least ${o.min}` : o.max !== undefined ? ` of at most ${o.max}` : ''
+  if (!Number.isFinite(n) || (o.integer && !Number.isInteger(n)) || (o.min !== undefined && n < o.min) || (o.max !== undefined && n > o.max)) {
+    throw new LabError(`--${name} needs ${o.integer ? 'a whole number' : 'a number'}${range}, got "${raw}"`)
+  }
+  return n
+}
