@@ -92,7 +92,9 @@ export async function qaChecks(env: RuntimeEnv): Promise<void> {
   check(glow.mode === 'layered' && glow.worstHalo <= 6, `a text-shadow slide stays layered (halo ${glow.worstHalo} <= 6)`, JSON.stringify(glow))
   // SVG text is real text; the rotated line is there too.
   const text = await pdftotext(full)
-  for (const w of ['Controller', 'Rotated feedback', 'Glowing words here', 'Plain words after the maths']) check(text.includes(w), `pdftotext finds "${w}"`)
+  for (const w of ['Controller', 'Glowing words here', 'Plain words after the maths']) check(text.includes(w), `pdftotext finds "${w}"`)
+  // Slanted text is one real line in the file; pdftotext's default reading order cuts it into pieces, -raw keeps the content order.
+  check((await pdftotext(full, ['-raw'])).includes('Rotated feedback'), 'rotated SVG text is real text in the PDF (pdftotext -raw)')
   // Maths: the TeX reading is in place as invisible text, and the glyphs are in the picture (no KaTeX font in the file).
   check(/frac\{a\+b\}\{c\}/.test(text) && /sqrt/.test(text), 'maths has its TeX as selectable text', text.slice(0, 300))
   const fonts = (await run('pdffonts', [full])).stdout
