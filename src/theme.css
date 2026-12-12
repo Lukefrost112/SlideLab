@@ -69,6 +69,10 @@
   --radius-lg: 0px;
   --rule: 3px;
   --rule-thin: 1.5px;
+  --kicker-mark: ''; --kicker-mark-w: 18px; --kicker-mark-h: 18px; --kicker-mark-pct: 100%; --kicker-mark-opacity: 1;
+  --card-bg-pct: 0%; --card-pad: 24px 0 0; --card-frame-w: 0px; --card-top-w: var(--rule); --card-radius: 0;
+  --callout-bg-pct: 0%; --callout-pad: 20px 0 0; --callout-frame-w: 0px; --callout-top-w: var(--rule); --callout-left-w: 0px;
+  --li-mark-radius: 0; --code-surface-pct: 0%; --code-frame-w: var(--rule);
 }
 :where(.stage[data-theme='signal'], .stage[data-theme='signal'] [data-tone='light']) {
   --color-bg: #f1f1ee;
@@ -83,7 +87,7 @@
   --color-warning: #8f5200;
   --color-danger: #b8201a;
   --color-on-accent: #ffffff;
-  --color-wash: #f6d3ca;
+  --color-wash: #f9e3dc;
   --series-1: #e4452a;
   --series-2: #1f5fd0;
   --series-3: #0b8f7a;
@@ -204,6 +208,11 @@
   --radius-lg: 6px;
   --rule: 1px;
   --rule-thin: 1px;
+  --kicker-mark: '//'; --kicker-mark-w: auto; --kicker-mark-h: auto; --kicker-mark-pct: 0%; --kicker-mark-opacity: 0.55;
+  --card-bg-pct: 82%; --card-pad: 32px 40px; --card-frame-w: 1px; --card-top-w: 1px; --card-radius: var(--radius);
+  --callout-bg-pct: 100%; --callout-pad: 28px 36px; --callout-frame-w: 1px; --callout-top-w: 1px; --callout-left-w: 6px;
+  --li-mark-radius: 0; --code-surface-pct: 100%; --code-frame-w: 1px; --stat-weight: 500; --quote-weight: 500;
+  --stage-bg-image: radial-gradient(circle at 1px 1px, var(--color-grid) 1.4px, transparent 1.8px);
 }
 :where(.stage[data-theme='instrument'], .stage[data-theme='instrument'] [data-tone='dark']) {
   --color-bg: #121110;
@@ -334,11 +343,15 @@
   --body-weight: 500;
   --margin: 104px;
   --content-top: 120px;
-  --content-bottom: 140px;
+  --content-bottom: 168px;
   --radius: 36px;
   --radius-lg: 56px;
   --rule: 5px;
   --rule-thin: 3px;
+  --kicker-mark: '\2192'; --kicker-mark-w: auto; --kicker-mark-h: auto; --kicker-mark-pct: 0%; --kicker-mark-opacity: 1; --kicker-size: 32px;
+  --card-bg-pct: 100%; --card-pad: 40px 48px; --card-frame-w: 0px; --card-top-w: 0px; --card-radius: var(--radius);
+  --callout-bg-pct: 100%; --callout-pad: 32px 44px; --callout-frame-w: 0px; --callout-top-w: 0px; --callout-left-w: 0px;
+  --li-mark-radius: 50%; --code-surface-pct: 100%; --code-frame-w: 0px;
 }
 :where(.stage[data-theme='poster'], .stage[data-theme='poster'] [data-tone='light']) {
   --color-bg: #ffd43b;

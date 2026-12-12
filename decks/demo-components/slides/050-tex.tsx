@@ -8,7 +8,7 @@ export default defineSlide({
     <Frame title="Energy, power and time">
       <Tex
         tex={String.raw`\term{E}{E} = \term{P}{P} \cdot \term{t}{t}`}
-        size="huge"
+        size={150}
         terms={{ E: { color: 'accent', label: 'energy, in joules' }, P: { color: 'accent-2', label: 'power, in watts' }, t: { color: 'positive', label: 'time, in seconds' } }}
         focus={{ law: ['E', 'P', 't'], power: ['P'], unit: ['E'] }}
       />

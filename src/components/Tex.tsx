@@ -21,7 +21,7 @@ export interface TexProps {
   size?: 'huge' | 'large' | 'body' | number
   /** Colour and label for the \term{id}{...} parts. */
   terms?: Record<string, TermDef>
-  /** Per step: which terms stay lit; every other term and the rest of the formula dims. Steps inherit the one before. */
+  /** Per step: which terms stay lit; the other terms dim. Steps inherit the one before. */
   focus?: Record<string, string[]>
   align?: 'left' | 'center'
 }
@@ -69,7 +69,6 @@ export function Tex(props: TexProps) {
   const focused = props.focus ? pickByStep(props.focus, ids, step.index) : undefined
   const css: string[] = []
   const dim = 'color-mix(in srgb, var(--color-fg) 26%, var(--color-bg))'
-  if (focused) css.push(`.${uid} .katex { color: ${dim}; }`)
   for (const [id, def] of Object.entries(terms)) {
     const lit = !focused || focused.includes(id)
     css.push(`.${uid} [data-term="${id}"] { color: ${lit ? colour(def.color, 'var(--color-accent)') : dim}; }`)

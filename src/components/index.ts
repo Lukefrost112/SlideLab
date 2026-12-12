@@ -1,7 +1,7 @@
 // Public API of the component track. Decks import everything from 'slidelab'.
 import './components.css'
 
-export { Slide, Panel, Stack, Columns, Grid, Spacer, Frame } from './layout.tsx'
+export { Slide, Panel, Stack, Columns, Grid, Spacer, Frame, ThemeScope } from './layout.tsx'
 export type { SlideProps, StackProps, ColumnsProps } from './layout.tsx'
 export {
   Title, Subtitle, Kicker, Text, List, Callout, Quote, Stat, Compare, Icon, Timeline, Process, Agenda, SectionBreak, Closing,
@@ -21,3 +21,8 @@ export type { ReferencesOptions } from './References.tsx'
 export type { Reference, RefStyle } from './refs.ts'
 export { Plot, Line, Area, Bars, Points, Rule, Band, Note } from './chart/Plot.tsx'
 export type { PlotProps, AxisProps, LineProps, AreaProps, BarsProps, PointsProps, RuleProps, BandProps, NoteProps } from './chart/Plot.tsx'
+export { Sankey } from './chart/Sankey.tsx'
+export type { SankeyProps, SankeyNodeDef, SankeyLinkDef } from './chart/Sankey.tsx'
+export { Diagram } from './chart/Diagram.tsx'
+export type { DiagramProps, DiagramNode, DiagramEdge } from './chart/Diagram.tsx'
+export type { ThemeName, Tone, MasterProps } from '../core/types.ts'

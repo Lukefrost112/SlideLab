@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 /** An image with a caption and a credit. `alt` is required; `alt=""` says it is decoration. */
 export function Figure(props: { src: string; alt: string; caption?: ReactNode; credit?: string; fit?: 'cover' | 'contain'; ratio?: string; width?: number | string; height?: number | string; grow?: boolean }) {
   return (
-    <figure className="sl-figure" style={{ width: props.width, height: props.height, flex: props.grow ? 1 : undefined }}>
+    <figure className="sl-figure" style={{ width: props.width, height: props.grow ? '100%' : props.height, flex: props.grow ? 1 : undefined }}>
       <div className="sl-figure-frame" style={{ aspectRatio: props.height === undefined && !props.grow ? (props.ratio ?? '16 / 10') : undefined }}>
         <img src={props.src} alt={props.alt} style={{ objectFit: props.fit ?? 'cover' }} />
       </div>

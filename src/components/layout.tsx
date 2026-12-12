@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
-import type { Tone } from '../core/types.ts'
+import type { MasterProps, ThemeName, Tone } from '../core/types.ts'
+import { THEME_MASTERS } from './masters.tsx'
 import { cx, oneOf } from './util.ts'
 
 const TONES = ['light', 'dark', 'accent'] as const
@@ -100,6 +101,8 @@ export function Columns(props: ColumnsProps) {
         columnGap: space(props.gap, 'var(--space-5)'),
         alignItems: ALIGN[oneOf('Columns', 'align', props.align, ['start', 'center', 'end', 'stretch'] as const, 'start')],
         flex: props.grow ? 1 : undefined,
+        minHeight: props.grow ? 0 : undefined,
+        gridTemplateRows: props.grow ? 'minmax(0, 1fr)' : undefined,
         ...props.style,
       }}
     >
@@ -117,6 +120,7 @@ export function Grid(props: { cols?: number | string; rows?: number | string; ga
         gridTemplateColumns: template(props.cols ?? 3),
         gridTemplateRows: props.rows === undefined ? undefined : template(props.rows),
         gap: space(props.gap, 'var(--space-3)'),
+        minHeight: props.grow ? 0 : undefined,
         alignItems: ALIGN[oneOf('Grid', 'align', props.align, ['start', 'center', 'end', 'stretch'] as const, 'stretch')],
         flex: props.grow ? 1 : undefined,
         ...props.style,
@@ -144,5 +148,23 @@ export function Frame(props: { title: string; kicker?: string; tone?: Tone; chil
       </header>
       <div className="sl-frame-body">{props.children}</div>
     </Slide>
+  )
+}
+
+/**
+ * Draws its children in another theme (and, with `master`, that theme's header and footer) inside the current slide.
+ * For specimen pages that compare themes; a real deck has one theme.
+ */
+export function ThemeScope(props: { theme: ThemeName; master?: Omit<MasterProps, 'deck' | 'deckTitle'> & { deckTitle?: string }; children: ReactNode }) {
+  const Master = THEME_MASTERS[props.theme]
+  return (
+    <div className="stage" data-theme={props.theme} style={{ position: 'absolute', inset: 0, width: 'auto', height: 'auto', transform: 'none' }}>
+      {props.children}
+      {props.master && (
+        <div className="sl-master" style={{ position: 'absolute', inset: 0 }}>
+          <Master deck="specimen" deckTitle={props.master.deckTitle ?? 'Specimen'} {...props.master} />
+        </div>
+      )}
+    </div>
   )
 }

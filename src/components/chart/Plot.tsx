@@ -1,7 +1,8 @@
-import { Children, cloneElement, createContext, isValidElement, useContext, useId, useLayoutEffect, useRef, useState } from 'react'
+import { Children, cloneElement, createContext, isValidElement, useContext, useId } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import { useStep } from '../../core/steps.ts'
 import { oneOf, pickByStep, useByStep, useReached, useStepIds } from '../util.ts'
+import { FitBox } from './FitBox.tsx'
 import { axisTicks, clamp01, makeScale, niceDomain, spreadLabels } from './scales.ts'
 import type { Scale, ScaleKind } from './scales.ts'
 
@@ -93,24 +94,7 @@ function seriesData(el: ReactElement): ByStep<unknown[]> | undefined {
 // ---- Plot ----
 
 export function Plot(props: PlotProps) {
-  const box = useRef<HTMLDivElement>(null)
-  const [fit, setFit] = useState<{ w: number; h: number } | null>(null)
-  const fixed = props.width !== undefined && props.height !== undefined
-  useLayoutEffect(() => {
-    if (fixed || !box.current) return
-    const el = box.current
-    const measure = () => setFit((f) => (f && f.w === el.clientWidth && f.h === el.clientHeight ? f : { w: el.clientWidth, h: el.clientHeight }))
-    measure()
-    const ro = new ResizeObserver(measure)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [fixed])
-  if (fixed) return <PlotSvg {...props} width={props.width!} height={props.height!} />
-  return (
-    <div ref={box} className="sl-plot-box" style={{ width: props.width, height: props.height }}>
-      {fit && fit.w > 0 && fit.h > 0 && <PlotSvg {...props} width={props.width ?? fit.w} height={props.height ?? fit.h} />}
-    </div>
-  )
+  return <FitBox width={props.width} height={props.height}>{(w, h) => <PlotSvg {...props} width={w} height={h} />}</FitBox>
 }
 
 function PlotSvg(props: PlotProps & { width: number; height: number }) {
