@@ -1,6 +1,6 @@
 import { PIPE_W, clamp01, fluidColor, hash, lerp, MachineFrame, pathSamples, roundedPoints, usePhase, useAmount } from '../draw.tsx'
 import type { MachineProps, Port } from '../draw.tsx'
-import { rampColor } from '../../live/ramp.ts'
+import { seqColor } from '../../live/ramp.ts'
 
 // The two finned-tube coils share one drawing: a refrigerant tube folded into rows inside a housing of fins, with air going through.
 // Evaporator: the liquid boils (bubbles grow, the tube turns from blue to orange) while the air that passes cools.
@@ -53,7 +53,7 @@ function Coil(props: MachineProps & { kind: Kind }) {
     // air: vertical streaks through the fins, between the tube rows and over them; colour is temperature, on the theme's ramp
     const air: { x: number; f: number }[] = []
     for (let i = 0; i < 9; i++) air.push({ x: HOUSING.x + 38 + i * 36, f: hash(i, 3) })
-    const airColor = (u: number) => rampColor(evap ? lerp(0.45, 0.05, u) : lerp(0.12, 0.8, u)) // u = 0 where the air enters
+    const airColor = (u: number) => seqColor(evap ? lerp(0.45, 0.05, u) : lerp(0.12, 0.8, u)) // u = 0 where the air enters
     const flowLen = 36
     const drift = turn * flowLen * 2
     // bubbles (evaporator) or drops (condenser) riding the fluid
