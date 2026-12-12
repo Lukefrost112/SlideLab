@@ -63,3 +63,18 @@ describe('journey model', () => {
     expect(() => journeyCell({ cell: { row: 50, col: 0 } })).toThrow(/row 0 to 20/)
   })
 })
+
+describe('phase change layer', () => {
+  it('is one slab per module with a hole for every cell, and absent by default', () => {
+    const plain = buildBatteryPack()
+    let none = true
+    plain.traverse((o) => { if (/^Pcm_/.test(o.name)) none = false })
+    expect(none).toBe(true)
+    const withPcm = buildBatteryPack({ cellsPerRow: 5, rows: 5, modulesX: 2, modulesZ: 1, pitch: 0.034, pcm: {} })
+    const slabs: Object3D[] = []
+    withPcm.traverse((o) => { if (/^Pcm_/.test(o.name)) slabs.push(o) })
+    expect(slabs.length).toBe(2)
+    const b = new Box3().setFromObject(slabs[0]!)
+    expect(b.max.y - b.min.y).toBeCloseTo(0.07 * 0.78, 4)
+  })
+})

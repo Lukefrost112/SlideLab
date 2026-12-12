@@ -31,6 +31,7 @@ export const PHASE = {
   ghost: [0.55, 1],
   heat: [0.6, 1],
   cut: [0.55, 1],
+  params: [0.1, 1],
 } as const
 
 export interface BlendOptions {
@@ -54,6 +55,7 @@ export function blendFrames(from: Frame, to: Frame, progress: number, o: BlendOp
   const ghost = windowed(p, PHASE.ghost[0], PHASE.ghost[1])
   const heat = windowed(p, PHASE.heat[0], PHASE.heat[1])
   const cut = windowed(p, PHASE.cut[0], PHASE.cut[1])
+  const params = windowed(p, PHASE.params[0], PHASE.params[1])
   const rawMove = clamp01((p - PHASE.parts[0]) / (PHASE.parts[1] - PHASE.parts[0]))
   const parts: Record<string, PartValues> = {}
   for (const n of Object.keys(to.parts)) {
@@ -75,6 +77,7 @@ export function blendFrames(from: Frame, to: Frame, progress: number, o: BlendOp
     guides: mix(from.guides, to.guides, move),
     stagger: to.stagger,
     ...(stack ? { stack } : {}),
+    ...blendParams(from.params, to.params, params),
   }
 }
 
@@ -271,6 +274,14 @@ function blendCut(a: CutFrame, b: CutFrame, t: number, bounds: Bounds): CutFrame
   const at = mix(a.active ? a.at : far, b.active ? b.at : far, t)
   const cuts = at < far - 1e-4
   return { active: cuts, normal, at: cuts ? at : NaN, cap: b.active ? b.cap : a.cap }
+}
+
+/** Named numbers move in a straight line; a name one side lacks is 0 there. */
+function blendParams(a: Record<string, number> | undefined, b: Record<string, number> | undefined, t: number): { params?: Record<string, number> } {
+  if (!a && !b) return {}
+  const out: Record<string, number> = {}
+  for (const k of new Set([...Object.keys(a ?? {}), ...Object.keys(b ?? {})])) out[k] = mix(a?.[k] ?? 0, b?.[k] ?? 0, t)
+  return { params: out }
 }
 
 function blendHeat(a: HeatFrame, b: HeatFrame, t: number): HeatFrame {

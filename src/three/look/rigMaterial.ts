@@ -21,6 +21,8 @@ export interface RigGlobals {
   uSpotV: Uniform<number[]>
   uGhostTint: Uniform<Color>
   uGhostRim: Uniform<Color>
+  /** Named numbers from the frame (`StateDef.params`), one uniform each, made when first asked for. */
+  params: Record<string, Uniform<number>>
   cutPlane: Plane // keeps what is on its positive side
   farPlane: Plane // cuts nothing: for parts that stay whole
 }
@@ -44,6 +46,7 @@ export function makeGlobals(planes: { cut: Plane; far: Plane }, ghostTint: strin
     uSpotV: { value: new Array<number>(MAX_SPOTS).fill(0) },
     uGhostTint: { value: new Color(ghostTint) },
     uGhostRim: { value: new Color(ghostRim) },
+    params: {},
     cutPlane: planes.cut,
     farPlane: planes.far,
   }
@@ -72,6 +75,15 @@ export function applyHeat(g: RigGlobals, heat: Frame['heat'], ramp: RampSpec, cs
     g.uSpot.value[i]!.set(...(s?.at ?? [0, 0, 0]), s?.radius ?? 1)
     g.uSpotV.value[i] = s?.value ?? 0
   }
+}
+/** The uniform of a named number (see `StateDef.params`); a material's `userData.rigShader` hook reads these. */
+export function paramUniform(g: RigGlobals, name: string): Uniform<number> {
+  return (g.params[name] ??= { value: 0 })
+}
+/** Write the frame's named numbers (names the frame lacks go back to 0). */
+export function applyParams(g: RigGlobals, params: Record<string, number> | undefined): void {
+  for (const [k, u] of Object.entries(g.params)) u.value = params?.[k] ?? 0
+  for (const [k, v] of Object.entries(params ?? {})) paramUniform(g, k).value = v
 }
 const lastRamp = new WeakMap<RigGlobals, string>()
 
@@ -102,7 +114,9 @@ export function install(material: Material, g: RigGlobals, m: MeshUniforms, extr
   material.transparent = true
   material.clippingPlanes = [g.farPlane]
   material.clipShadows = extraClip
-  material.customProgramCacheKey = () => 'rig-1'
+  const hook = material.userData.rigShader as ((shader: { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string }, g: RigGlobals) => void) | undefined
+  const key = typeof material.userData.rigKey === 'string' ? material.userData.rigKey : ''
+  material.customProgramCacheKey = () => `rig-1${key}`
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms)
     shader.vertexShader = shader.vertexShader
@@ -136,6 +150,7 @@ export function install(material: Material, g: RigGlobals, m: MeshUniforms, extr
         diffuseColor.a *= uShow * mix(1.0, 0.05 + 0.8 * rigRim, uGhost);
         #include <opaque_fragment>`,
       )
+    hook?.(shader as never, g)
   }
   material.needsUpdate = true
 }

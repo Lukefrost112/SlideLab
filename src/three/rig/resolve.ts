@@ -174,12 +174,16 @@ export function resolveState(input: ResolveInput): Frame {
     heat = { amount: 1, range: heatSpec.range, ramp: heatSpec.ramp ?? 'thermal', field: fullField(heatSpec.field) }
   }
 
+  // Numbers for materials: every state's, later ones replace earlier ones.
+  const params: Record<string, number> = {}
+  for (const { def } of defs) Object.assign(params, def.params)
+
   // Camera, last because it frames what the parts now are.
   const camRef = last('camera') ?? (focus.length > 0 ? ({ fit: focus } satisfies CameraFit) : rig.cameras.hero ? 'hero' : Object.keys(rig.cameras)[0]!)
   const frame: FrameInsets | undefined = input.frame || last('frame') ? { ...input.frame, ...last('frame') } : undefined
   const camera = resolveCamera(camRef, { ...input, frame }, values)
 
-  return { parts: values, camera, cut, heat, guides: ex && ex.guides !== false ? 1 : 0, stagger: Math.min(0.8, Math.max(0, ex?.stagger ?? 0)), ...(stack ? { stack } : {}), ...(frame ? { frame } : {}) }
+  return { parts: values, camera, cut, heat, guides: ex && ex.guides !== false ? 1 : 0, stagger: Math.min(0.8, Math.max(0, ex?.stagger ?? 0)), ...(stack ? { stack } : {}), ...(frame ? { frame } : {}), ...(Object.keys(params).length ? { params } : {}) }
 }
 
 function add3(a: Vec3, b: Vec3): void {

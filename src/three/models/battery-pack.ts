@@ -3,6 +3,7 @@ import type { Material } from 'three'
 import { bolt, boltRect, cylinder, extrude, frameShape, instances, lathe, merge, rectShape, roundedBox, sleeve, tube, withHoles } from '../blocks.ts'
 import type { Vec3 } from '../blocks.ts'
 import { makeMaterial } from '../look/materials.ts'
+import { pcmGeometry, pcmMaterial } from './pcm.ts'
 import type { PartMap } from '../rig/types.ts'
 
 // An electric-vehicle battery pack, made in code from the building blocks. Y is up, X is the long side, units are metres,
@@ -17,6 +18,8 @@ export interface PackParams {
   rows: number // rows of cells in a module (hexagonal packing: every other row is shifted half a pitch)
   modulesX: number
   modulesZ: number
+  /** A layer of phase change material round the cells (as `Pcm_N`, one per module). Off by default. Its melt is the rig param `melt` (0 to 1): see `pcmParts` and `meltHook`. */
+  pcm?: { height?: number }
 }
 export const defaultPack: PackParams = {
   cell: { diameter: 0.021, height: 0.07 },
@@ -129,6 +132,9 @@ export const batteryPackParts: PartMap = {
   bolts: 'Bolts',
 }
 
+/** Part names of the phase change layer, to merge into a rig's `parts` when the pack was built with `pcm`. */
+export const pcmParts: PartMap = { pcm: { each: 'Pcm_*' } }
+
 function mesh(name: string, g: BufferGeometry, m: Material, at: Vec3 = [0, 0, 0]): Mesh {
   const o = new Mesh(g, m)
   o.name = name
@@ -179,7 +185,7 @@ function cupProfile(r: number, h: number): [number, number][] {
 }
 
 /** The geometry of one module, built once and shared by all of them. */
-function moduleGeometry(L: PackLayout) {
+function moduleGeometry(L: PackLayout, pcm?: { height?: number }) {
   const centres = L.cellCentres()
   const r = L.cell.diameter / 2
   const h = L.cell.height
@@ -217,6 +223,7 @@ function moduleGeometry(L: PackLayout) {
       cap: EMPTY,
     },
     holderFar: [extrude(withHoles(rectShape(L.holderW, L.holderD, 0.004), holes, r + 0.00012, 8), T.holder, 0, 8), extrude(rectShape(L.holderW, L.holderD, 0.004), T.holder, 0, 4)] as const,
+    pcm: pcm ? pcmGeometry(holes, L.holderW - 0.002, L.holderD - 0.002, r + 0.0003, pcm.height ?? L.cell.height * 0.78) : undefined,
     holderBottom: extrude(holderShape(), T.holder, 0.0006, 8),
     holderTop: extrude(holderShape(), T.holder, 0.0006, 8),
     strips: merge(...strips),
@@ -283,7 +290,8 @@ export function buildBatteryPack(params: Partial<PackParams> = {}): Object3D {
   root.add(tray)
 
   // ---- modules ----
-  const g = moduleGeometry(L)
+  const g = moduleGeometry(L, p.pcm)
+  const pcmMat = p.pcm ? pcmMaterial({ pitch: L.pitch, rowPitch: L.rowPitch, cellsPerRow: L.cellsPerRow, rows: L.rows, radius: L.cell.diameter / 2, clearance: 0.0003, halfW: L.holderW / 2, halfD: L.holderD / 2 }) : undefined
   const cellMatrices = g.centres.map(([x, z]) => new Matrix4().makeTranslation(x, 0, z))
   const mkInstanced = (name: string, geo: BufferGeometry, mat: Material, dy = 0): InstancedMesh => {
     const im = new InstancedMesh(geo, mat, cellMatrices.length)
@@ -318,6 +326,7 @@ export function buildBatteryPack(params: Partial<PackParams> = {}): Object3D {
       for (const [j, x] of postXs.entries()) {
         terminals.add(mesh(`Terminal_${n}_${j ? 'E' : 'W'}`, cylinder(0.0045, T.post, 0.0006, 24), m.copper, [x, p.cell.height + T.strip, postZ]))
       }
+      if (g.pcm && pcmMat) mod.add(mesh(`Pcm_${n}`, g.pcm, pcmMat, [0, T.holder, 0]))
       mod.add(cells, holders, strips, side, terminals, mesh(`Pad_${n}`, flat(L.holderW, L.holderD, T.pad, 0.004, 0.0003), m.pad, [0, -T.pad, 0]))
       root.add(mod)
       moduleNodes[k]!.push(mod)

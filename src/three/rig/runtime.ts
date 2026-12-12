@@ -6,7 +6,7 @@ import { LinearSRGBColorSpace } from 'three'
 import type { Camera, Material, Object3D, Scene, WebGLRenderer } from 'three'
 import { Sections } from '../look/sections.ts'
 import type { CapSource } from '../look/sections.ts'
-import { applyHeat, install, makeGlobals, makeMeshUniforms } from '../look/rigMaterial.ts'
+import { applyHeat, applyParams, install, makeGlobals, makeMeshUniforms } from '../look/rigMaterial.ts'
 import type { MeshUniforms, RigGlobals } from '../look/rigMaterial.ts'
 import { Studio } from '../look/studio.ts'
 import type { LightingName } from '../look/lighting.ts'
@@ -190,7 +190,11 @@ export class RigRuntime {
       const mesh = o as Mesh
       if (!mesh.isMesh) return
       const uniforms = makeMeshUniforms()
-      const mats = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map((m) => m.clone())
+      const mats = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map((m) => {
+        const c = m.clone()
+        if (m.userData.rigShader) c.userData.rigShader = m.userData.rigShader // clone() copies userData through JSON, which drops functions
+        return c
+      })
       for (const m of mats) install(m, this.globals, uniforms)
       mesh.material = Array.isArray(mesh.material) ? mats : mats[0]!
       mesh.castShadow = true
@@ -493,6 +497,7 @@ export class RigRuntime {
 
   private applyLook(frame: Frame): void {
     applyHeat(this.globals, frame.heat, frame.heat.ramp, (n) => getComputedStyle(this.opts.gl.domElement).getPropertyValue(n))
+    applyParams(this.globals, frame.params)
     if (frame.cut.active) {
       const n = new Vector3(...frame.cut.normal)
       this.cutPlane.normal.copy(n).negate()

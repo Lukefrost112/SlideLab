@@ -62,6 +62,8 @@ export interface StateDef {
   frame?: FrameInsets
   cut?: CutSpec
   heat?: HeatSpec
+  /** Named numbers a material can read (a liquid fraction, a charge level): they tween with the state. A state that does not name one leaves it at 0. */
+  params?: Record<string, number>
   show?: NameList // '*' means every part
   hide?: NameList
   ghost?: NameList
@@ -116,6 +118,7 @@ export interface Frame {
   stagger: number // 0..0.8, from the explode spec
   stack?: Stack // present when the state explodes
   frame?: FrameInsets // the part of the picture the model was framed in
+  params?: Record<string, number> // see StateDef.params
 }
 
 /** What the resolver needs to know about the model. */
