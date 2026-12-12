@@ -13,7 +13,7 @@ export default defineSlide({
   steps: [
     { id: 'flow', notes: 'Coolant is pumped through channels in the plate, under the cells.' },
     { id: 'warms', notes: 'It enters cool and leaves warmer, because it has picked up heat from the cells on the way. Both temperatures here are sample data.' },
-    { id: 'law', notes: 'How much heat it carries off is the flow of coolant, times how much heat each kilogram can hold, times how much it warms. With these sample numbers, about one kilowatt.' },
+    { id: 'law', notes: 'How much heat it carries off is the mass of coolant per second, times how much heat each kilogram can hold, times how much it warms. With these sample numbers, about one kilowatt.' },
   ],
   component: () => (
     <Slide tone={SCORE.coolant.tone} bleed>

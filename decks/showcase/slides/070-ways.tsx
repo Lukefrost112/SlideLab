@@ -44,7 +44,7 @@ export default defineSlide({
           return (
             <div key={w.id}>
               <div className="sc-abs" style={{ left: x, top: BASE - h, width: 176, height: h, background: rampGradient(0, w.peak, 'to top'), backgroundSize: `100% ${BASE - top}px`, backgroundPosition: 'bottom' }} />
-              <p className="sc-h sc-abs sc-num" style={{ left: x + 12, top: top + 14, fontSize: 84, color: '#14171a', opacity: on > 0.9 ? 1 : 0 }}>{w.peak}°</p>
+              <p className="sc-h sc-abs sc-num" style={{ left: x + 12, top: top + 14, fontSize: 84, color: 'var(--ink)', opacity: on > 0.9 ? 1 : 0 }}>{w.peak}°</p>
               <div className="sc-abs" style={{ left: x, top: BASE + 30, width: COL - 60, opacity: on }}>
                 <h2 className="sc-h" style={{ fontSize: 68 }}>{w.name}</h2>
                 <p className="sc-small" style={{ marginTop: 10, color: 'var(--color-fg)' }}>{w.line}</p>
