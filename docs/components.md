@@ -366,3 +366,23 @@ Not for: more than about 10 rows or 12 columns at 1920 wide (the error says what
 
 Errors: wrong number of values per row, every value null, a value that is not finite, a domain that is not low to high, a column name wider than a cell, too many rows for the height.
 PDF: names, numbers and legend are text in the picture layer, as for `Plot`.
+
+### StackedBars
+Columns made of parts that add up to a whole: where the energy goes, what a cost is made of. Parts stack from the bottom up, each grows in at its own step, names stand at the end of the last column (no legend box), and a number sits inside every part tall and wide enough to hold it, with ink chosen by the fill so it reads in all themes. Two pixels of surface between parts. With `percent` every column is scaled to 100 and shows shares.
+
+Not for: values that go below zero (use `Plot` with `Bars`), more than 6 parts (fold the small ones into "Other"), or a second axis: there is none, on purpose; two measures with different units are two charts.
+
+```tsx
+<StackedBars categories={['0.5 C', '1 C', '2 C']} y={{ label: 'Heat made', unit: 'Wh' }}
+  series={[{ label: 'Cells', values: [2, 3, 6], at: 'cells' }, { label: 'Wiring', values: [1, 2, 4], at: 'wiring' }]} />
+```
+
+| Prop | Meaning |
+|---|---|
+| `categories`, `series` | `series[i].values[c]`; `label`, `color` (role, `series-N` or CSS; default next series colour), `at` (step it grows in) |
+| `percent` | Every column to 100; part labels show the share |
+| `y` | `{ label, unit, compact, ticks, decimals }` |
+| `numbers`, `totals` | Values inside parts, totals above columns (not in percent mode); both default on |
+
+Errors: a negative or non-finite value (names the part and column), a series of the wrong length, a column that sums to 0 in percent mode, more than 6 parts.
+PDF: all text is in the picture layer, as for `Plot`.
