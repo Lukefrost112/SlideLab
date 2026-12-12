@@ -123,6 +123,7 @@ export interface ProbeElement extends ElementInfo {
   stack?: string[] // the whole font-family list, unquoted
   leaf?: boolean // no child elements: Chromium's font report for it is about its own text only
   stroked?: boolean // text drawn with an outline (-webkit-text-stroke or SVG stroke)
+  masked?: boolean // a mask on the element or an ancestor: it may show nothing at this step
   rotated?: boolean // the text (or an ancestor) is rotated or skewed, so its rects are bounding boxes
   distorted?: number // images: how much the aspect ratio is off (0.3 = 30% too wide or tall)
   order?: number[] // paint-order key (see probe)

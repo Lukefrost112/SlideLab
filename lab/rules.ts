@@ -184,7 +184,7 @@ function spills(all: ProbeElement[], flag: Flag): void {
     const lines = e.ink ?? e.rects
     const first = lines[0]
     if (!first) continue
-    const card = [e, ...chain(all, e).map((r) => all.find((x) => x.ref === r)!)].find((c) => {
+    const card = [e, ...chain(all, e).flatMap((r) => all.find((x) => x.ref === r) ?? [])].find((c) => {
       const f = c.frame
       return f && f.w * f.h < 0.85 * STAGE.w * STAGE.h && first.x >= f.x - 2 && first.y >= f.y - 2 && first.x + 1 <= f.x + f.w && first.y + 1 <= f.y + f.h
     })

@@ -15,7 +15,14 @@ export function probe(): SlideProbe {
   const r = root.getBoundingClientRect()
   treeOrder = 0
   const ctx: Ctx = { root, left: r.left, top: r.top, scale: r.width / STAGE_W, out: [], n: 0 }
-  for (const child of root.children) visit(ctx, child, null, 1, [])
+  const guard = document.createElement('style')
+  guard.textContent = '* { pointer-events: auto !important }' // hit tests see through the slide's click-through layers
+  document.head.append(guard)
+  try {
+    for (const child of root.children) visit(ctx, child, null, 1, [])
+  } finally {
+    guard.remove()
+  }
   ctx.out.sort(byPaintOrder)
   const failed = failedAssets()
   for (const img of root.querySelectorAll('img')) {
@@ -45,7 +52,9 @@ function visit(ctx: Ctx, el: Element, parent: string | null, inherited: number, 
 
   let mine = parent
   if (shown) {
-    const { rects, ink } = ownTextRects(ctx, el, cs)
+    const texts = ownTextNodes(el)
+    const gone = texts.length > 0 && hiddenByClip(el, texts)
+    const { rects, ink } = gone ? { rects: [], ink: [] } : ownTextRects(ctx, el, cs)
     const isLink = el.tagName === 'A' && el.hasAttribute('href')
     if (isLink || rects.length > 0) {
       const b = isLink ? box(ctx, el.getBoundingClientRect()) : union(rects)
@@ -58,12 +67,48 @@ function visit(ctx: Ctx, el: Element, parent: string | null, inherited: number, 
   for (const child of el.children) visit(ctx, child, mine, opacity, allow)
 }
 
+/**
+ * Text that a clip-path hides completely is not on the slide, whatever its box says. A hit test sees what the clip does
+ * (clip-paths cut pointer events too); it only works inside the window, so a line that is all outside it is left alone
+ * (off-stage reports it as it is). A line that is partly visible counts.
+ */
+function hiddenByClip(el: Element, nodes: Node[]): boolean {
+  let clipped = false
+  for (let a: Element | null = el; a && a.tagName !== 'BODY'; a = a.parentElement) {
+    if (getComputedStyle(a).clipPath !== 'none') {
+      clipped = true
+      break
+    }
+  }
+  if (!clipped) return false
+  const range = document.createRange()
+  let total = 0
+  let hit = 0
+  for (const n of nodes) {
+    range.selectNodeContents(n)
+    for (const q of range.getClientRects()) {
+      if (q.width < 1 || q.height < 1) continue
+      for (const fx of [0.08, 0.3, 0.5, 0.7, 0.92]) {
+        for (const fy of [0.25, 0.5, 0.75]) {
+          const x = q.left + q.width * fx
+          const y = q.top + q.height * fy
+          if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue
+          total++
+          if (document.elementsFromPoint(x, y).some((e) => e === el || el.contains(e))) hit++
+        }
+      }
+    }
+  }
+  return total > 0 && hit === 0
+}
+
 /** SVG <text>: a text element like any other, sized in stage pixels (the viewBox scales it) and coloured by fill or, with no fill, stroke. */
 function svgText(ctx: Ctx, el: SVGTextElement, parent: string, allowIn: string[], inherited: number): void {
   const cs = getComputedStyle(el)
   if (cs.display === 'none' || cs.visibility === 'hidden' || !(el.textContent ?? '').trim()) return
   let opacity = inherited
   for (let a: Element | null = el; a && a.tagName.toLowerCase() !== 'svg'; a = a.parentElement) opacity *= parseFloat(getComputedStyle(a).opacity)
+  if (opacity < 0.01 || hiddenByClip(el, [...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE || n.nodeType === Node.ELEMENT_NODE))) return
   const allow = [...allowIn, ...(el.closest('[data-lab-allow]')?.getAttribute('data-lab-allow')?.split(/[\s,]+/) ?? [])]
   const r = el.getBoundingClientRect()
   if (r.width <= 0 || r.height <= 0) return
@@ -145,6 +190,7 @@ function record(ctx: Ctx, el: Element, cs: CSSStyleDeclaration, parent: string |
   }
   if (f.svg) e.stack = (cs.fontFamily.split(',')).map((x) => x.replace(/["']/g, '').trim())
   e.leaf = el.children.length === 0
+  if (textual || f.svg) e.masked = maskedBy(ctx, el) || undefined
   if (textual && !f.svg) {
     e.stroked = strokeWidth > 0
     e.rotated = rotatedBy(ctx, el)
@@ -241,6 +287,16 @@ function byPaintOrder(a: ProbeElement, b: ProbeElement): number {
     if (d !== 0) return d
   }
   return 0
+}
+
+/** A mask on the element or an ancestor: how much of the text shows is for the picture to say (inspect). */
+function maskedBy(ctx: Ctx, el: Element): boolean {
+  for (let a: Element | null = el; a && a !== ctx.root.parentElement; a = a.parentElement) {
+    const cs = getComputedStyle(a)
+    const m = cs.getPropertyValue('mask-image') || cs.getPropertyValue('-webkit-mask-image')
+    if (m && m !== 'none') return true
+  }
+  return false
 }
 
 /** Rotated or skewed, by the element or any ancestor: its rects are then bounding boxes of slanted text. */

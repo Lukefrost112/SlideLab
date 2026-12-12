@@ -117,7 +117,7 @@ export function compareInk(a: Image, ref: Image, back: Image, tile = 24): { wors
 export const HALO_REACH = 5 // blocks (10 px)
 export const HALO_GAP = 1 // blocks (2 px) kept clear around the glyphs, where anti-aliasing differs
 
-export function compareHalo(a: Image, ref: Image, back: Image, text: Box[]): { worstHalo: number; worstAt: { x: number; y: number }; bandBlocks: number } {
+export function compareHalo(a: Image, ref: Image, back: Image, text: (Box & { grow?: number })[]): { worstHalo: number; worstAt: { x: number; y: number }; bandBlocks: number } {
   if (a.w !== ref.w || a.h !== ref.h || back.w !== ref.w || back.h !== ref.h) throw new Error('images differ in size')
   const { w, h } = ref
   const B = 2
@@ -147,16 +147,31 @@ export function compareHalo(a: Image, ref: Image, back: Image, text: Box[]): { w
   }
   // Glyph pixels: inside each text rect, what the text changed by at least half as much as it changed anything there.
   // Relative, so that faint text is found too, and a shadow weaker than the letters is not taken for letters.
+  const outlined = new Map<number, Float32Array>() // glyph masks of outlined text, by how far the outline reaches (in blocks)
   const inkAt = (i: number) => (Math.abs(ref.data[i]! - back.data[i]!) + Math.abs(ref.data[i + 1]! - back.data[i + 1]!) + Math.abs(ref.data[i + 2]! - back.data[i + 2]!)) / 3
   for (const t of text) {
-    const x0 = Math.max(0, Math.floor(t.x))
-    const x1 = Math.min(w, Math.ceil(t.x + t.w))
-    const y0 = Math.max(0, Math.floor(t.y))
-    const y1 = Math.min(h, Math.ceil(t.y + t.h))
+    // A line's rect is where the browser says its advances end; big type with tight tracking runs past that by a letter's
+    // overhang or more, and the shell's own text and clipped lines have none. Look a little wider: the only things that
+    // differ between the screenshot and the picture-without-text are the glyphs, so a wider window cannot catch anything else.
+    const padX = Math.max(6, t.h * 0.3)
+    const x0 = Math.max(0, Math.floor(t.x - padX))
+    const x1 = Math.min(w, Math.ceil(t.x + t.w + padX))
+    const y0 = Math.max(0, Math.floor(t.y - 4))
+    const y1 = Math.min(h, Math.ceil(t.y + t.h + 4))
     let peak = 0
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) peak = Math.max(peak, inkAt((y * w + x) * 4))
     const thr = Math.max(16, peak * 0.5)
-    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (inkAt((y * w + x) * 4) >= thr) glyph[((y / B) | 0) * bw + ((x / B) | 0)] = 1
+    let mine: Float32Array = glyph
+    if (t.grow) {
+      const r = Math.ceil(t.grow / B)
+      mine = outlined.get(r) ?? new Float32Array(bw * bh)
+      outlined.set(r, mine)
+    }
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (inkAt((y * w + x) * 4) >= thr) mine[((y / B) | 0) * bw + ((x / B) | 0)] = 1
+  }
+  for (const [r, mask] of outlined) {
+    const grown = localMax(mask, bw, bh, r)
+    for (let i = 0; i < grown.length; i++) if (grown[i]) glyph[i] = 1
   }
   const edgy = localMax(edge, bw, bh, 1)
   const near = localMax(glyph, bw, bh, HALO_GAP)

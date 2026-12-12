@@ -46,19 +46,21 @@ export async function inspect(o: InspectOptions): Promise<SlideReport[]> {
       const prev = i > 0 ? (first.get(i - 1)?.image ?? history.get(i - 1)) : undefined
       const nonDeterministic = b ? compare(a.image, b) : undefined
       const unchanged = prev ? compare(a.image, prev) : undefined
-      const elements = a.probe.elements
-      for (const e of elements) {
+      const gone = new Set<string>()
+      for (const e of a.probe.elements) {
         if (e.kind !== 'text' && e.kind !== 'link') continue
         // Lines that show no ink at all: covered by something, or invisible.
         const lines = e.rects.filter((r) => r.w >= 20 && r.x < 1900 && r.y < 1060 && r.x + r.w > 0 && r.y + r.h > 0)
         const hidden = e.alpha < 0.05 || e.gradientText ? 0 : lines.filter((r) => inkPixels(a.image, a.backdrop, r) === 0).length
         if (hidden > 0) e.hidden = { lines: hidden, of: lines.length }
+        if (e.masked && hidden > 0 && hidden === lines.length) gone.add(e.ref) // a mask hides all of it: not on the slide at this step
         if (e.gradientText || !e.color) continue
         const rgb = (e.color.match(/\d+/g) ?? []).map(Number) as [number, number, number]
         e.contrast = Math.round(measureContrast(a.backdrop, e.rects, rgb, e.alpha, a.image) * 10) / 10
       }
+      const elements = a.probe.elements.filter((e) => !gone.has(e.ref))
       const issues = evaluate({
-        probe: a.probe,
+        probe: { ...a.probe, elements },
         console: a.console,
         failedRequests: session.failedRequests,
         blockedOutside: session.blockedOutside,
@@ -77,7 +79,7 @@ export async function inspect(o: InspectOptions): Promise<SlideReport[]> {
         absFile: slide.absFile,
         image: `${rel}.png`,
         notes: slide.notes,
-        elements: elements.map(({ parent, rects, ink, frame, stack, stroked, rotated, distorted, order, hidden, fonts, allow, alpha, gradientText, clipped, missingAlt, ...info }) => ({
+        elements: elements.map(({ parent, rects, ink, frame, stack, stroked, rotated, distorted, order, hidden, fonts, masked, leaf, allow, alpha, gradientText, clipped, missingAlt, ...info }) => ({
           ...info,
           ...(fonts && fonts.some((f) => f.glyphs > 0) ? { rendered: fonts.filter((f) => f.glyphs > 0).map((f) => f.family) } : {}),
         })),
