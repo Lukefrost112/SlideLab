@@ -98,6 +98,7 @@ export interface Client {
 const SLOW = 1_000_000
 const GONE = 16_000_000
 const MAX_POINTS_KEPT = 1_500_000
+const MAX_KEYS = 5000 // slides and steps that hold ink
 const PER_SECOND = 2500
 
 /**
@@ -169,7 +170,7 @@ export class Relay {
     else if (m.t === 'tool') this.tool = m
     else if (m.t === 'ink') {
       const add = m.msg.t === 'add' ? m.msg.strokes.reduce((n, s) => n + s.pts.length / 3, 0) : 0
-      if (add > 0 && this.points + add > MAX_POINTS_KEPT) return 'dropped'
+      if (add > 0 && (this.points + add > MAX_POINTS_KEPT || (!this.keys.has(m.msg.key) && this.keys.size >= MAX_KEYS))) return 'dropped'
       if (this.ink.apply({ ...m.msg, undo: true })) {
         this.points += add
         this.keys.add(m.msg.key)
