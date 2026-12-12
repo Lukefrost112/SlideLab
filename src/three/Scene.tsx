@@ -54,9 +54,8 @@ export function Scene(props: SceneProps) {
       <Canvas
         frameloop="never"
         camera={camera}
-        // The drawing buffer is kept only where something reads it back (inspect, export); live, the browser keeps showing the last picture
-        // by itself, which is what lets a resting model cost nothing. Smoothing of edges is chosen at the start: it cannot change later.
-        gl={{ antialias: antialias.current, preserveDrawingBuffer: !LIVE(), stencil: true, powerPreference: 'high-performance' }}
+        // The drawing buffer is kept (inspect and export read it, and a cross-fade starts from it). Smoothing of edges is chosen at the start: it cannot change later.
+        gl={{ antialias: antialias.current, preserveDrawingBuffer: true, stencil: true, powerPreference: 'high-performance' }}
         // The canvas is laid out at stage size and R3F reads that size from the layout (offsetWidth), not from getBoundingClientRect,
         // which the stage's CSS scale changes (and which lags a resize behind). What follows the real screen is the number of pixels
         // drawn: sharp when the stage is shown larger or on a dense screen, at most 2x the stage.
@@ -175,14 +174,25 @@ function Bridge(props: { src: string; runtime: SceneRuntime; onLevel: (l: Level)
       const guess = guessLevel(name, navigator.userAgent, navigator.hardwareConcurrency || 4)
       if (guess !== 'high' && runtime.level === 'high') { governor.level = guess; setLevel(guess) }
     }
-    runtime.swap = (apply) => {
-      canvas.style.transition = 'opacity 120ms'
-      canvas.style.opacity = '0'
-      setTimeout(() => {
-        apply()
-        runtime.forceDraw()
-        requestAnimationFrame(() => requestAnimationFrame(() => { canvas.style.opacity = '1' }))
-      }, 130)
+    // A step change without a flight: the old picture is kept on top and fades away over the new state, which is drawn at once.
+    if (live) runtime.swap = (apply) => {
+      const host = canvas.parentElement
+      let veil: HTMLCanvasElement | null = null
+      if (host) {
+        veil = document.createElement('canvas')
+        veil.width = canvas.width
+        veil.height = canvas.height
+        veil.getContext('2d')?.drawImage(canvas, 0, 0)
+        Object.assign(veil.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', pointerEvents: 'none', transition: 'opacity 450ms ease-in-out', opacity: '1' })
+        host.appendChild(veil)
+      }
+      apply()
+      runtime.forceDraw()
+      if (veil) {
+        const v = veil
+        requestAnimationFrame(() => requestAnimationFrame(() => { v.style.opacity = '0' }))
+        setTimeout(() => v.remove(), 600)
+      }
     }
 
     let lastDrawn = -1
@@ -237,7 +247,7 @@ function Bridge(props: { src: string; runtime: SceneRuntime; onLevel: (l: Level)
     canvas.addEventListener('webglcontextlost', lost)
     canvas.addEventListener('webglcontextrestored', restored)
     document.addEventListener('visibilitychange', visible)
-    if (debug || live) (window as unknown as { __lab3d?: SceneRuntime }).__lab3d = runtime
+    if (debugOn() || live) (window as unknown as { __lab3d?: SceneRuntime }).__lab3d = runtime
     return () => {
       off()
       unregister()

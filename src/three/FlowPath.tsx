@@ -45,10 +45,9 @@ export function FlowPath(props: FlowPathProps) {
   const runtime = useSceneRuntime()
   const scene = useThree((s) => s.scene)
   const step = useStep()
-  const alpha = useStepValue(
-    { [step.id]: !props.at || (step.reached(props.at) && !(props.until && step.reached(props.until))) ? 1 : 0 },
-    { duration: 0.5 },
-  )
+  const want = !props.at || (step.reached(props.at) && !(props.until && step.reached(props.until))) ? 1 : 0
+  // Flow comes in late, when the camera is nearly there, and goes quickly.
+  const alpha = useStepValue({ [step.id]: want }, { duration: want ? 0.6 : 0.16, get delay() { return want ? runtime.followDelay : 0 } })
   const geo = useMemo(() => buildRoute(props.path, props.bend ?? 0.03, props.speed ?? (() => 1)), [props.path, props.bend, props.speed])
   useEffect(() => {
     const r = props.radius ?? 0.006

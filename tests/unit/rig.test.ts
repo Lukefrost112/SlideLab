@@ -93,14 +93,15 @@ describe('blendFrames', () => {
     const c = at(['cut'])
     const start = blendFrames(a, c, 0.001, { bounds })
     expect(start.cut.active).toBe(false)
-    const mid = blendFrames(a, c, 0.6, { bounds })
+    const mid = blendFrames(a, c, 0.7, { bounds })
     expect(mid.cut.active).toBe(true)
     expect(mid.cut.at).toBeLessThan(farAlong([0, 0, 1], bounds))
     expect(mid.cut.at).toBeGreaterThan(0)
   })
   it('fades heat colour in', () => {
     const h = at(['hot'])
-    expect(blendFrames(a, h, 0.5, { bounds }).heat.amount).toBeCloseTo(0.5, 6)
+    expect(blendFrames(a, h, 0.8, { bounds }).heat.amount).toBeCloseTo(0.5, 6)
+    expect(blendFrames(a, h, 0.5, { bounds }).heat.amount).toBe(0) // the camera leads: colour comes in during the last 40%
   })
   it('turns the camera the short way round', () => {
     const left = at(['assembled'])

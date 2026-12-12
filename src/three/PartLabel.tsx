@@ -24,7 +24,11 @@ export function PartLabel(props: PartLabelProps) {
   const runtime = useSceneRuntime()
   const step = useStep()
   const id = useId()
-  const alpha = useStepValue(visibility(props, step), { duration: 0.5 })
+  // Labels come last: they wait until the camera is nearly there. On leaving a step they go first, and quickly.
+  const map = visibility(props, step)
+  const entering = map[step.id] === 1
+  const timing = { duration: entering ? 0.6 : 0.16, get delay() { return entering ? runtime.followDelay : 0 } }
+  const alpha = useStepValue(map, timing)
   const text = props.children
   useEffect(() => {
     return runtime.labels.add({ id, part: props.part, text, side: props.side, anchor: props.anchor, point: props.point, alpha, rig: null })

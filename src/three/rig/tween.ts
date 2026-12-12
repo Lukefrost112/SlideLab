@@ -4,52 +4,109 @@ import type { Bounds, CameraFrame, CutFrame, Frame, HeatField, HeatFrame, PartVa
 
 // Pure: any frame to any frame. progress 0 gives `from` exactly and 1 gives `to` exactly, so a step always ends in the same picture.
 
-export const easeInOut = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+/** Sine in-out: peak speed 1.57 x the average (cubic in-out peaks at 3 x), and no sudden start. */
+export const easeInOut = (t: number): number => 0.5 - 0.5 * Math.cos(Math.PI * clamp01(t))
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t))
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 const mix3 = (a: Vec3, b: Vec3, t: number): Vec3 => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]
 
+/** Progress inside a window of the move: 0 before `from`, 1 after `to`, between them a sine in-out. */
+export const windowed = (p: number, from: number, to: number): number => easeInOut((p - from) / (to - from))
+
+/**
+ * Camera progress: ends at rest, starts at speed `slope` (in move-lengths per move-time; 0 from rest). A move that is started while
+ * another is under way carries the camera's speed over instead of stopping and starting again.
+ */
+export function cameraEase(p: number, slope = 0): number {
+  const t = clamp01(p)
+  if (slope <= 0) return t * t * (3 - 2 * t)
+  const s = Math.min(slope, 3)
+  return (t * t * t - 2 * t * t + t) * s + t * t * (3 - 2 * t)
+}
+
+/** When things happen within one move (fractions of its time). The camera leads and everything else follows it. */
+export const PHASE = {
+  parts: [0.1, 0.8],
+  show: [0.25, 0.85],
+  ghost: [0.55, 1],
+  heat: [0.6, 1],
+  cut: [0.55, 1],
+} as const
+
 export interface BlendOptions {
-  ease?: (t: number) => number
   /** Where the model reaches (rest bounds), so that a section plane that cuts nothing can sit beyond it. */
   bounds: Bounds
+  /** Speed the camera already has when the move begins (see cameraEase). */
+  cameraSlope?: number
 }
 
 export function blendFrames(from: Frame, to: Frame, progress: number, o: BlendOptions): Frame {
-  const ease = o.ease ?? easeInOut
   const p = clamp01(progress)
   if (p >= 1) return to
   if (p <= 0) return from
-  const e = ease(p)
   // Parts leave in assembly order when they explode and come back in reverse; `stagger` is how much of the move is spent waiting.
   const spread = Math.max(from.stagger, to.stagger)
   const leaving = to.guides >= from.guides
+  const move = windowed(p, PHASE.parts[0], PHASE.parts[1])
+  const show = windowed(p, PHASE.show[0], PHASE.show[1])
+  const ghost = windowed(p, PHASE.ghost[0], PHASE.ghost[1])
+  const heat = windowed(p, PHASE.heat[0], PHASE.heat[1])
+  const cut = windowed(p, PHASE.cut[0], PHASE.cut[1])
+  const rawMove = clamp01((p - PHASE.parts[0]) / (PHASE.parts[1] - PHASE.parts[0]))
   const parts: Record<string, PartValues> = {}
   for (const n of Object.keys(to.parts)) {
     const a = from.parts[n] ?? neutralPart()
     const b = to.parts[n]!
     const rank = leaving ? b.rank : 1 - a.rank
-    parts[n] = blendPart(a, b, spread > 0 ? ease(clamp01((p - spread * rank) / (1 - spread))) : e)
+    const own = spread > 0 ? easeInOut((rawMove - spread * rank) / (1 - spread)) : move
+    parts[n] = blendPart(a, b, own, show, ghost, heat)
   }
   return {
     parts,
-    camera: blendCamera(from.camera, to.camera, e),
-    cut: blendCut(from.cut, to.cut, e, o.bounds),
-    heat: blendHeat(from.heat, to.heat, e),
-    guides: mix(from.guides, to.guides, e),
+    camera: blendCamera(from.camera, to.camera, cameraEase(p, o.cameraSlope)),
+    cut: blendCut(from.cut, to.cut, cut, o.bounds),
+    heat: blendHeat(from.heat, to.heat, heat),
+    guides: mix(from.guides, to.guides, move),
     stagger: to.stagger,
   }
 }
 
-function blendPart(a: PartValues, b: PartValues, t: number): PartValues {
+/** How long a move should take, in seconds: 2.2 to 3.2 depending on how far the camera turns and moves in and how far the parts travel. */
+export function moveSeconds(from: Frame, to: Frame, bounds: Bounds): number {
+  const c = cameraDistance(from.camera, to.camera)
+  const size = Math.hypot(bounds.max[0] - bounds.min[0], bounds.max[1] - bounds.min[1], bounds.max[2] - bounds.min[2]) || 1
+  let travel = 0
+  for (const n of Object.keys(to.parts)) {
+    const a = from.parts[n]?.offset ?? [0, 0, 0]
+    const b = to.parts[n]!.offset
+    travel = Math.max(travel, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / size)
+  }
+  const t = 2.2 + 0.7 * Math.min(1, c.angle / (Math.PI / 2)) + 0.25 * Math.min(1, c.zoom / 0.7) + 0.5 * Math.min(1, travel / 0.5)
+  return Math.min(3.2, Math.max(2.2, t))
+}
+
+/** How far the camera turns (radians, the angle between the two directions it looks from) and zooms (natural log of the distance ratio). */
+export function cameraDistance(a: CameraFrame, b: CameraFrame): { angle: number; zoom: number } {
+  const da = (c: CameraFrame): Vec3 => [Math.cos(c.pitch) * Math.sin(c.yaw), Math.sin(c.pitch), Math.cos(c.pitch) * Math.cos(c.yaw)]
+  const u = da(a), v = da(b)
+  const dot = Math.min(1, Math.max(-1, u[0] * v[0] + u[1] * v[1] + u[2] * v[2]))
+  return { angle: Math.acos(dot), zoom: Math.abs(Math.log(b.dist / a.dist)) }
+}
+
+/** The camera as a point in a space where distances mean "how far it has moved": for working out its speed. */
+export function cameraVector(c: CameraFrame, size: number): number[] {
+  return [c.yaw, c.pitch, Math.log(c.dist), c.target[0] / size, c.target[1] / size, c.target[2] / size, c.shift[0], c.shift[1]]
+}
+
+function blendPart(a: PartValues, b: PartValues, t: number, show: number, ghost: number, heat: number): PartValues {
   return {
     offset: mix3(a.offset, b.offset, t),
     turn: mix3(a.turn, b.turn, t),
     scale: mix(a.scale, b.scale, t),
-    show: mix(a.show, b.show, t),
-    ghost: mix(a.ghost, b.ghost, t),
-    heat: Number.isNaN(a.heat) ? b.heat : Number.isNaN(b.heat) ? a.heat : mix(a.heat, b.heat, t),
-    cut: t < 0.5 ? a.cut : b.cut,
+    show: mix(a.show, b.show, show),
+    ghost: mix(a.ghost, b.ghost, ghost),
+    heat: Number.isNaN(a.heat) ? b.heat : Number.isNaN(b.heat) ? a.heat : mix(a.heat, b.heat, heat),
+    cut: show < 0.5 ? a.cut : b.cut,
     spin: { rpm: mix(a.spin.rpm, b.spin.rpm, t), axis: b.spin.rpm !== 0 ? b.spin.axis : a.spin.axis },
     rank: b.rank,
   }
@@ -62,15 +119,14 @@ const turnBetween = (a: number, b: number) => {
   return d
 }
 
-/** The camera travels on an arc: it turns the short way round and backs off in the middle, so it does not cut through the model. */
+/** The camera turns the short way round the model; the distance changes by equal ratios in equal time. */
 export function blendCamera(a: CameraFrame, b: CameraFrame, t: number): CameraFrame {
   const dyaw = turnBetween(a.yaw, b.yaw)
-  const back = 0.18 * Math.max(a.dist, b.dist) * Math.min(1, Math.abs(dyaw) / Math.PI) * Math.sin(Math.PI * t)
   return {
     target: mix3(a.target, b.target, t),
     yaw: a.yaw + dyaw * t,
     pitch: mix(a.pitch, b.pitch, t),
-    dist: mix(a.dist, b.dist, t) + back,
+    dist: Math.exp(mix(Math.log(a.dist), Math.log(b.dist), t)),
     fov: mix(a.fov, b.fov, t),
     shift: [mix(a.shift[0], b.shift[0], t), mix(a.shift[1], b.shift[1], t)],
   }

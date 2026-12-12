@@ -61,6 +61,11 @@ export class SceneRuntime {
   readonly updaters = new Set<Updater>()
   readonly afters = new Set<(ms: number) => void>()
   camera: PerspectiveCamera | null = null
+  /** How long the move that is under way takes (seconds). Labels and flow wait for the camera: they come in when it is nearly there. */
+  moveSeconds = 0
+  get followDelay(): number {
+    return this.moveSeconds * 0.8
+  }
   /** Live use: the quality level in force. Manual-clock paths (inspect, export) are always `high`. */
   level: Level = 'high'
   readonly stats: FrameStats = { frames: 0, skipped: 0, calls: 0, triangles: 0, update: 0, main: 0, after: 0, id: 0, total: 0, ms: 0, gap: 0 }

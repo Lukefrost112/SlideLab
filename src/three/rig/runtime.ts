@@ -11,7 +11,9 @@ import type { MeshUniforms, RigGlobals } from '../look/rigMaterial.ts'
 import { Studio } from '../look/studio.ts'
 import type { LightingName } from '../look/lighting.ts'
 import { cameraPosition, cameraTarget, resolveState, unionBounds } from './resolve.ts'
-import { blendFrames, easeInOut } from './tween.ts'
+import { clock } from '../../core/clock.ts'
+import { prefersReducedMotion } from '../../core/motion.ts'
+import { blendFrames, cameraDistance, cameraVector, moveSeconds } from './tween.ts'
 import { SETTINGS } from '../quality.ts'
 import type { Level } from '../quality.ts'
 import type { Bounds, CameraFrame, Frame, FrameInsets, PartInfo, RigDef, Vec3 } from './types.ts'
@@ -35,6 +37,8 @@ export interface RigRuntimeOptions {
   level?: Level
   /** `still` level: how a step change is shown (fade, then jump). */
   swap?: (apply: () => void) => void
+  /** Told how long a move will take (seconds), so that what follows the camera (labels, flow) can wait for it. */
+  onMove?: (seconds: number) => void
 }
 
 interface PartRT { name: string; nodes: Object3D[]; family?: string; suffix?: string; info: PartInfo }
@@ -57,6 +61,12 @@ export class RigRuntime {
   private from: Frame
   private to: Frame
   private prog = { p: 1 }
+  /** Live use: the move is advanced here with a capped time step (a slow frame must not make it jump); manual clocks use a tween instead. */
+  private live: { elapsed: number; duration: number } | null = null
+  private slope = 0
+  private prevCam: { v: number[]; ms: number } | null = null
+  private camVel: number[] | null = null
+  private camVelAt = 0
   private tween: gsap.core.Tween | null = null
   private names: string[] = []
   private lastFrame: Frame | null = null
@@ -277,8 +287,10 @@ export class RigRuntime {
   setState(names: string[], immediate = false, force = false): void {
     const same = names.length === this.names.length && names.every((n, i) => n === this.names[i])
     if (same && this.lastFrame && !force) return
-    if (!immediate && this.lastFrame && SETTINGS[this.level].still && this.opts.swap) {
+    // Less motion (the viewer asked, or the machine cannot keep up): no flight, the picture cross-fades to the next state in place.
+    if (!immediate && this.lastFrame && (prefersReducedMotion() || SETTINGS[this.level].still) && this.opts.swap) {
       this.names = names
+      this.opts.onMove?.(0.25)
       this.opts.swap(() => this.setState(names, true, true))
       return
     }
@@ -301,8 +313,26 @@ export class RigRuntime {
     this.orbit.yaw = this.orbit.pitch = 0
     this.orbit.zoom = 1
     this.to = target
+    this.startMove(this.def.duration ?? moveSeconds(this.from, target, this.rest), true)
+  }
+
+  /** Start the move from `from` to `to`. A camera that is already moving carries its speed into the new move. */
+  private startMove(seconds: number, carry: boolean): void {
+    const size = this.sizeOf()
+    this.slope = 0
+    if (carry && this.camVel && this.lastMs - this.camVelAt < 100) {
+      const a = cameraVector(this.from.camera, size), b = cameraVector(this.to.camera, size)
+      let dot = 0, len = 0
+      for (let i = 0; i < a.length; i++) { const d = i === 0 ? wrapPi(b[i]! - a[i]!) : b[i]! - a[i]!; dot += d * this.camVel[i]!; len += d * d }
+      if (len > 1e-9) this.slope = Math.max(0, (dot / len) * seconds) // only the part of the speed that points to the new place
+    }
+    this.camVel = null
     this.prog.p = 0
-    this.tween = gsap.to(this.prog, { p: 1, duration: this.def.duration ?? 1.4, ease: 'none' })
+    this.tween?.kill()
+    this.tween = null
+    this.opts.onMove?.(seconds)
+    if (clock.mode === 'live') this.live = { elapsed: 0, duration: seconds }
+    else this.tween = gsap.to(this.prog, { p: 1, duration: seconds, ease: 'none' })
   }
 
   /** Bring the camera back to where the state puts it. */
@@ -311,15 +341,13 @@ export class RigRuntime {
     this.orbit.yaw = this.orbit.pitch = 0
     this.orbit.zoom = 1
     this.from = from
-    this.prog.p = 0
-    this.tween?.kill()
-    this.tween = gsap.to(this.prog, { p: 1, duration: 0.7, ease: 'none' })
+    this.startMove(Math.min(2.2, Math.max(1.2, 0.6 + cameraDistance(from.camera, this.to.camera).angle)), true)
   }
 
   /** The frame for the current progress. */
   private current(): Frame {
     if (this.prog.p >= 1) return this.to
-    return blendFrames(this.from, this.to, this.prog.p, { bounds: this.rest, ease: easeInOut })
+    return blendFrames(this.from, this.to, this.prog.p, { bounds: this.rest, cameraSlope: this.slope })
   }
 
   // ---- drawing ----
@@ -335,12 +363,19 @@ export class RigRuntime {
 
   /** A move is going on (a tween or a spin), as opposed to a model that is only being redrawn. */
   moving(): boolean {
-    return this.prog.p < 1 || (!!this.lastFrame && Object.values(this.lastFrame.parts).some((p) => p.spin.rpm !== 0))
+    return this.prog.p < 1 || this.live !== null || (!!this.lastFrame && Object.values(this.lastFrame.parts).some((p) => p.spin.rpm !== 0))
   }
 
   /** Bring the scene to the state it has at clock time `ms`. Called before every render. */
   update(ms: number): void {
+    const dt = ms - this.lastMs
     this.lastMs = ms
+    if (this.live) {
+      // At most 40 ms per frame: after a slow frame the move goes on from where it was instead of jumping ahead.
+      this.live.elapsed += Math.min(40, Math.max(0, dt))
+      this.prog.p = Math.min(1, this.live.elapsed / (this.live.duration * 1000))
+      if (this.prog.p >= 1) this.live = null
+    }
     const aspect = this.aspect()
     if (Math.abs(aspect - this.lastAspect) > 1e-3 && this.names.length > 0) {
       // The picture changed shape: framing that came from a fit has to be worked out again.
@@ -389,7 +424,9 @@ export class RigRuntime {
     }
     // Per-mesh values: what every part that contains the mesh asks for.
     const sectionOn = new Map<Mesh, boolean>()
+    let order = 0
     for (const r of this.meshes) {
+      order++
       let show = 1, ghost = 0, heat = NaN, cut = 1
       for (const p of r.contrib) {
         const v = frame.parts[p.name]
@@ -404,7 +441,8 @@ export class RigRuntime {
       r.uniforms.uPartHeat.value = Number.isNaN(heat) ? -1e4 : heat
       const ghosted = ghost > 0.02 || show < 0.99
       r.mesh.visible = show > 0.004
-      r.mesh.renderOrder = ghosted ? 10 : 0
+      // A fixed order among the see-through parts (never by distance): they must not swap places as the camera turns.
+      r.mesh.renderOrder = ghosted ? 10 + order * 0.001 : 0
       r.mesh.castShadow = ghost < 0.3 && show > 0.9
       for (const m of r.materials) {
         m.depthWrite = !ghosted && m.userData.solid !== false
@@ -458,11 +496,27 @@ export class RigRuntime {
     cam.pitch = Math.max(-1.35, Math.min(1.45, cam.pitch + o.pitch))
     cam.dist *= o.zoom
     this.shown = cam
+    this.trackSpeed(cam)
     if (!this.opts.driveCamera) return
     poseCamera(this.opts.camera, cam)
     this.opts.camera.updateMatrixWorld()
     if (SETTINGS[this.level].lodPx > 0 || this.lodWas) this.applyLod()
     this.lodWas = SETTINGS[this.level].lodPx > 0
+  }
+
+  /** The camera's speed from the last two frames, for carrying it over into the next move. */
+  private trackSpeed(cam: CameraFrame): void {
+    const v = cameraVector(cam, this.sizeOf())
+    const prev = this.prevCam
+    this.prevCam = { v, ms: this.lastMs }
+    const dt = prev ? (this.lastMs - prev.ms) / 1000 : 0
+    if (!prev || dt <= 0 || dt > 0.1) { this.camVel = null; return }
+    this.camVel = v.map((x, i) => (i === 0 ? wrapPi(x - prev.v[i]!) : x - prev.v[i]!) / dt)
+    this.camVelAt = this.lastMs
+  }
+
+  private sizeOf(): number {
+    return Math.hypot(this.rest.max[0] - this.rest.min[0], this.rest.max[1] - this.rest.min[1], this.rest.max[2] - this.rest.min[2]) || 1
   }
 
   // ---- reading ----
@@ -560,7 +614,11 @@ export class RigRuntime {
       }
       const edgeV = r.edges?.visible
       if (r.edges) r.edges.visible = false
-      restore.push(() => { r.mesh.visible = v; r.mesh.material = material; if (r.edges) r.edges.visible = edgeV ?? false })
+      // A flat-coloured 360 px picture does not need the fine geometry of small things: the cheap version is the same silhouette to a pixel or two.
+      const lod = r.mesh.userData.lod as { far: BufferGeometry } | undefined
+      const geometry = r.mesh.geometry
+      if (lod && solid) { r.highGeometry ??= geometry; r.mesh.geometry = lod.far }
+      restore.push(() => { r.mesh.geometry = geometry; r.mesh.visible = v; r.mesh.material = material; if (r.edges) r.edges.visible = edgeV ?? false })
     })
     const saved = { bg: scene.background, target: gl.getRenderTarget(), clear: gl.getClearColor(new Color()), alpha: gl.getClearAlpha() }
     scene.background = null
@@ -697,6 +755,7 @@ export class RigRuntime {
 
 
 /** Put a camera where a camera frame says. */
+const wrapPi = (d: number): number => { const t = (d + Math.PI) % (2 * Math.PI); return (t < 0 ? t + 2 * Math.PI : t) - Math.PI }
 const sizeOut = new Vector2()
 const worldOut = new Vector3()
 

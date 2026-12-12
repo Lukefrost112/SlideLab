@@ -1,14 +1,16 @@
-import { buildBatteryPack, defineSlide, FlowPath, HeatLegend, Kicker, PartLabel, Reveal, Rig, Scene, Title } from 'slidelab'
+import { buildBatteryPack, defineSlide, FlowPath, HeatLegend, Kicker, PartLabel, Rig, Scene, Title, useMotion, useStep, useStepValue } from 'slidelab'
 import { COOLANT, coolantFlat, coolantRadius, coolantRoute, pack, TEMPERATURE } from '../components/pack.ts'
 
+/** A heading that waits for the one before it to be gone: the old text leaves quickly, the new text comes in while the camera is under way. */
 function Heading(p: { at: string; until?: string; kicker: string; title: string }) {
+  const step = useStep()
+  const on = step.reached(p.at) && !(p.until && step.reached(p.until)) ? 1 : 0
+  const shown = useMotion(useStepValue({ [step.id]: on }, { duration: on ? 0.6 : 0.16, delay: on ? 0.9 : 0 }))
   return (
-    <Reveal at={p.at} until={p.until} from={{ y: 12 }}>
-      <div style={{ position: 'absolute', left: 0, top: 0, width: '100%', display: 'flex', flexDirection: 'column', gap: 20 }}>
-        <Kicker>{p.kicker}</Kicker>
-        <Title size="heading">{p.title}</Title>
-      </div>
-    </Reveal>
+    <div style={{ position: 'absolute', left: 0, top: 0, width: '100%', display: 'flex', flexDirection: 'column', gap: 20, opacity: shown, transform: `translateY(${12 * (1 - shown)}px)`, visibility: shown === 0 ? 'hidden' : undefined }}>
+      <Kicker>{p.kicker}</Kicker>
+      <Title size="heading">{p.title}</Title>
+    </div>
   )
 }
 

@@ -89,7 +89,7 @@ export function Rig(props: RigProps) {
     const rt = new RigRuntime({
       def: props.rig, root, scene, camera, gl,
       lighting: props.lighting ?? 'studio', floor: props.floor ?? true, shadows: props.shadows ?? true,
-      driveCamera: true, titles: props.names, frame: () => runtime.frame, level: runtime.level, swap: (a) => runtime.swap(a),
+      driveCamera: true, titles: props.names, frame: () => runtime.frame, level: runtime.level, swap: (a) => runtime.swap(a), onMove: (s) => { runtime.moveSeconds = s },
     })
     rt.setState(wanted.current, true)
     runtime.camera = camera

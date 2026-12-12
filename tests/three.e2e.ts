@@ -11,7 +11,7 @@ const check = (ok: boolean, what: string, detail = '') => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${ok || !detail ? '' : `: ${detail}`}`)
   if (!ok) failures.push(what)
 }
-type Hook = { stats: { frames: number; skipped: number }; level: string; moving(): boolean }
+type Hook = { stats: { frames: number; skipped: number }; level: string; moving(): boolean; rigs: Set<{ shown: { yaw: number; pitch: number; dist: number }; state: string[] }> }
 declare global { interface Window { __lab3d?: Hook } }
 
 async function open(query: string, start = 'assembled') {
@@ -58,7 +58,56 @@ const settled = (page: Awaited<ReturnType<typeof open>>) => page.waitForFunction
   await page.context().close()
 }
 
-// 3. The level can be forced from the address, and is kept.
+// The camera, sampled on every animation frame in the page: [time ms, yaw, pitch, log distance].
+const record = (page: Awaited<ReturnType<typeof open>>, ms: number) => page.evaluate((span) => new Promise<number[][]>((resolve) => {
+  const rig = [...window.__lab3d!.rigs][0]!
+  const out: number[][] = []
+  const t0 = performance.now()
+  const f = (now: number) => { out.push([now - t0, rig.shown.yaw, rig.shown.pitch, Math.log(rig.shown.dist)]); if (now - t0 < span) requestAnimationFrame(f); else resolve(out) }
+  requestAnimationFrame(f)
+}), ms)
+const turn = (a: number[], b: number[]) => { // degrees the view direction turns between two samples
+  const d = (c: number[]) => [Math.cos(c[2]!) * Math.sin(c[1]!), Math.sin(c[2]!), Math.cos(c[2]!) * Math.cos(c[1]!)]
+  const u = d(a), v = d(b)
+  return (Math.acos(Math.min(1, Math.max(-1, u[0]! * v[0]! + u[1]! * v[1]! + u[2]! * v[2]!))) * 180) / Math.PI
+}
+
+// 3. A move that is interrupted carries on smoothly: next twice quickly, then back half way.
+{
+  const page = await open('debug=3d')
+  await page.waitForTimeout(3000)
+  const rec = record(page, 9000)
+  await page.waitForTimeout(100)
+  await page.keyboard.press('ArrowRight') // assembled > exploded
+  await page.waitForTimeout(1100)
+  await page.keyboard.press('ArrowRight') // exploded > cutaway, mid-move
+  await page.waitForTimeout(1000)
+  await page.keyboard.press('ArrowLeft') // and back to exploded, half way
+  const samples = await rec
+  let worst = 0, longest = 0
+  for (let i = 1; i < samples.length; i++) { worst = Math.max(worst, turn(samples[i - 1]!, samples[i]!)); longest = Math.max(longest, samples[i]![0]! - samples[i - 1]![0]!) }
+  check(worst < 1.5, 'no jump in the camera when a move is interrupted', `largest turn between two frames ${worst.toFixed(2)} deg, longest frame ${longest.toFixed(0)} ms`)
+  const state = await page.evaluate(() => [...window.__lab3d!.rigs][0]!.state.join('+'))
+  check(state === 'exploded', 'back half way ends on the step that was asked for', state)
+  await settled(page)
+  await page.context().close()
+}
+
+// 4. Reduced motion: no flight. The camera is at the new place at once and the old picture fades away on top.
+{
+  const page = await open('debug=3d&motion=reduced')
+  await page.waitForTimeout(3000)
+  await page.keyboard.press('ArrowRight')
+  await page.waitForTimeout(150)
+  const veils = await page.evaluate(() => document.querySelectorAll('canvas').length)
+  const moving = await page.evaluate(() => window.__lab3d!.moving())
+  check(veils >= 2 && !moving, 'reduced motion cross-fades in place, without a flight', `${veils} canvases, moving ${moving}`)
+  await page.waitForTimeout(900)
+  check((await page.evaluate(() => document.querySelectorAll('canvas').length)) === 1, 'the old picture is removed once faded')
+  await page.context().close()
+}
+
+// 5. The level can be forced from the address, and is kept.
 for (const level of ['high', 'medium', 'low', 'still']) {
   const page = await open(`quality=${level}&debug=3d`)
   await page.waitForTimeout(1500)
