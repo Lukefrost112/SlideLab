@@ -35,8 +35,8 @@ export default defineSlide({
         <Morph as="h1" id="takeaway" className="sc-h" style={{ position: 'absolute', left: 232, top: 96, fontSize: 150, width: 1500 }}>
           Cool is good.<br />Even is better.
         </Morph>
-        <p className="sc-h sc-abs sc-num" style={{ left: 226, top: 428, fontSize: 190 }}>{Math.round(gap)} °C</p>
-        <p className="sc-p sc-abs" style={{ left: 780, top: 462, width: 780, fontWeight: 600 }}>The gap between the hottest and the coldest cell. Keep it small.</p>
+        <p className="sc-h sc-abs sc-num" style={{ left: 226, top: 428, fontSize: 190 }}>{Math.round(gap)}° apart</p>
+        <p className="sc-p sc-abs" style={{ left: 1160, top: 450, width: 656, fontWeight: 600 }}>The hottest cell against the coldest cell. Keep the difference small.</p>
         <div className="sc-abs" style={{ left: 232, top: 640, width: 1584, height: 312, background: '#0c0e11', display: 'grid', placeItems: 'center' }}>
           <div style={{ display: 'grid', gridTemplateColumns: `repeat(${COLS}, 98px)`, gap: 6 }}>
             {CELLS.map((c, i) => (

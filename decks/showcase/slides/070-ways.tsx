@@ -9,7 +9,7 @@ import { Sample } from '../components/Sample.tsx'
 // Peak cell temperature in a hard test. Sample data. The bars use the thermometer's own scale and colours:
 // each bar is a slice of the thermometer, from 0 degrees up to its peak.
 const WAYS = [
-  { id: 'air', name: 'Air', peak: 48, line: 'Cheap and simple. The weakest.' },
+  { id: 'air', name: 'Air', peak: 48, line: 'Cheap and simple. The weakest for a hard charge.' },
   { id: 'liquid', name: 'Liquid', peak: 34, line: 'The strongest. Needs pumps and pipes.' },
   { id: 'pcm', name: 'Phase change', peak: 38, line: 'Soaks up spikes. No moving parts.' },
 ] as const
@@ -34,7 +34,7 @@ export default defineSlide({
         <Thermo slide="ways" />
         <WindowFrame left={LEFT - 12} top={yOfTemp(40)} width={1816 - LEFT + 12} height={yOfTemp(20) - yOfTemp(40)} thick={4} />
         <h1 className="sc-h sc-abs" style={{ left: LEFT, top: 96, fontSize: 124, whiteSpace: 'nowrap' }}>Three ways to cool</h1>
-        <p className="sc-label sc-abs" style={{ right: 104, top: yOfTemp(40) + 14, textAlign: 'right', fontSize: 28 }}>Comfort window<br />20 to 40 °C</p>
+        <p className="sc-label sc-abs" style={{ right: 104, top: yOfTemp(40) + 18, textAlign: 'right', fontSize: 30 }}>Comfort window<br />20 to 40 °C</p>
         <div className="sc-abs" style={{ left: LEFT - 12, width: 1816 - LEFT + 12, top: BASE, height: 4, background: 'var(--color-fg)' }} />
         {WAYS.map((w, i) => {
           const on = k[w.id]
@@ -44,7 +44,7 @@ export default defineSlide({
           return (
             <div key={w.id}>
               <div className="sc-abs" style={{ left: x, top: BASE - h, width: 176, height: h, background: rampGradient(0, w.peak, 'to top'), backgroundSize: `100% ${BASE - top}px`, backgroundPosition: 'bottom' }} />
-              <p className="sc-h sc-abs sc-num" style={{ left: x - 4, top: top - 104, fontSize: 96, opacity: on > 0.9 ? 1 : on * on * 0.5 }}>{w.peak}°</p>
+              <p className="sc-h sc-abs sc-num" style={{ left: x + 12, top: top + 14, fontSize: 84, color: '#14171a', opacity: on > 0.9 ? 1 : 0 }}>{w.peak}°</p>
               <div className="sc-abs" style={{ left: x, top: BASE + 30, width: COL - 60, opacity: on }}>
                 <h2 className="sc-h" style={{ fontSize: 68 }}>{w.name}</h2>
                 <p className="sc-small" style={{ marginTop: 10, color: 'var(--color-fg)' }}>{w.line}</p>
@@ -52,7 +52,7 @@ export default defineSlide({
             </div>
           )
         })}
-        <Sample>Peak cell temperature, hard test. Sample data</Sample>
+        <Sample>Same cell, same hard charge. Peak temperature. Sample data</Sample>
       </Slide>
     )
   },

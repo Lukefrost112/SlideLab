@@ -26,7 +26,7 @@ function Formula() {
   const all = step.is('law') || step.is('double')
   return (
     <div className="sc-h sc-abs sc-num" style={{ left: 232, top: 130, fontSize: 300, display: 'flex', gap: '0.2em', alignItems: 'baseline', whiteSpace: 'nowrap' }}>
-      <Term lit={all} color="var(--hot)" word="heat" unit="in watts">Q</Term>
+      <Term lit={all} color="var(--hot)" word="heat" unit="per second, in watts">Q</Term>
       <span style={{ color: DIM }}>=</span>
       <Term lit={all || step.is('current')} word="current" unit="in amps">I<sup>2</sup></Term>
       <Term lit={all || step.is('resistance')} word="resistance" unit="in ohms">R</Term>
@@ -70,14 +70,14 @@ export default defineSlide({
         />
       </div>
       <div className="sc-abs" style={{ left: 1368, top: 120, width: 448 }}>
-        <Reveal at="double" from={{ y: 30 }}>
-          <div style={{ display: 'grid', gap: 28, justifyItems: 'start' }}>
-            <p className="sc-p" style={{ fontWeight: 800 }}>1× current</p>
-            <Block n={1} size={190} colour={tempColor(42)} />
-            <p className="sc-p" style={{ fontWeight: 800, marginTop: 24 }}>2× current</p>
+        <div style={{ display: 'grid', gap: 28, justifyItems: 'start' }}>
+          <p className="sc-p" style={{ fontWeight: 800 }}>1× current</p>
+          <Block n={1} size={190} colour={tempColor(42)} />
+          <Reveal at="double" from={{ y: 30 }}>
+            <p className="sc-p" style={{ fontWeight: 800, margin: '24px 0 28px' }}>2× current</p>
             <Block n={4} size={380} colour={tempColor(60)} />
-          </div>
-        </Reveal>
+          </Reveal>
+        </div>
       </div>
       <Sample at="double">Sample temperatures</Sample>
     </Slide>

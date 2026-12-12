@@ -24,16 +24,17 @@ export default defineSlide({
           items={[
             { at: 'flow', node: <div><h1 className="sc-h" style={{ fontSize: 96 }}>A pump moves it.</h1><p className="sc-p" style={{ marginTop: 32 }}>Coolant runs through channels under the cells.</p></div> },
             { at: 'warms', node: <div><h1 className="sc-h" style={{ fontSize: 96 }}>It warms as it goes.</h1><p className="sc-p" style={{ marginTop: 32 }}>Cool at the inlet, warmer at the outlet.</p></div> },
-            { at: 'law', node: <div><h1 className="sc-h" style={{ fontSize: 96 }}>Heat carried.</h1><p className="sc-p" style={{ marginTop: 32 }}>Flow, times what a kilogram holds, times the warming.</p></div> },
+            { at: 'law', node: <div><h1 className="sc-h" style={{ fontSize: 96 }}>Heat carried.</h1><p className="sc-p" style={{ marginTop: 32 }}>Coolant per second, times what a kilogram holds, times the warming.</p></div> },
           ]}
         />
       </div>
-      <div className="sc-abs" style={{ left: 232, top: 740, width: 1584 }}>
+      <div className="sc-abs" style={{ left: 232, top: 712, width: 1584 }}>
         <Reveal at="law">
-          <div className="sc-h sc-num" style={{ fontSize: 150, whiteSpace: 'nowrap' }}>
-            <span style={{ color: 'var(--hot)' }}>Q</span> = m · c · ΔT
+          <div className="sc-h sc-num" style={{ fontSize: 120, whiteSpace: 'nowrap' }}>
+            <span style={{ color: 'var(--hot)' }}>Q</span> = ṁ · c · ΔT
           </div>
-          <p className="sc-p" style={{ marginTop: 28, fontWeight: 600 }}>0.1 kg/s × 3 500 J/(kg·K) × 3 K ≈ 1 kW</p>
+          <p className="sc-small" style={{ marginTop: 20, color: 'var(--color-fg)' }}>Q is heat per second, in watts. ṁ is coolant per second, in kg/s. c is what 1 kg holds per degree. ΔT is the warming.</p>
+          <p className="sc-p" style={{ marginTop: 16, fontWeight: 700 }}>0.1 kg/s × 3 500 J/(kg·K) × 3 K ≈ 1 kW</p>
         </Reveal>
       </div>
       <Sample at="law">Sample numbers, rounded</Sample>
