@@ -20,3 +20,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-f
 .grid { grid-template-columns: repeat(auto-fill, 384px); }
 .grid a { display: flex; flex-direction: column; gap: .5rem; text-decoration: none; color: inherit; }
 .thumb { position: relative; overflow: hidden; border: 1px solid #334155; border-radius: .5rem; }
+
+/* A slide that cannot be shown, and the notes about it in the lists. Plain on purpose: it must work when nothing else does. */
+.problem {
+  position: absolute; inset: 0; padding: 96px; background: #1c1012; color: #fecaca; overflow: hidden;
+  font-family: 'JetBrains Mono', ui-monospace, monospace; display: flex; flex-direction: column; gap: 24px;
+}
+.problem h1 { margin: 0; font-family: 'Inter', system-ui, sans-serif; font-size: 64px; color: #fff; }
+.problem-file { margin: 0; font-size: 36px; color: #fca5a5; overflow-wrap: anywhere; }
+.problem-message { margin: 0; font-size: 32px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; }
+.page .problem-note { display: block; color: #fca5a5; font-size: .8rem; overflow-wrap: anywhere; font-family: 'JetBrains Mono', ui-monospace, monospace; }
+.grid .problem-note { max-width: 384px; }

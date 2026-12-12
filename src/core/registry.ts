@@ -1,34 +1,22 @@
 import sources from 'virtual:slidelab-decks'
 import type { Deck, DeckListing, Slide } from './types.ts'
-import { normalizeSteps } from './define.ts'
+import { loadDecks } from './load.ts'
 
-// The Vite plugin scans every deck root and writes the imports; this only normalises what it gives us.
+// The Vite plugin scans every deck root and lists the files; load.ts imports them one by one.
 
-function build(): Deck[] {
-  return sources.map((src) => {
-    const deck: Deck = { id: src.id, root: src.root, rootPath: src.rootPath, def: src.def, slides: [] }
-    for (const s of src.slides) {
-      if (deck.slides.some((o) => o.id === s.id)) throw new Error(`Two slides called "${s.id}" in deck ${deck.id}`)
-      const slide: Slide = {
-        id: s.id,
-        deck: src.id,
-        file: s.file,
-        absFile: s.absFile,
-        title: s.def.title,
-        steps: normalizeSteps(s.def.steps),
-        notes: s.def.notes,
-        poster: s.def.poster ?? src.def.defaults?.poster ?? 2000,
-        pdf: s.def.pdf ?? 'last',
-        master: s.def.master,
-        component: s.def.component,
-      }
-      deck.slides.push(slide)
-    }
-    return deck
+/** Filled by loadRegistry(). Empty before it. */
+export const decks: Deck[] = []
+
+let loading: Promise<Deck[]> | null = null
+
+/** Import every deck and slide. Never rejects: a file that fails is kept, with its `error`. Call (and await) it before reading `decks`. */
+export function loadRegistry(): Promise<Deck[]> {
+  loading ??= loadDecks(sources).then((loaded) => {
+    decks.splice(0, decks.length, ...loaded)
+    return decks
   })
+  return loading
 }
-
-export const decks: Deck[] = build()
 
 export function findDeck(id: string): Deck | undefined {
   return decks.find((d) => d.id === id)
@@ -43,6 +31,8 @@ export function listDecks(): DeckListing[] {
   return decks.map((d) => ({
     id: d.id,
     title: d.def.title,
+    file: d.file,
+    error: d.error,
     hidden: d.def.hidden === true,
     pdf: d.def.pdf,
     root: d.root,
@@ -56,6 +46,7 @@ export function listDecks(): DeckListing[] {
       steps: s.steps.map((st) => st.id),
       poster: s.poster,
       pdf: s.pdf,
+      error: s.error,
     })),
   }))
 }

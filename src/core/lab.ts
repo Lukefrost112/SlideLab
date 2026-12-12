@@ -1,6 +1,7 @@
 import { clock } from './clock.ts'
 import { pendingAssets, resetAssets, trackOnce, waitAssets } from './assets.ts'
 import { probe } from './probe.ts'
+import { problemLine } from './problems.ts'
 import { findSlide } from './registry.ts'
 import type { SlideProbe } from './types.ts'
 
@@ -109,7 +110,9 @@ export function installLab(nav: LabNav): void {
   async function goto(slide: string, step?: string): Promise<void> {
     const cur = nav.current()
     const [deck, id] = slide.includes('/') ? (slide.split('/') as [string, string]) : [cur?.deck, slide]
-    if (!deck || !findSlide(deck, id!)) throw new Error(`goto: no slide "${slide}"`)
+    const target = deck ? findSlide(deck, id!) : undefined
+    if (!deck || !target) throw new Error(`goto: no slide "${slide}"`)
+    if (target.error) throw new Error(problemLine(target.file, target.error)) // never loaded: nothing to mount
     if (manual) {
       resetAssets()
       clock.reset()
@@ -120,7 +123,15 @@ export function installLab(nav: LabNav): void {
       if (performance.now() - start > 10000) throw new Error(`goto: slide "${slide}" did not mount`)
       await frames(1)
     }
+    shown(slide) // thrown while rendering: the panel is up instead of the slide
     if (manual) await ready()
+    shown(slide) // thrown by an effect
+  }
+
+  /** A slide that threw while rendering is replaced by a panel that carries the file and the exception: pass it on as the error. */
+  function shown(slide: string): void {
+    const panel = document.querySelector('[data-lab-slide] [data-lab-error]')
+    if (panel) throw new Error(panel.getAttribute('data-lab-error') ?? `goto: slide "${slide}" failed to render`)
   }
 
   async function seek(ms: number): Promise<void> {

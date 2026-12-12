@@ -6,9 +6,11 @@ import { Box3, Vector3 } from 'three'
 import type { Object3D, PerspectiveCamera } from 'three'
 import { trackAsset } from '../core/assets.ts'
 import { clock } from '../core/clock.ts'
-import { usePreview } from '../core/preview.ts'
+import { usePreview, useStageScale } from '../core/preview.ts'
 import { registerScene } from '../core/scenes.ts'
 import type { Box, SceneInfo } from '../core/types.ts'
+
+const MAX_RATIO = 2 // drawing-buffer pixels per stage pixel, at most
 
 // A 3D canvas that draws only when the lab clock says so, which is what makes it seekable.
 
@@ -21,6 +23,7 @@ export interface SceneProps {
 
 export function Scene(props: SceneProps) {
   const preview = usePreview()
+  const scale = useStageScale()
   const created = useRef<(() => void) | null>(null)
   const ready = useRef<Promise<void>>(null)
   // ready() must wait for the canvas to exist: it measures its container first, so it appears a frame or two late.
@@ -32,7 +35,17 @@ export function Scene(props: SceneProps) {
   const camera = { position: props.camera?.position ?? [0, 0, 6], fov: props.camera?.fov ?? 45 }
   return (
     <div style={{ position: 'absolute', inset: 0, ...props.style }}>
-      <Canvas frameloop="never" camera={camera} gl={{ antialias: true, preserveDrawingBuffer: true }} onCreated={() => created.current?.()}>
+      <Canvas
+        frameloop="never"
+        camera={camera}
+        gl={{ antialias: true, preserveDrawingBuffer: true }}
+        // The canvas is laid out at stage size and R3F reads that size from the layout (offsetWidth), not from getBoundingClientRect,
+        // which the stage's CSS scale changes (and which lags a resize behind). What follows the real screen is the number of pixels
+        // drawn: sharp when the stage is shown larger or on a dense screen, at most 2x the stage.
+        resize={{ offsetSize: true }}
+        dpr={Math.min(MAX_RATIO, scale * (window.devicePixelRatio || 1))}
+        onCreated={() => created.current?.()}
+      >
         <Bridge src={props.labsrc ?? ''} />
         {props.children}
       </Canvas>

@@ -1,5 +1,6 @@
 import type { Browser, BrowserContext, Page } from 'playwright'
 import type { SlideProbe } from '../src/core/types.ts'
+import { LabError } from './errors.ts'
 
 // One browser page that shows slides as stills (manual clock, no UI) and reports what it saw.
 
@@ -82,7 +83,7 @@ export async function openSession(browser: Browser, baseUrl: string, scale = 1):
 
 function cleanError(e: unknown): Error {
   const msg = e instanceof Error ? e.message : String(e)
-  return new Error(msg.replace(/^page\.evaluate: (Error: )?/, '').split('\n')[0]!)
+  return new LabError(msg.replace(/^page\.evaluate: (Error: )?/, '').split('\n')[0]!)
 }
 
 // ---- hiding text: the contrast backdrop and the PDF picture layer both need "the slide without its letters" ----
