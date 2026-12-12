@@ -1,8 +1,10 @@
 // End-to-end checks for the live shell: the 3D canvas under the stage scale, quick step reversals, and slides that fail.
 // Called from e2e.ts (writeRuntimeFixtures before the dev server starts, runtimeChecks once it runs).
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Browser } from 'playwright'
+import { repoRoot } from '../lab/roots.ts'
+import { resolve } from 'node:path'
 import { openSession } from '../lab/driver.ts'
 import { compare, decodePng } from '../lab/pixels.ts'
 import type { Image } from '../lab/pixels.ts'
@@ -12,6 +14,8 @@ export interface RuntimeEnv {
   url: string
   browser: Browser
   check: (ok: boolean, what: string, detail?: string) => void
+  lab: (...args: string[]) => Promise<{ code: number; out: string }>
+  extRoot: string
 }
 
 /** Decks for these checks, written into the external deck root. */
@@ -21,6 +25,28 @@ export function writeRuntimeFixtures(extRoot: string): void {
     writeFileSync(join(extRoot, deck, 'deck.ts'), `import { defineDeck } from 'slidelab'\nexport default defineDeck({ title: '${deck}', hidden: true })\n`)
     writeFileSync(join(extRoot, deck, 'slides', file), source)
   }
+  const bad = (file: string, source: string) => slide('rtbad', file, source)
+  const ok = `import { defineSlide, Frame } from 'slidelab'\nexport default defineSlide({ title: 'Fine', component: () => <Frame title="Fine"><p>all good</p></Frame> })\n`
+  bad('010-ok.tsx', ok)
+  bad('020-syntax.tsx', `import { defineSlide, Frame } from 'slidelab'\nexport default defineSlide({ title: 'Syntax', component: () => <Frame title="Syntax"><p>unclosed</Frame> })\n`)
+  bad(
+    '030-throws.tsx',
+    `import { defineSlide, Frame } from 'slidelab'\nfunction Boom(): never { throw new TypeError('kaboom from the slide') }\nexport default defineSlide({ title: 'Throws', component: () => <Frame title="Throws"><Boom /></Frame> })\n`,
+  )
+  bad('040-nodefault.tsx', `export const x = 1\n`)
+  bad('050-dupsteps.tsx', `import { defineSlide, Frame } from 'slidelab'\nexport default defineSlide({ title: 'Dup', steps: ['a', 'a'], component: () => <Frame title="Dup"><p>x</p></Frame> })\n`)
+  bad(
+    '060-late.tsx',
+    `import { defineSlide, Frame, useStep } from 'slidelab'
+function Late() {
+  const step = useStep()
+  if (step.is('b')) throw new Error('step b cannot be drawn')
+  return <Frame title="Late"><p>step a is fine</p></Frame>
+}
+export default defineSlide({ title: 'Late', steps: ['a', 'b'], component: Late })
+`,
+  )
+
   // Two boxes that react to the pointer, so that raycasting under the stage's CSS scale can be tried.
   slide(
     'rtlive',
@@ -149,4 +175,85 @@ export async function canvasChecks(env: RuntimeEnv): Promise<void> {
     }
     await ctx.close()
   }
+}
+
+// ---- a deck with broken slides ----
+
+const stack = /^\s+at /m
+
+export async function brokenSlideChecks(env: RuntimeEnv): Promise<void> {
+  const { url, browser, check, lab, extRoot } = env
+
+  const listed = await lab('list')
+  check(/rtbad/.test(listed.out) && /stage1/.test(listed.out), 'lab list still lists every deck when a slide is broken', listed.out.slice(0, 300))
+  check(/syntax\s+BROKEN\s+\S*rtbad\/slides\/020-syntax\.tsx:.*JSX/.test(listed.out), 'lab list shows the broken slide with its file and the parser\'s message')
+  check(/nodefault\s+BROKEN.*040-nodefault\.tsx:.*no default export/.test(listed.out) && /dupsteps\s+BROKEN.*050-dupsteps\.tsx:.*Duplicate step id "a"/.test(listed.out), 'lab list: a missing default export and a duplicate step id are named too')
+  check(/^ {2}ok {2}Fine/m.test(listed.out) && /^ {2}late {2}Late {2}steps: a, b/m.test(listed.out), 'lab list: the good slides of that deck are listed as usual')
+
+  const good = await lab('inspect', 'rtbad/ok')
+  check(good.code === 0, 'lab inspect of a good slide next to broken ones works', good.out.slice(0, 300))
+  for (const [slide, file, text] of [
+    ['syntax', '020-syntax.tsx', 'JSX'],
+    ['nodefault', '040-nodefault.tsx', 'no default export'],
+    ['dupsteps', '050-dupsteps.tsx', 'Duplicate step id'],
+    ['throws', '030-throws.tsx', 'TypeError: kaboom from the slide'],
+    ['late@b', '060-late.tsx', 'step b cannot be drawn'],
+  ] as const) {
+    const r = await lab('inspect', `rtbad/${slide}`)
+    check(r.code === 1 && r.out.includes(file) && r.out.includes(text) && !stack.test(r.out), `lab inspect ${slide}: exit 1, names ${file} and "${text}", no stack`, r.out.slice(0, 300))
+  }
+  const noStep = await lab('inspect', 'rtbad/ok@nostep')
+  check(noStep.code === 1 && /No step "nostep"/.test(noStep.out) && !stack.test(noStep.out), 'lab inspect x@nostep is a clean error', noStep.out.slice(0, 200))
+
+  const exported = await lab('export', 'rtbad')
+  check(
+    exported.code === 1 && exported.out.includes('020-syntax.tsx') && exported.out.includes('040-nodefault.tsx') && !stack.test(exported.out) && !existsSync(resolve(repoRoot, 'exports/rtbad.pdf')),
+    'lab export of a deck with a broken slide refuses, names the files and writes nothing',
+    exported.out.slice(0, 400),
+  )
+  const lateExport = await lab('export', 'rtbad', '--slides', 'ok,late')
+  check(lateExport.code === 1 && lateExport.out.includes('060-late.tsx') && !stack.test(lateExport.out), 'lab export names a slide that throws while rendering', lateExport.out.slice(0, 300))
+
+  // The page: overview, presenting, stepping, and getting well again without a restart.
+  const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage()
+  const pageErrors: string[] = []
+  page.on('pageerror', (e) => pageErrors.push(e.message))
+  await page.goto(`${url}/#/rtbad`)
+  await page.waitForSelector('.grid > li')
+  check((await page.locator('.grid > li').count()) === 6 && (await page.locator('vite-error-overlay').count()) === 0, 'the overview shows all six slides, broken ones included, with no Vite error overlay')
+  const notes = await page.locator('.grid .problem-note').allTextContents()
+  check(notes.length === 3 && notes.some((n) => n.includes('020-syntax.tsx')), 'the overview says what is wrong under each broken slide', notes.join(' | '))
+  const bodyOf = () => page.locator('.slide').innerText()
+  await page.goto(`${url}/#/rtbad/ok/main`)
+  await page.waitForSelector('.slide')
+  check((await bodyOf()).includes('all good'), 'a good slide still presents')
+  await page.keyboard.press('ArrowRight')
+  await page.waitForFunction(() => location.hash.endsWith('/syntax/main'))
+  let text = await bodyOf()
+  check(text.includes('cannot be shown') && text.includes('020-syntax.tsx') && text.includes('JSX'), 'presenting a slide that does not parse shows a plain panel with file and message', text.slice(0, 200))
+  await page.keyboard.press('ArrowRight')
+  await page.waitForFunction(() => location.hash.endsWith('/throws/main'))
+  text = await bodyOf()
+  check(text.includes('030-throws.tsx') && text.includes('kaboom from the slide'), 'a slide that throws while rendering shows the panel with the exception')
+  await page.goto(`${url}/#/rtbad/late/a`)
+  await page.waitForFunction(() => document.body.innerText.includes('step a is fine'))
+  await page.keyboard.press('ArrowRight')
+  await page.waitForFunction(() => document.body.innerText.includes('step b cannot be drawn'))
+  await page.keyboard.press('ArrowLeft')
+  await page.waitForFunction(() => document.body.innerText.includes('step a is fine'))
+  check(true, 'a slide that throws at one step recovers when stepping back to one that works')
+  check(pageErrors.length === 0, 'no uncaught page errors', pageErrors.join(' | '))
+
+  // Fixing the file recovers through the running dev server's reload: no restart.
+  const file = join(extRoot, 'rtbad/slides/020-syntax.tsx')
+  await page.goto(`${url}/#/rtbad`)
+  await page.waitForSelector('.grid > li')
+  writeFileSync(file, `import { defineSlide, Frame } from 'slidelab'\nexport default defineSlide({ title: 'Syntax fixed', component: () => <Frame title="Syntax"><p>closed</p></Frame> })\n`)
+  await page.waitForFunction(() => document.body.innerText.includes('Syntax fixed'), undefined, { timeout: 15000 })
+  check((await page.locator('.grid .problem-note').count()) === 2, 'fixing a slide file updates the open page without a restart')
+  const after = await lab('list')
+  check(/syntax\s+Syntax fixed/.test(after.out) && !/syntax\s+BROKEN/.test(after.out), 'and lab list sees it too')
+  const fixed = await lab('inspect', 'rtbad/syntax')
+  check(fixed.code === 0, 'and lab inspect works on it', fixed.out.slice(0, 200))
+  await page.context().close()
 }

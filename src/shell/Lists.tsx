@@ -14,6 +14,7 @@ export function DeckList() {
             <a href={`#/${d.id}`}>
               <strong>{d.def.title}</strong>
               <span>{d.slides.length} slides</span>
+              {(d.error || d.slides.some((s) => s.error)) && <span className="problem-note">{d.error ? `${d.file}: ${d.error}` : `${d.slides.filter((s) => s.error).length} slide(s) cannot be shown`}</span>}
             </a>
           </li>
         ))}
@@ -33,6 +34,7 @@ export function Overview(props: { deck: string }) {
         <a href="#/">All decks</a>
       </p>
       <h1>{deck.def.title}</h1>
+      {deck.error && <p className="problem-note">{deck.file}: {deck.error}</p>}
       <ul className="grid">
         {deck.slides.map((s, i) => (
           <li key={s.id}>
@@ -46,6 +48,7 @@ export function Overview(props: { deck: string }) {
                 {i + 1}. {s.title}
                 {s.steps.length > 1 && ` (${s.steps.length} steps)`}
               </span>
+              {s.error && <span className="problem-note">{s.file}: {s.error}</span>}
             </a>
           </li>
         ))}

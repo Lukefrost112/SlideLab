@@ -13,10 +13,14 @@ import 'katex/dist/katex.min.css'
 import './theme.css'
 import './shell/shell.css'
 import { installLab } from './core/lab.ts'
-import { decks, findSlide } from './core/registry.ts'
+import { decks, findSlide, loadRegistry } from './core/registry.ts'
 import { App } from './shell/App.tsx'
 import { stepIndexOf } from './shell/Present.tsx'
 import { currentRoute, navigate } from './shell/router.ts'
+
+// Every deck and slide is imported one by one first; a file that fails is kept with its error and does not stop the rest.
+// window.__lab appears only after that, so the lab never sees a half-made registry.
+await loadRegistry()
 
 installLab({
   current() {
