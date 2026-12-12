@@ -172,7 +172,7 @@ async function main() {
   // A light overlay over text: whole-tile noise stays under the tile limit, but the text is in the wrong colour. Only the ink measure sees it.
   const overlay = report.pages.find((p) => p.slide === 'overlay')!
   check(overlay.mode === 'fallback', 'a light translucent overlay over text (no gradient text) makes the page fall back', JSON.stringify(overlay.layered))
-  check(overlay.layered.worstTile <= MAX_TILE_DIFF && overlay.layered.worstInk > MAX_INK_DIFF, `... caught by the ink measure (layered: tile ${overlay.layered.worstTile} <= ${MAX_TILE_DIFF}, ink ${overlay.layered.worstInk} > ${MAX_INK_DIFF})`)
+  check(overlay.layered!.worstTile <= MAX_TILE_DIFF && overlay.layered!.worstInk > MAX_INK_DIFF, `... caught by the ink measure (layered: tile ${overlay.layered!.worstTile} <= ${MAX_TILE_DIFF}, ink ${overlay.layered!.worstInk} > ${MAX_INK_DIFF})`)
   const good = report.pages.filter((p) => p.mode === 'layered')
   check(good.every((p) => p.worstInk <= MAX_INK_DIFF / 2), `correct layered pages leave at least 2x margin on the ink limit (worst ${Math.max(...good.map((p) => p.worstInk))})`)
   console.log(`     worst tile / ink: ${report.pages.map((p) => `${p.slide}@${p.step} ${p.mode} ${p.worstTile}/${p.worstInk}`).join(', ')}`)

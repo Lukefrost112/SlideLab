@@ -104,6 +104,91 @@ export function compareInk(a: Image, ref: Image, back: Image, tile = 24): { wors
   return { worstInk: Math.round(worstInk * 10) / 10, worstAt, inkPixels }
 }
 
+/**
+ * The soft difference around text: halos, glows, shadows, a highlighter behind the words. They are faint and spread
+ * over a wide area, so a 24px tile average drowns them in glyph anti-aliasing, and the ink measure only looks at solid
+ * strokes. So look in the band 2 to 10 px away from the glyphs (the line rects the page reported): there the PDF and
+ * the screenshot must agree, because nothing but the picture layer paints there. (The rects, not the pixels: a glow
+ * lost from both layers would otherwise be mistaken for part of the glyphs.) Only smooth parts of the picture count: poppler places a picture half a pixel off, which turns every
+ * hard edge in it (a photo, a diagram, a card border) into a difference that says nothing about the text. A glow is smooth.
+ * Blocks of 2x2 px, tiles of 16x16 px, tiles with fewer than 12 band blocks are skipped.
+ * Returns the worst tile's mean difference over its band blocks (0-255).
+ */
+export const HALO_REACH = 5 // blocks (10 px)
+export const HALO_GAP = 1 // blocks (2 px) kept clear around the glyphs, where anti-aliasing differs
+
+export function compareHalo(a: Image, ref: Image, back: Image, text: Box[]): { worstHalo: number; worstAt: { x: number; y: number }; bandBlocks: number } {
+  if (a.w !== ref.w || a.h !== ref.h || back.w !== ref.w || back.h !== ref.h) throw new Error('images differ in size')
+  const { w, h } = ref
+  const B = 2
+  const bw = Math.ceil(w / B)
+  const bh = Math.ceil(h / B)
+  const glyph = new Float32Array(bw * bh)
+  const diff = new Float32Array(bw * bh)
+  const cnt = new Float32Array(bw * bh)
+  const edge = new Float32Array(bw * bh)
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const j = (y * w + x) * 4
+      const b = ((y / B) | 0) * bw + ((x / B) | 0)
+      // A hard edge in the picture: a big step to the pixel on the right or below. Both sides of it count.
+      const luma = (back.data[j]! + back.data[j + 1]! + back.data[j + 2]!) / 3
+      for (const [dx, dy] of [[1, 0], [0, 1]] as const) {
+        if (x + dx >= w || y + dy >= h) continue
+        const k = ((y + dy) * w + x + dx) * 4
+        if (Math.abs(luma - (back.data[k]! + back.data[k + 1]! + back.data[k + 2]!) / 3) >= 24) {
+          edge[b] = 1
+          edge[((((y + dy) / B) | 0) * bw) + (((x + dx) / B) | 0)] = 1
+        }
+      }
+      diff[b]! += (Math.abs(a.data[j]! - ref.data[j]!) + Math.abs(a.data[j + 1]! - ref.data[j + 1]!) + Math.abs(a.data[j + 2]! - ref.data[j + 2]!)) / 3
+      cnt[b]!++
+    }
+  }
+  // Glyph pixels: inside each text rect, what the text changed by at least half as much as it changed anything there.
+  // Relative, so that faint text is found too, and a shadow weaker than the letters is not taken for letters.
+  const inkAt = (i: number) => (Math.abs(ref.data[i]! - back.data[i]!) + Math.abs(ref.data[i + 1]! - back.data[i + 1]!) + Math.abs(ref.data[i + 2]! - back.data[i + 2]!)) / 3
+  for (const t of text) {
+    const x0 = Math.max(0, Math.floor(t.x))
+    const x1 = Math.min(w, Math.ceil(t.x + t.w))
+    const y0 = Math.max(0, Math.floor(t.y))
+    const y1 = Math.min(h, Math.ceil(t.y + t.h))
+    let peak = 0
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) peak = Math.max(peak, inkAt((y * w + x) * 4))
+    const thr = Math.max(16, peak * 0.5)
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (inkAt((y * w + x) * 4) >= thr) glyph[((y / B) | 0) * bw + ((x / B) | 0)] = 1
+  }
+  const edgy = localMax(edge, bw, bh, 1)
+  const near = localMax(glyph, bw, bh, HALO_GAP)
+  const far = localMax(glyph, bw, bh, HALO_REACH)
+  const T = 8 // blocks per tile side
+  const tx = Math.ceil(bw / T)
+  const sum = new Float64Array(tx * Math.ceil(bh / T))
+  const n = new Uint32Array(sum.length)
+  let bandBlocks = 0
+  for (let by = 0; by < bh; by++) {
+    for (let bx = 0; bx < bw; bx++) {
+      const b = by * bw + bx
+      if (!far[b] || near[b] || edgy[b]) continue
+      const t = ((by / T) | 0) * tx + ((bx / T) | 0)
+      sum[t]! += diff[b]! / cnt[b]!
+      n[t]!++
+      bandBlocks++
+    }
+  }
+  let worstHalo = 0
+  let worstAt = { x: 0, y: 0 }
+  for (let t = 0; t < sum.length; t++) {
+    if (n[t]! < 12) continue
+    const mean = sum[t]! / n[t]!
+    if (mean > worstHalo) {
+      worstHalo = mean
+      worstAt = { x: (t % tx) * T * B, y: Math.floor(t / tx) * T * B }
+    }
+  }
+  return { worstHalo: Math.round(worstHalo * 10) / 10, worstAt, bandBlocks }
+}
+
 /** Largest value within `r` pixels (a square window), as two 1-D passes. */
 function localMax(v: Float32Array, w: number, h: number, r: number): Float32Array {
   const tmp = new Float32Array(w * h)
