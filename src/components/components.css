@@ -133,10 +133,10 @@ p.sl-text-large { font-weight: 500; }
 .sl-agenda-note { font-size: var(--text-small); color: var(--color-muted); }
 .sl-agenda-dim .sl-agenda-title { color: var(--color-muted); }
 
-.sl-section { justify-content: flex-end; padding: 0 var(--margin) 120px; gap: 40px; }
+.sl-slide.sl-section { justify-content: flex-end; padding: 0 var(--margin) 120px; gap: 40px; }
 .sl-section-n { font-family: var(--font-display); font-size: 420px; font-weight: var(--display-weight); line-height: 0.8; letter-spacing: -0.05em; position: absolute; right: var(--margin); top: 96px; color: var(--color-accent); opacity: 1; }
 .sl-section-text { display: grid; gap: 28px; max-width: 1400px; position: relative; }
-.sl-closing { justify-content: center; padding: 0 var(--margin); gap: 56px; }
+.sl-slide.sl-closing { justify-content: center; padding: 0 var(--margin); gap: 56px; }
 .sl-closing-body { font-size: var(--text-heading); line-height: 1.2; color: var(--color-muted); }
 
 /* ---- tex, table, figure, code, references, link card ---- */
