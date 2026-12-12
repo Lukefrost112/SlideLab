@@ -276,6 +276,21 @@ describe('in React', () => {
     expect(host!.querySelector('#x')!.textContent).toBe('320')
   })
 
+  it('a component outside the model\'s React context (a 3D scene) still finds the model that is on show, and context wins when there is one', () => {
+    const seen: number[] = []
+    function Outside() {
+      seen.push(useModel(m).inputs.current)
+      return null
+    }
+    mount(1, () => createElement(Model, { of: m, steps: { fast: { current: 200 } } }))
+    const other = document.body.appendChild(document.createElement('div'))
+    const root = createRoot(other)
+    act(() => root.render(createElement(Outside))) // no <Model> around it
+    expect(seen.at(-1)).toBe(200)
+    act(() => root.unmount())
+    other.remove()
+  })
+
   it('a focused slider keeps the arrow keys; the deck still gets the others and gets all of them back after Escape', () => {
     mount(0, tree)
     const reached: string[] = []
