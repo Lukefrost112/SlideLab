@@ -142,6 +142,14 @@ export async function renderVideo(o: VideoOptions): Promise<VideoReport> {
     if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) problems.push(m.text())
   })
   let enc: Encoder | null = null
+  // Ctrl-C or a kill: no half-written file stays behind.
+  const tidy = () => {
+    enc?.proc.kill('SIGKILL')
+    for (const f of [partVideo, partFinal]) rmSync(f, { force: true })
+    process.exit(130)
+  }
+  process.once('SIGINT', tidy)
+  process.once('SIGTERM', tidy)
   try {
     await page.goto(`${o.baseUrl}/?mode=still&transitions`)
     await page.waitForFunction(() => typeof window.__lab !== 'undefined', undefined, { timeout: 30000 })
@@ -242,6 +250,8 @@ export async function renderVideo(o: VideoOptions): Promise<VideoReport> {
     enc?.proc.kill('SIGKILL')
     throw e
   } finally {
+    process.off('SIGINT', tidy)
+    process.off('SIGTERM', tidy)
     await context.close().catch(() => undefined)
     for (const f of [partVideo, partFinal]) if (existsSync(f)) rmSync(f, { force: true })
   }
