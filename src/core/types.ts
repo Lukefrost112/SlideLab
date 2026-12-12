@@ -141,7 +141,22 @@ export interface SceneInfo {
   src: string
   box: Box
   camera: { position: number[]; fov: number }
-  parts: { name: string; visible: boolean; position: number[]; box: Box | null }[]
+  /** Named parts. For a rig these are its friendly parts; the optional fields describe their state in the picture. */
+  parts: {
+    name: string
+    visible: boolean
+    position: number[]
+    box: Box | null
+    show?: number // 0 hidden .. 1 shown
+    ghost?: number // 0 solid .. 1 see-through
+    heat?: number | null
+    offset?: number[] // how far explode and moves have taken it
+    onScreen?: number // share of its box that is inside the picture, 0..1
+  }[]
+  /** Set for a scene with a rig. */
+  rig?: { states: string[]; state: string[]; partNames: string[] }
+  /** Part labels (DOM text) with the part they name. `known` is false when the part does not exist in the rig. */
+  labels?: { part: string; text: string; box: Box | null; known: boolean }[]
 }
 
 export interface SlideProbe {

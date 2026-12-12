@@ -1,0 +1,122 @@
+// Live 3D checks in a real browser (the lab's own inspect and export always seek the clock; these use the real-time clock the way a person does).
+// Run with: node tests/three.e2e.ts   (starts its own short-lived server; GPU if there is one, else software)
+import { launchBrowser } from '../lab/browser.ts'
+import { startServer } from '../lab/server.ts'
+
+const server = await startServer({ keep: false })
+const { browser, renderer } = await launchBrowser('auto')
+console.log(`renderer: ${renderer}`)
+const failures: string[] = []
+const check = (ok: boolean, what: string, detail = '') => {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${ok || !detail ? '' : `: ${detail}`}`)
+  if (!ok) failures.push(what)
+}
+type Hook = { stats: { frames: number; skipped: number }; level: string; moving(): boolean; rigs: Set<{ shown: { yaw: number; pitch: number; dist: number }; state: string[] }> }
+declare global { interface Window { __lab3d?: Hook } }
+
+async function open(query: string, start = 'assembled') {
+  const ctx = await browser.newContext({ viewport: { width: 1642, height: 846 } })
+  const page = await ctx.newPage()
+  page.on('pageerror', (e) => failures.push(`page error: ${e.message}`))
+  page.on('console', (m) => { if (m.type() === 'error' && !/WebGL|GPU stall|swiftshader/i.test(m.text())) failures.push(`console error: ${m.text().slice(0, 160)}`) })
+  await page.goto(`${server.url}/?${query}#/demo-3d/pack/${start}`)
+  await page.waitForFunction(() => window.__lab3d && window.__lab3d.stats.frames > 0, undefined, { timeout: 120000 })
+  return page
+}
+const settled = (page: Awaited<ReturnType<typeof open>>) => page.waitForFunction(() => window.__lab3d && !window.__lab3d.moving(), undefined, { timeout: 60000 })
+
+// 1. Stepping live: no leader line or dot may stay visible once its label is gone (a stylesheet rule once beat the opacity attribute).
+{
+  const page = await open('debug=3d', 'exploded')
+  await page.waitForTimeout(3500)
+  const visibleLines = () => page.evaluate(() => [...document.querySelectorAll<SVGElement>('.lab3d-leaders path, .lab3d-leaders circle')].filter((e) => { const c = getComputedStyle(e); return c.visibility !== 'hidden' && Number(c.opacity) > 0.02 }).length)
+  const labels = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.lab3d-label')].filter((e) => { const c = getComputedStyle(e); return c.visibility !== 'hidden' && Number(c.opacity) > 0.02 }).length)
+  check((await visibleLines()) > 0 && (await labels()) > 0, 'exploded shows labels and lines', `${await labels()} labels, ${await visibleLines()} lines`)
+  for (let i = 0; i < 3; i++) { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(600) } // exploded > cutaway > detail > temperatures, quickly, as a presenter does
+  await page.waitForTimeout(6000)
+  await settled(page)
+  const hash = await page.evaluate(() => location.hash)
+  const lines = await visibleLines(), labs = await labels()
+  check(hash.endsWith('temperatures'), 'reached temperatures', hash)
+  check(lines === 0 && labs === 0, 'no leader lines or labels left at temperatures', `${labs} labels, ${lines} lines`)
+  await page.context().close()
+}
+
+// 2. A resting model draws nothing.
+{
+  const page = await open('debug=3d')
+  await page.waitForTimeout(3000)
+  await settled(page)
+  const a = await page.evaluate(() => ({ ...window.__lab3d!.stats }))
+  await page.waitForTimeout(2000)
+  const b = await page.evaluate(() => ({ ...window.__lab3d!.stats }))
+  check(b.frames === a.frames, 'no draws while resting', `${b.frames - a.frames} draws in 2 s, ${b.skipped - a.skipped} frames skipped`)
+  await page.keyboard.press('ArrowRight')
+  await page.waitForTimeout(1500)
+  const c = await page.evaluate(() => window.__lab3d!.stats.frames)
+  check(c >= b.frames + 2, 'a step change draws again', `${c - b.frames} draws`)
+  await page.context().close()
+}
+
+// The camera, sampled on every animation frame in the page: [time ms, yaw, pitch, log distance].
+const record = (page: Awaited<ReturnType<typeof open>>, ms: number) => page.evaluate((span) => new Promise<number[][]>((resolve) => {
+  const rig = [...window.__lab3d!.rigs][0]!
+  const out: number[][] = []
+  const t0 = performance.now()
+  const f = (now: number) => { out.push([now - t0, rig.shown.yaw, rig.shown.pitch, Math.log(rig.shown.dist)]); if (now - t0 < span) requestAnimationFrame(f); else resolve(out) }
+  requestAnimationFrame(f)
+}), ms)
+const turn = (a: number[], b: number[]) => { // degrees the view direction turns between two samples
+  const d = (c: number[]) => [Math.cos(c[2]!) * Math.sin(c[1]!), Math.sin(c[2]!), Math.cos(c[2]!) * Math.cos(c[1]!)]
+  const u = d(a), v = d(b)
+  return (Math.acos(Math.min(1, Math.max(-1, u[0]! * v[0]! + u[1]! * v[1]! + u[2]! * v[2]!))) * 180) / Math.PI
+}
+
+// 3. A move that is interrupted carries on smoothly: next twice quickly, then back half way.
+{
+  const page = await open('debug=3d')
+  await page.waitForTimeout(3000)
+  const rec = record(page, 9000)
+  await page.waitForTimeout(100)
+  await page.keyboard.press('ArrowRight') // assembled > exploded
+  await page.waitForTimeout(1100)
+  await page.keyboard.press('ArrowRight') // exploded > cutaway, mid-move
+  await page.waitForTimeout(1000)
+  await page.keyboard.press('ArrowLeft') // and back to exploded, half way
+  const samples = await rec
+  let worst = 0, longest = 0
+  for (let i = 1; i < samples.length; i++) { worst = Math.max(worst, turn(samples[i - 1]!, samples[i]!)); longest = Math.max(longest, samples[i]![0]! - samples[i - 1]![0]!) }
+  check(worst < 1.5, 'no jump in the camera when a move is interrupted', `largest turn between two frames ${worst.toFixed(2)} deg, longest frame ${longest.toFixed(0)} ms`)
+  const state = await page.evaluate(() => [...window.__lab3d!.rigs][0]!.state.join('+'))
+  check(state === 'exploded', 'back half way ends on the step that was asked for', state)
+  await settled(page)
+  await page.context().close()
+}
+
+// 4. Reduced motion: no flight. The camera is at the new place at once and the old picture fades away on top.
+{
+  const page = await open('debug=3d&motion=reduced')
+  await page.waitForTimeout(3000)
+  await page.keyboard.press('ArrowRight')
+  await page.waitForTimeout(150)
+  const veils = await page.evaluate(() => document.querySelectorAll('canvas').length)
+  const moving = await page.evaluate(() => window.__lab3d!.moving())
+  check(veils >= 2 && !moving, 'reduced motion cross-fades in place, without a flight', `${veils} canvases, moving ${moving}`)
+  await page.waitForTimeout(900)
+  check((await page.evaluate(() => document.querySelectorAll('canvas').length)) === 1, 'the old picture is removed once faded')
+  await page.context().close()
+}
+
+// 5. The level can be forced from the address, and is kept.
+for (const level of ['high', 'medium', 'low', 'still']) {
+  const page = await open(`quality=${level}&debug=3d`)
+  await page.waitForTimeout(1500)
+  const got = await page.evaluate(() => window.__lab3d!.level)
+  check(got === level, `?quality=${level} is honoured`, got)
+  await page.context().close()
+}
+
+await browser.close()
+await server.stop()
+if (failures.length) { console.log(`\n${failures.length} failed`); process.exit(1) }
+console.log('\nall 3D live checks passed')
