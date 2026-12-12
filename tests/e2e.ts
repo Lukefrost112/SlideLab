@@ -184,7 +184,7 @@ async function main() {
   // Fonts must be real fonts. Variable fonts are exported by Chromium as Type 3 glyph procedures: not selectable text in some viewers, and poppler warns.
   const fonts = (await run('pdffonts', [pdfPath])).stdout.split('\n').slice(2).filter((l) => l.trim() !== '')
   check(fonts.length > 0 && !fonts.some((l) => /\bType 3\b/.test(l)), 'no Type 3 fonts in the PDF', fonts.filter((l) => /\bType 3\b/.test(l)).slice(0, 3).join(' | '))
-  for (const family of ['Inter', 'JetBrainsMono', 'KaTeX_Main']) {
+  for (const family of ['Archivo', 'JetBrainsMono', 'KaTeX_Main']) {
     check(fonts.some((l) => l.includes(family) && /TrueType|Type 1/.test(l)), `the PDF embeds ${family} as TrueType/Type 1`, fonts.map((l) => l.split(/\s{2,}/)[0]).join(' '))
   }
   const poppler = await run('pdftoppm', ['-r', '20', '-png', pdfPath, join(outside, 'page')])

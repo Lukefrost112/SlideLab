@@ -1,8 +1,6 @@
-import { createElement, useLayoutEffect, useReducer, useRef } from 'react'
+import { useLayoutEffect, useReducer, useRef } from 'react'
 import { gsap } from 'gsap'
-import { PreviewContext } from '../core/preview.ts'
 import { findDeck } from '../core/registry.ts'
-import { StepProvider } from '../core/steps.ts'
 import type { Slide, TransitionName } from '../core/types.ts'
 import { LayerContext, prefersReducedMotion } from '../effects/layerContext.ts'
 import type { LayerInfo } from '../effects/layerContext.ts'
@@ -11,6 +9,7 @@ import type { Layer } from '../effects/layers.ts'
 import { crossActive, driveCrossMorph, remeasure, sharedMorphIds } from '../effects/Morph.tsx'
 import { REDUCED, SPECS, layerStyle, specOf } from '../effects/transitions.ts'
 import type { LayerStyle } from '../effects/transitions.ts'
+import { SlideHost } from './SlideHost.tsx'
 
 // Holds the slide on show and, for a moment, the one it replaces. Presenting plays transitions on the lab clock;
 // in still mode (inspect, export) only the target slide is mounted and nothing moves. `[data-lab-slide]` is always the target.
@@ -38,7 +37,7 @@ interface Runtime {
 }
 
 export function SlideSwitcher(props: { deck: string; slide: Slide; stepIndex: number; epoch: number; still: boolean }) {
-  if (!animated(props.still)) return <Host slide={props.slide} stepIndex={props.stepIndex} epoch={props.epoch} target key={props.epoch} />
+  if (!animated(props.still)) return <SlideHost slide={props.slide} stepIndex={props.stepIndex} epoch={props.epoch} key={props.epoch} />
   return <Switching {...props} />
 }
 
@@ -84,7 +83,7 @@ function Switching(props: { deck: string; slide: Slide; stepIndex: number; epoch
           style={{ position: 'absolute', inset: 0, background: 'var(--color-bg)' }}
         >
           <LayerContext.Provider value={l.info}>
-            <Host slide={l.slide} stepIndex={l.stepIndex} epoch={l.epoch} target={l.key === rt.targetKey} />
+            <SlideHost slide={l.slide} stepIndex={l.stepIndex} epoch={l.epoch} leaving={l.key !== rt.targetKey} />
           </LayerContext.Provider>
           <div
             ref={(el) => {
@@ -96,23 +95,6 @@ function Switching(props: { deck: string; slide: Slide; stepIndex: number; epoch
         </div>
       ))}
     </>
-  )
-}
-
-/** The slide itself. Same wrapper as the shell's SlideHost, but only the target carries the marks the probe looks for. */
-function Host(props: { slide: Slide; stepIndex: number; epoch: number; target: boolean }) {
-  const { slide, stepIndex } = props
-  const marks = props.target
-    ? { 'data-lab-slide': '', 'data-epoch': props.epoch, 'data-slide': slide.id, 'data-step': slide.steps[stepIndex]!.id }
-    : { 'data-leaving': slide.id }
-  return (
-    <PreviewContext.Provider value={false}>
-      <StepProvider steps={slide.steps} index={stepIndex}>
-        <div className="slide" {...marks}>
-          {createElement(slide.component)}
-        </div>
-      </StepProvider>
-    </PreviewContext.Provider>
   )
 }
 

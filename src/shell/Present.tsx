@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { findDeck, findSlide } from '../core/registry.ts'
+import { MasterLayer } from '../components/Master.tsx'
 import { navigate } from './router.ts'
 import { FitStage } from './Stage.tsx'
 import { SlideSwitcher } from './SlideSwitcher.tsx'
@@ -53,7 +54,11 @@ export function Present(props: { deck: string; slide: string; step?: string; epo
   return (
     <div onClick={onClick}>
       <FitStage deck={props.deck} still={props.still}>
-        <SlideSwitcher deck={props.deck} slide={slide} stepIndex={stepIndex} epoch={props.epoch} still={props.still} />
+        {/* Slides in a transition are stacked by z-index; the isolated box keeps them under the master. */}
+        <div style={{ position: 'absolute', inset: 0, isolation: 'isolate' }}>
+          <SlideSwitcher deck={props.deck} slide={slide} stepIndex={stepIndex} epoch={props.epoch} still={props.still} />
+        </div>
+        <MasterLayer deck={props.deck} slide={props.slide} />
       </FitStage>
     </div>
   )

@@ -54,6 +54,7 @@ async function loadSlide(src: FileSource, deck: DeckSource, deckDef: DeckDef): P
       poster: s.poster ?? deckDef.defaults?.poster ?? 2000,
       pdf: s.pdf ?? 'last',
       transition: s.transition ?? deckDef.defaults?.transition,
+      master: s.master,
       component: s.component,
     }
   } catch (e) {

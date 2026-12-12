@@ -1,4 +1,5 @@
 import { decks, findDeck } from '../core/registry.ts'
+import { MasterLayer } from '../components/Master.tsx'
 import { Stage } from './Stage.tsx'
 import { SlideHost } from './SlideHost.tsx'
 
@@ -42,6 +43,7 @@ export function Overview(props: { deck: string }) {
               <div className="thumb" style={{ width: 1920 * THUMB, height: 1080 * THUMB }}>
                 <Stage deck={deck.id} scale={THUMB}>
                   <SlideHost slide={s} stepIndex={s.steps.length - 1} epoch={0} preview />
+                  <MasterLayer deck={deck.id} slide={s.id} />
                 </Stage>
               </div>
               <span>

@@ -1,4 +1,4 @@
-import type { DeckDef, SlideDef, Step, StepDef, TransitionName } from './types.ts'
+import type { DeckDef, SlideDef, Step, StepDef, ThemeName, Tone, TransitionName } from './types.ts'
 
 export const TRANSITION_NAMES = ['none', 'fade', 'push', 'cover', 'wipe', 'iris', 'zoom-through', 'dissolve', 'morph', 'shader:halftone', 'shader:blinds'] as const
 
@@ -7,6 +7,9 @@ function checkTransition(t: TransitionName | undefined, where: string): void {
     throw new Error(`${where}: unknown transition "${t}". Allowed: ${TRANSITION_NAMES.join(', ')}`)
   }
 }
+
+export const THEME_NAMES: ThemeName[] = ['signal', 'instrument', 'poster']
+export const TONES: Tone[] = ['light', 'dark', 'accent']
 
 export function normalizeSteps(defs: StepDef[] | undefined): Step[] {
   if (!defs || defs.length === 0) return [{ id: 'main' }]
@@ -22,11 +25,16 @@ export function normalizeSteps(defs: StepDef[] | undefined): Step[] {
 
 export function defineDeck(def: DeckDef): DeckDef {
   checkTransition(def.defaults?.transition, 'defineDeck defaults.transition')
+  if (def.theme !== undefined && !THEME_NAMES.includes(def.theme)) {
+    throw new Error(`defineDeck: theme "${String(def.theme)}" is not one of: ${THEME_NAMES.join(', ')}`)
+  }
   return def
 }
 
 export function defineSlide(def: SlideDef): SlideDef {
   normalizeSteps(def.steps) // fail at import time, not at the first click
   checkTransition(def.transition, `defineSlide "${def.title}"`)
+  const tone = def.master ? def.master.tone : undefined
+  if (tone !== undefined && !TONES.includes(tone)) throw new Error(`defineSlide: master tone "${String(tone)}" is not one of: ${TONES.join(', ')}`)
   return def
 }

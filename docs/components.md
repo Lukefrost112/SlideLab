@@ -1,0 +1,228 @@
+# Components
+
+Everything is imported from `slidelab`. Every component reads the deck's theme (see `themes.md`), so none takes a font or a brand colour. Pictures below are what the slide looks like once it has settled; in the PDF each slide is its last step, so anything that appears by step is shown.
+
+Steps: a prop called `at` names the step where the thing appears; `until` names the step where it goes again. A prop that takes a record keyed by step (`lines`, `focus`, `domain`, `data`) is read as "from this step on"; a step you leave out keeps the value of the one before. Unknown names throw an error that lists the right ones.
+
+Sample data in the examples is invented.
+
+## Layout
+
+### Slide, Frame
+`Frame` is the usual slide: a title and content under it. `Slide` is the same without a title, for full-bleed or custom layouts.
+
+Not for: stacking many elements on one slide. One idea per slide.
+
+```tsx
+<Frame title="Heat shortens battery life" kicker="Ageing">
+  <Text>Capacity falls faster above 40 degrees.</Text>
+</Frame>
+```
+
+| Prop | Meaning |
+|---|---|
+| `Frame.title` | The slide's one sentence (required) |
+| `Frame.kicker` | Short label above the title; leave out when it adds nothing |
+| `Frame.tone` | `light`, `dark` or `accent`: re-maps every colour role and paints the background |
+| `Slide.tone, bleed, align, gap` | As Frame; `bleed` removes margins; `align` is `start/center/end/between` |
+
+PDF: text stays selectable; the master's header and footer sit in the margins.
+
+### Panel, Stack, Columns, Grid, Spacer
+`Stack` is a column, `Columns` a row of cells (`cols` as a number, `"2:1"` or any CSS grid template), `Grid` a grid, `Panel` a coloured field with a tone. `grow` makes it take the remaining height, which is what lets a chart or picture fill the space.
+
+```tsx
+<Columns cols="1:1.6" gap={5} grow align="stretch">
+  <Stat value={80} unit="%" label="capacity left" />
+  <Plot>...</Plot>
+</Columns>
+```
+
+| Prop | Meaning |
+|---|---|
+| `gap` | Number = step on the spacing scale (1..6) or a CSS length |
+| `grow` | Fill the height left in the parent |
+| `align` | Cross-axis alignment |
+| `Panel.tone, pad, radius` | Colour field; `radius` follows the theme |
+
+## Text
+
+### Title, Subtitle, Kicker, Text, List
+`Title` sizes: `display` (title and section slides), `title`, `heading`. `List` is the only list: bullets, or numbers with `ordered`; each item can appear by step (`steps`, or `{ text, at, note }` per item).
+
+Not for: paragraphs. If a sentence runs past two lines, it belongs in the speaker's mouth.
+
+```tsx
+<List items={[
+  { text: 'Charge to eighty percent', at: 'one' },
+  { text: 'Check the tyres', at: 'two', note: 'once a month' },
+]} />
+```
+
+| Prop | Meaning |
+|---|---|
+| `List.items` | Text, or `{ text, at, note }` |
+| `List.steps` | Shorthand: one step name per item |
+| `List.size` | `small`, `body`, `large` |
+| `Text.size, muted, max` | Size, quieter colour, line length |
+
+### Callout, Quote, Compare
+`Callout` kinds `note`, `good`, `warning`, `danger`; the label word carries the meaning, not only the colour. `Quote` takes `cite`. `Compare` puts a before and an after side by side.
+
+```tsx
+<Callout kind="warning" title="Careful">Do not charge below zero degrees.</Callout>
+```
+
+### Stat
+One big number with a label. It counts up when `at` is reached (the PDF shows the final value). Use it instead of a chart when there is one number.
+
+```tsx
+<Stat value={3.6} decimals={1} unit="MJ" label="in one kilowatt-hour" at="count" size="hero" />
+```
+
+| Prop | Meaning |
+|---|---|
+| `value, from, decimals, prefix, unit` | The number; the unit sits below it |
+| `label, note` | Say what it is; source or condition |
+| `size` | `hero`, `large`, `medium` or a number of pixels |
+| `tone` | `card` puts it on a surface |
+
+### Icon, Timeline, Process, Agenda, SectionBreak, Closing
+`Icon` takes a Lucide component (`icon={Flame}`). `Timeline` (items `{ label, title, text, at }`) is for time, `Process` (steps `{ title, text, icon, at }`) is for order without time. `Agenda` marks the current item. `SectionBreak` and `Closing` are full-colour slides with display type; give them `master: false` in the slide definition when the header would fight them.
+
+```tsx
+<Process steps={[{ title: 'Charge', icon: Zap }, { title: 'Store' }, { title: 'Use', at: 'use' }]} />
+```
+
+## Maths and code
+
+### Tex
+KaTeX. One formula (`tex`) or aligned lines that appear by step (`lines`). Mark a part with `\term{id}{...}` to colour it, label it in a legend and light it at chosen steps.
+
+```tsx
+<Tex size={150} tex={String.raw`\term{E}{E} = \term{P}{P}\,\term{t}{t}`}
+  terms={{ E: { color: 'accent', label: 'energy' }, P: { color: 'accent-2', label: 'power' }, t: { color: 'positive', label: 'time' } }}
+  focus={{ first: ['E', 'P', 't'], second: ['E'] }} />
+```
+
+| Prop | Meaning |
+|---|---|
+| `tex` or `lines` | One formula, or `[{ tex, at }]` aligned on `&` |
+| `terms` | `{ id: { color, label } }` |
+| `focus` | Per step, the terms that stay lit; the others dim |
+| `size` | `huge`, `large`, `body` or pixels |
+
+PDF: the maths is selectable text in KaTeX fonts (embedded as TrueType).
+
+### Code
+Highlighted code (sugar-high), one line per row, with `lines` lighting chosen lines per step.
+
+Not for: more than about twelve lines; read it aloud or cut it.
+
+```tsx
+<Code lang="ts" title="convert.ts" code={`const joules = kwh * 3.6e6`} lines={{ a: [1] }} />
+```
+
+| Prop | Meaning |
+|---|---|
+| `code, lang, title` | Source, language, file name above |
+| `lines` | `{ step: [lineNumbers] }`; other lines recede (muted, never transparent) |
+| `numbers, size` | Line numbers; `body` or `small` |
+
+## Tables, pictures, links, references
+
+### Table, PeopleTable
+Numbers align right with tabular figures; `highlight` lights rows, columns or cells from a step on. `PeopleTable` is for names and roles; use it for author or team slides, with names the deck owner supplies.
+
+```tsx
+<Table columns={[{ key: 'fuel', label: 'Fuel' }, { key: 'mj', label: 'MJ/kg', decimals: 1 }]}
+  rows={[{ fuel: 'Petrol', mj: 46 }, { fuel: 'Cell', mj: 0.9 }]}
+  highlight={[{ at: 'cell', rows: [1] }]} />
+```
+
+| Prop | Meaning |
+|---|---|
+| `columns` | `{ key, label, align, decimals, unit, format }` |
+| `rows` | Objects keyed by column key |
+| `highlight` | `{ at, until, rows, cols, cells }` |
+
+### Figure, Video
+`Figure` shows an image from the deck's `assets/` with caption and credit; `grow` makes it fill the height left. `alt` is required. Images are resolved with the deck's other assets, and a missing file shows up as an `asset-failed` error in `lab inspect`. `Video` takes `src`, `poster`, `loop`, `autoPlay`. Video is not demonstrated in the demo deck (no sample file) and has not been exercised in a browser.
+
+```tsx
+<Figure src="./assets/cell.svg" alt="A winding spiral" caption="Schematic" credit="Drawn for this demo" grow />
+```
+
+PDF: the image is in the picture layer; the caption is text.
+
+### LinkCard
+A real `<a>` plus a QR code (one vector path, generated locally) in a light box so it scans on any tone. Always shows the address as text.
+
+```tsx
+<LinkCard title="Project page" href="https://example.org/demo" description="Slides and data." />
+```
+
+### defineReferences, Cite, References
+Call once in a file of the deck, export what it returns, use it on any slide.
+
+```tsx
+// references.ts
+export const { Cite, References } = defineReferences([
+  { id: 'a', authors: ['Example, A. B.'], year: 2021, title: 'Counting energy', venue: 'Journal of Samples' },
+], { style: 'apa', slide: 'references' })
+```
+`<Cite id="a" />` writes `(Example, 2021)` (APA) or `[1]` (IEEE). `<References />` is the list (APA sorted by family name, IEEE in the order given). In the live view a citation clicks through to the list slide. Weak spot: in the PDF a citation is plain text, not an internal link.
+
+## Charts
+
+All charts are SVG, fill the space they are given (or take `width` and `height`), take their colours from the theme, and label lines directly instead of using a legend. Pass `title` as one sentence for screen readers.
+
+PDF: chart text is drawn as vector text in the picture layer; it is not in the text layer (known issue, being fixed elsewhere).
+
+### Plot and its children
+`Plot` owns the axes; its children draw: `Line`, `Area`, `Bars`, `Points`, and the annotations `Rule`, `Band`, `Note`. Axis `scale` is `linear`, `log`, `time` (data as `Date`) or `band` (text categories, picked automatically for `Bars`). `domain` can be keyed by step and then moves smoothly (zoom).
+
+Not for: two y-axes (use two charts), or pie charts.
+
+```tsx
+<Plot x={{ label: 'Cycles', domain: [0, 800] }} y={{ label: 'Capacity', unit: '%', domain: [0, 100] }} title="Capacity falls with cycles">
+  <Line data={[[0, 100], [400, 90], [800, 80]]} label="Cool" />
+  <Line data={[[0, 100], [400, 82], [800, 65]]} label="Warm" at="warm" />
+  <Rule y={80} label="End of life" dashed at="eol" />
+</Plot>
+```
+
+| Prop | Meaning |
+|---|---|
+| `x, y` | `{ domain, scale, label, unit, ticks, compact, format, grid }` |
+| `Line.data` | `[x, y][]`, or a record keyed by step |
+| `Line.label, dashed, color` | Direct label at the end, style, `series-N` or a theme role |
+| `Bars.data, values, highlight` | Bars grow in; `values` writes the numbers; `highlight` names bars to keep lit |
+| `Points.data, names` | `[x, y]` or `[x, y, size]` |
+| `Rule.x/y, Band.x/y, Note.x,y,dx,dy` | Reference line, shaded span, short text with a leader |
+| any child: `at, until` | Appear and disappear by step (lines draw on) |
+
+### Sankey
+Flows between stages; ribbon thickness is the amount. Link `at` draws a ribbon at a step.
+
+```tsx
+<Sankey unit="MJ" nodes={[{ id: 'fuel', label: 'Fuel' }, { id: 'drive', label: 'Driving' }, { id: 'heat', label: 'Heat', color: 'muted' }]}
+  links={[{ from: 'fuel', to: 'drive', value: 25 }, { from: 'fuel', to: 'heat', value: 75, at: 'loss' }]} />
+```
+
+### Diagram
+Boxes on a grid joined by arrows that route around other boxes. Not for free-form drawings; the grid is the point.
+
+```tsx
+<Diagram nodes={[{ id: 'a', label: 'Cell', col: 0, row: 0 }, { id: 'b', label: 'Pack', col: 1, row: 0, tone: 'accent', at: 'b' }]}
+  edges={[{ from: 'a', to: 'b', label: 'current' }]} />
+```
+
+| Prop | Meaning |
+|---|---|
+| `nodes` | `{ id, label, sub, col, row, colSpan, rowSpan, icon, tone, at }` |
+| `edges` | `{ from, to, label, dashed, at }` |
+| `gapX, gapY, cols, rows` | Spacing where arrows run; grid size |
+
+## Master and themes
+See `themes.md`. `ThemeScope` draws children in another theme and exists for specimen slides only.

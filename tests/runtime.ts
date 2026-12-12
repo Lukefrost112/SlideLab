@@ -225,7 +225,7 @@ export async function brokenSlideChecks(env: RuntimeEnv): Promise<void> {
   check((await page.locator('.grid > li').count()) === 5 && (await page.locator('vite-error-overlay').count()) === 0, 'the overview shows all five slides, broken ones included, with no Vite error overlay')
   const notes = await page.locator('.grid .problem-note').allTextContents()
   check(notes.length === 3 && notes.some((n) => n.includes('020-syntax.tsx')), 'the overview says what is wrong under each broken slide', notes.join(' | '))
-  const bodyOf = () => page.locator('.slide').innerText()
+  const bodyOf = () => page.locator('[data-lab-slide]').innerText()
   await page.goto(`${url}/#/rtbad/ok/main`)
   await page.waitForSelector('.slide')
   check((await bodyOf()).includes('all good'), 'a good slide still presents')

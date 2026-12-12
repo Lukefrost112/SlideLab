@@ -1,25 +1,463 @@
-/* Base design tokens. A deck overrides them in decks/<deck>/theme.css under .stage[data-deck="<deck>"]. */
-.stage {
-  --color-bg: #0f172a;
-  --color-surface: #1e293b;
-  --color-fg: #f8fafc;
-  --color-muted: #cbd5e1;
-  --color-accent: #38bdf8;
-  --color-accent-2: #f472b6;
-  --color-danger: #f87171;
+/* Design tokens and the three themes. Components read only these variables.
+   A theme is chosen in defineDeck({ theme }) and shows up as .stage[data-theme]. A block re-maps the colour roles
+   with data-tone="light|dark|accent". Every selector is wrapped in :where() (specificity 0), so a deck's own
+   theme.css under .stage[data-deck='x'] always wins. To restyle one tone of one theme, override its roles inside
+   .stage[data-deck='x'] [data-tone='dark'] { ... } as well. See docs/themes.md. */
 
-  --font-sans: 'Inter', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+@import '@fontsource/archivo/latin-400.css';
+@import '@fontsource/archivo/latin-500.css';
+@import '@fontsource/archivo/latin-600.css';
+@import '@fontsource/archivo/latin-700.css';
+@import '@fontsource/archivo/latin-800.css';
+@import '@fontsource/archivo/latin-900.css';
+@import '@fontsource/ibm-plex-sans/latin-400.css';
+@import '@fontsource/ibm-plex-sans/latin-400-italic.css';
+@import '@fontsource/ibm-plex-sans/latin-500.css';
+@import '@fontsource/ibm-plex-sans/latin-600.css';
+@import '@fontsource/ibm-plex-sans-condensed/latin-500.css';
+@import '@fontsource/ibm-plex-sans-condensed/latin-600.css';
+@import '@fontsource/ibm-plex-sans-condensed/latin-700.css';
+@import '@fontsource/ibm-plex-mono/latin-400.css';
+@import '@fontsource/ibm-plex-mono/latin-500.css';
+@import '@fontsource/ibm-plex-mono/latin-600.css';
+@import '@fontsource/bricolage-grotesque/latin-400.css';
+@import '@fontsource/bricolage-grotesque/latin-500.css';
+@import '@fontsource/bricolage-grotesque/latin-600.css';
+@import '@fontsource/bricolage-grotesque/latin-700.css';
+@import '@fontsource/bricolage-grotesque/latin-800.css';
 
-  --text-title: 88px;
-  --text-heading: 56px;
-  --text-body: 40px;
-  --text-small: 28px;
-
+/* Shared by every theme. */
+:where(.stage) {
   --space-1: 8px;
   --space-2: 16px;
   --space-3: 32px;
   --space-4: 48px;
-  --margin: 96px; /* slide padding; the safe area is 64px */
-  --radius: 20px;
+  --space-5: 80px;
+  --space-6: 128px;
+  --stroke: 4px; /* chart lines */
+  --motion-fast: 0.25s;
+  --motion-slow: 0.7s;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  font-weight: var(--body-weight);
 }
+
+/* ---- signal ---- */
+:where(.stage[data-theme='signal']) {
+  --font-sans: 'Archivo', system-ui, sans-serif;
+  --font-display: 'Archivo', system-ui, sans-serif;
+  --font-label: 'Archivo', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --text-display: 208px;
+  --text-title: 116px;
+  --text-heading: 64px;
+  --text-body: 44px;
+  --text-small: 32px;
+  --text-label: 26px;
+  --display-weight: 800;
+  --title-weight: 800;
+  --title-leading: 0.94;
+  --title-tracking: -0.04em;
+  --title-case: none;
+  --label-weight: 700;
+  --label-case: uppercase;
+  --label-tracking: 0.12em;
+  --body-weight: 400;
+  --margin: 96px;
+  --content-top: 196px;
+  --content-bottom: 128px;
+  --radius: 0px;
+  --radius-lg: 0px;
+  --rule: 3px;
+  --rule-thin: 1.5px;
+  --kicker-mark: ''; --kicker-mark-w: 18px; --kicker-mark-h: 18px; --kicker-mark-pct: 100%; --kicker-mark-opacity: 1;
+  --card-bg-pct: 0%; --card-pad: 24px 0 0; --card-frame-w: 0px; --card-top-w: var(--rule); --card-radius: 0;
+  --callout-bg-pct: 0%; --callout-pad: 20px 0 0; --callout-frame-w: 0px; --callout-top-w: var(--rule); --callout-left-w: 0px;
+  --li-mark-radius: 0; --code-surface-pct: 0%; --code-frame-w: var(--rule);
+}
+:where(.stage[data-theme='signal'], .stage[data-theme='signal'] [data-tone='light']) {
+  --color-bg: #f1f1ee;
+  --color-surface: #e4e4de;
+  --color-fg: #0d0d0d;
+  --color-muted: #55554f;
+  --color-line: #0d0d0d;
+  --color-grid: #d0d0c8;
+  --color-accent: #c42f12;
+  --color-accent-2: #1f5fd0;
+  --color-positive: #17702f;
+  --color-warning: #8f5200;
+  --color-danger: #b8201a;
+  --color-on-accent: #ffffff;
+  --color-wash: #f9e3dc;
+  --series-1: #e4452a;
+  --series-2: #1f5fd0;
+  --series-3: #0b8f7a;
+  --series-4: #c98a00;
+  --series-5: #c2418f;
+  --series-6: #4a9a22;
+  --seq-1: #fbdcd2;
+  --seq-2: #f6b9a8;
+  --seq-3: #ef9378;
+  --seq-4: #e4452a;
+  --seq-5: #b92e17;
+  --seq-6: #8a2010;
+  --seq-7: #5a160b;
+  --div-1: #1757ac;
+  --div-2: #519ced;
+  --div-3: #b6d5f8;
+  --div-4: #ececec;
+  --div-5: #f7bda5;
+  --div-6: #ee7447;
+  --div-7: #b93a14;
+}
+:where(.stage[data-theme='signal'] [data-tone='dark']) {
+  --color-bg: #0d0d0d;
+  --color-surface: #1c1c1b;
+  --color-fg: #f1f1ee;
+  --color-muted: #a5a59d;
+  --color-line: #f1f1ee;
+  --color-grid: #343432;
+  --color-accent: #ff6a4d;
+  --color-accent-2: #6fa0ff;
+  --color-positive: #5ccf7a;
+  --color-warning: #f0b040;
+  --color-danger: #ff6b5e;
+  --color-on-accent: #0d0d0d;
+  --color-wash: #3a1a13;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --seq-1: #3a1a13;
+  --seq-2: #6b2a1c;
+  --seq-3: #a43d26;
+  --seq-4: #e4552f;
+  --seq-5: #f0805e;
+  --seq-6: #f7ab93;
+  --seq-7: #fbd3c6;
+  --div-1: #338ced;
+  --div-2: #1b64be;
+  --div-3: #12427a;
+  --div-4: #383838;
+  --div-5: #8a3a1e;
+  --div-6: #d2582a;
+  --div-7: #f28a5c;
+}
+:where(.stage[data-theme='signal'] [data-tone='accent']) {
+  --color-bg: #e8401f;
+  --color-surface: #f26a4a;
+  --color-fg: #0d0d0d;
+  --color-muted: #1e0905;
+  --color-line: #0d0d0d;
+  --color-grid: #c23a1d;
+  --color-accent: #0d0d0d;
+  --color-accent-2: #ffffff;
+  --color-positive: #0d0d0d;
+  --color-warning: #0d0d0d;
+  --color-danger: #0d0d0d;
+  --color-on-accent: #e8401f;
+  --color-wash: #f06a4e;
+  --series-1: #0d0d0d;
+  --series-2: #f1f1ee;
+  --series-3: #0d0d0d;
+  --series-4: #f1f1ee;
+  --series-5: #0d0d0d;
+  --series-6: #f1f1ee;
+  --seq-1: #f4a08c;
+  --seq-2: #ee7f66;
+  --seq-3: #e8401f;
+  --seq-4: #b92e17;
+  --seq-5: #8a2010;
+  --seq-6: #5a160b;
+  --seq-7: #2b0d07;
+  --div-1: #1757ac;
+  --div-2: #519ced;
+  --div-3: #b6d5f8;
+  --div-4: #ececec;
+  --div-5: #f7bda5;
+  --div-6: #ee7447;
+  --div-7: #b93a14;
+}
+
+/* ---- instrument ---- */
+:where(.stage[data-theme='instrument']) {
+  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-display: 'IBM Plex Sans Condensed', 'IBM Plex Sans', sans-serif;
+  --font-label: 'IBM Plex Mono', ui-monospace, monospace;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --text-display: 184px;
+  --text-title: 100px;
+  --text-heading: 60px;
+  --text-body: 42px;
+  --text-small: 30px;
+  --text-label: 26px;
+  --display-weight: 600;
+  --title-weight: 600;
+  --title-leading: 1;
+  --title-tracking: -0.015em;
+  --title-case: none;
+  --label-weight: 500;
+  --label-case: uppercase;
+  --label-tracking: 0.08em;
+  --body-weight: 400;
+  --margin: 112px;
+  --content-top: 188px;
+  --content-bottom: 136px;
+  --radius: 3px;
+  --radius-lg: 6px;
+  --rule: 1px;
+  --rule-thin: 1px;
+  --kicker-mark: '//'; --kicker-mark-w: auto; --kicker-mark-h: auto; --kicker-mark-pct: 0%; --kicker-mark-opacity: 0.55;
+  --card-bg-pct: 82%; --card-pad: 32px 40px; --card-frame-w: 1px; --card-top-w: 1px; --card-radius: var(--radius);
+  --callout-bg-pct: 100%; --callout-pad: 28px 36px; --callout-frame-w: 1px; --callout-top-w: 1px; --callout-left-w: 6px;
+  --li-mark-radius: 0; --code-surface-pct: 100%; --code-frame-w: 1px; --stat-weight: 500; --quote-weight: 500;
+  --stage-bg-image: radial-gradient(circle at 1px 1px, var(--color-grid) 1.4px, transparent 1.8px);
+}
+:where(.stage[data-theme='instrument'], .stage[data-theme='instrument'] [data-tone='dark']) {
+  --color-bg: #121110;
+  --color-surface: #1b1a18;
+  --color-fg: #ebe7dd;
+  --color-muted: #a29c8f;
+  --color-line: #46433d;
+  --color-grid: #2a2825;
+  --color-accent: #ffb11b;
+  --color-accent-2: #4fd1c1;
+  --color-positive: #8fd16b;
+  --color-warning: #ff8a3d;
+  --color-danger: #ff6161;
+  --color-on-accent: #121110;
+  --color-wash: #33280e;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --seq-1: #2e2412;
+  --seq-2: #5a4210;
+  --seq-3: #8a6310;
+  --seq-4: #bd8508;
+  --seq-5: #e6a21f;
+  --seq-6: #f3c46a;
+  --seq-7: #fae4b2;
+  --div-1: #338ced;
+  --div-2: #1b64be;
+  --div-3: #12427a;
+  --div-4: #383838;
+  --div-5: #8a3a1e;
+  --div-6: #d2582a;
+  --div-7: #f28a5c;
+}
+:where(.stage[data-theme='instrument'] [data-tone='light']) {
+  --color-bg: #e9e7e0;
+  --color-surface: #dbd8cf;
+  --color-fg: #14130f;
+  --color-muted: #57544b;
+  --color-line: #a9a498;
+  --color-grid: #cfccc2;
+  --color-accent: #8f4d00;
+  --color-accent-2: #006a5e;
+  --color-positive: #276d17;
+  --color-warning: #964608;
+  --color-danger: #a8201a;
+  --color-on-accent: #ffffff;
+  --color-wash: #f3dcb0;
+  --series-1: #e4452a;
+  --series-2: #1f5fd0;
+  --series-3: #0b8f7a;
+  --series-4: #c98a00;
+  --series-5: #c2418f;
+  --series-6: #4a9a22;
+  --seq-1: #f6e7c6;
+  --seq-2: #efd08c;
+  --seq-3: #e3b04f;
+  --seq-4: #c98a00;
+  --seq-5: #9a5400;
+  --seq-6: #6b3a00;
+  --seq-7: #3d2200;
+  --div-1: #1757ac;
+  --div-2: #519ced;
+  --div-3: #b6d5f8;
+  --div-4: #ececec;
+  --div-5: #f7bda5;
+  --div-6: #ee7447;
+  --div-7: #b93a14;
+}
+:where(.stage[data-theme='instrument'] [data-tone='accent']) {
+  --color-bg: #ffb11b;
+  --color-surface: #f2a30d;
+  --color-fg: #121110;
+  --color-muted: #43310a;
+  --color-line: #121110;
+  --color-grid: #e8a010;
+  --color-accent: #121110;
+  --color-accent-2: #121110;
+  --color-positive: #121110;
+  --color-warning: #121110;
+  --color-danger: #121110;
+  --color-on-accent: #ffb11b;
+  --color-wash: #ffc45a;
+  --series-1: #121110;
+  --series-2: #ffffff;
+  --series-3: #121110;
+  --series-4: #ffffff;
+  --series-5: #121110;
+  --series-6: #ffffff;
+  --seq-1: #ffd98a;
+  --seq-2: #ffc45a;
+  --seq-3: #f2a30d;
+  --seq-4: #b87400;
+  --seq-5: #7a4d00;
+  --seq-6: #432b00;
+  --seq-7: #121110;
+  --div-1: #1757ac;
+  --div-2: #519ced;
+  --div-3: #b6d5f8;
+  --div-4: #ececec;
+  --div-5: #f7bda5;
+  --div-6: #ee7447;
+  --div-7: #b93a14;
+}
+
+/* ---- poster ---- */
+:where(.stage[data-theme='poster']) {
+  --font-sans: 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-label: 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --text-display: 240px;
+  --text-title: 132px;
+  --text-heading: 72px;
+  --text-body: 48px;
+  --text-small: 34px;
+  --text-label: 28px;
+  --display-weight: 800;
+  --title-weight: 800;
+  --title-leading: 0.9;
+  --title-tracking: -0.045em;
+  --title-case: none;
+  --label-weight: 700;
+  --label-case: none;
+  --label-tracking: 0;
+  --body-weight: 500;
+  --margin: 104px;
+  --content-top: 120px;
+  --content-bottom: 168px;
+  --radius: 36px;
+  --radius-lg: 56px;
+  --rule: 5px;
+  --rule-thin: 3px;
+  --kicker-mark: '\2192'; --kicker-mark-w: auto; --kicker-mark-h: auto; --kicker-mark-pct: 0%; --kicker-mark-opacity: 1; --kicker-size: 32px;
+  --card-bg-pct: 100%; --card-pad: 40px 48px; --card-frame-w: 0px; --card-top-w: 0px; --card-radius: var(--radius);
+  --callout-bg-pct: 100%; --callout-pad: 32px 44px; --callout-frame-w: 0px; --callout-top-w: 0px; --callout-left-w: 0px;
+  --li-mark-radius: 50%; --code-surface-pct: 100%; --code-frame-w: 0px;
+}
+:where(.stage[data-theme='poster'], .stage[data-theme='poster'] [data-tone='light']) {
+  --color-bg: #ffd43b;
+  --color-surface: #fffaf0;
+  --color-fg: #141414;
+  --color-muted: #4a4220;
+  --color-line: #141414;
+  --color-grid: #e8b923;
+  --color-accent: #2a35ff;
+  --color-accent-2: #b50f52;
+  --color-positive: #006a45;
+  --color-warning: #7a4200;
+  --color-danger: #b00f18;
+  --color-on-accent: #ffffff;
+  --color-wash: #ffe88a;
+  --series-1: #2a35ff;
+  --series-2: #d9531e;
+  --series-3: #00806a;
+  --series-4: #6b3fd4;
+  --series-5: #c81e6b;
+  --series-6: #6f5f00;
+  --seq-1: #e8ebff;
+  --seq-2: #bcc2ff;
+  --seq-3: #8d96ff;
+  --seq-4: #5b66ff;
+  --seq-5: #2a35ff;
+  --seq-6: #1a22b8;
+  --seq-7: #10167a;
+  --div-1: #1757ac;
+  --div-2: #519ced;
+  --div-3: #b6d5f8;
+  --div-4: #ececec;
+  --div-5: #f7bda5;
+  --div-6: #ee7447;
+  --div-7: #b93a14;
+}
+:where(.stage[data-theme='poster'] [data-tone='dark']) {
+  --color-bg: #141414;
+  --color-surface: #262626;
+  --color-fg: #ffd43b;
+  --color-muted: #c9ad48;
+  --color-line: #ffd43b;
+  --color-grid: #383838;
+  --color-accent: #8c94ff;
+  --color-accent-2: #ff7ab0;
+  --color-positive: #6fdc9a;
+  --color-warning: #ffb347;
+  --color-danger: #ff7a7a;
+  --color-on-accent: #141414;
+  --color-wash: #2d2d4d;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --seq-1: #1d1f4a;
+  --seq-2: #2c3190;
+  --seq-3: #3b44d6;
+  --seq-4: #6671ff;
+  --seq-5: #8c94ff;
+  --seq-6: #b7bcff;
+  --seq-7: #e0e2ff;
+  --div-1: #338ced;
+  --div-2: #1b64be;
+  --div-3: #12427a;
+  --div-4: #383838;
+  --div-5: #8a3a1e;
+  --div-6: #d2582a;
+  --div-7: #f28a5c;
+}
+:where(.stage[data-theme='poster'] [data-tone='accent']) {
+  --color-bg: #2a35ff;
+  --color-surface: #1d27d6;
+  --color-fg: #ffd43b;
+  --color-muted: #dde0ff;
+  --color-line: #ffd43b;
+  --color-grid: #3f49ff;
+  --color-accent: #ffffff;
+  --color-accent-2: #ffd43b;
+  --color-positive: #ffd43b;
+  --color-warning: #ffd43b;
+  --color-danger: #ffffff;
+  --color-on-accent: #2a35ff;
+  --color-wash: #4d56ff;
+  --series-1: #ffd43b;
+  --series-2: #ffffff;
+  --series-3: #ffd43b;
+  --series-4: #ffffff;
+  --series-5: #ffd43b;
+  --series-6: #ffffff;
+  --seq-1: #4d56ff;
+  --seq-2: #7a82ff;
+  --seq-3: #a6abff;
+  --seq-4: #d0d3ff;
+  --seq-5: #ffe58a;
+  --seq-6: #ffd43b;
+  --seq-7: #ffffff;
+  --div-1: #1757ac;
+  --div-2: #519ced;
+  --div-3: #b6d5f8;
+  --div-4: #ececec;
+  --div-5: #f7bda5;
+  --div-6: #ee7447;
+  --div-7: #b93a14;
+}
+
+/* A block with data-tone paints its own background; data-tone on the slide fills the whole stage. */
+:where(.stage [data-tone]) { background: var(--color-bg); color: var(--color-fg); }

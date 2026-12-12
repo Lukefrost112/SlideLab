@@ -1,4 +1,4 @@
-import type { JSX } from 'react'
+import type { ComponentType, JSX } from 'react'
 
 // ---- authoring: what deck and slide files export ----
 
@@ -10,9 +10,26 @@ export type PdfPages = 'last' | 'all' | string[] | false
 export type TransitionName =
   | 'none' | 'fade' | 'push' | 'cover' | 'wipe' | 'iris' | 'zoom-through' | 'dissolve' | 'morph'
   | `shader:${string}`
+export type ThemeName = 'signal' | 'instrument' | 'poster'
+export type Tone = 'light' | 'dark' | 'accent'
+
+/** What a deck-wide master (header, footer, page number) receives for the slide on screen. */
+export interface MasterProps {
+  deck: string
+  deckTitle: string
+  title: string
+  number: number // 1-based position of the slide in the deck
+  total: number
+  section?: string
+  tone?: Tone // set when the slide has its own tone, so the master can follow it
+}
+/** A slide's say over the master: `false` hides it; an object changes what it shows. */
+export type SlideMaster = false | { section?: string; tone?: Tone }
 
 export interface DeckDef {
   title: string
+  theme?: ThemeName // default 'signal'
+  master?: ComponentType<MasterProps> // default: the theme's own master
   lang?: string
   hidden?: boolean // kept out of the deck list; still reachable by URL (used by test decks)
   defaults?: { poster?: number; transition?: TransitionName }
@@ -26,6 +43,7 @@ export interface SlideDef {
   poster?: number
   pdf?: PdfPages
   transition?: TransitionName // into this slide; the later slide of a pair decides, and going back plays it in reverse
+  master?: SlideMaster
   component: () => JSX.Element
 }
 
@@ -44,6 +62,7 @@ export interface Slide {
   poster: number
   pdf: PdfPages
   transition?: TransitionName // undefined: morph when both slides share Morph ids, otherwise none
+  master?: SlideMaster
   component: () => JSX.Element
 }
 

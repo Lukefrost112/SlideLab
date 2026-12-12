@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800">
+  <rect width="1200" height="800" fill="#d8d6cc"/>
+  <g fill="none" stroke="#14130f" stroke-width="6">
+    <circle cx="600" cy="400" r="330"/>
+    <circle cx="600" cy="400" r="300" stroke-width="2"/>
+  </g>
+  <g fill="none" stroke="#14130f" stroke-width="2">
+    <circle cx="600" cy="400" r="40"/>
+    <circle cx="600" cy="400" r="76"/>
+    <circle cx="600" cy="400" r="112"/>
+    <circle cx="600" cy="400" r="148"/>
+    <circle cx="600" cy="400" r="184"/>
+    <circle cx="600" cy="400" r="220"/>
+    <circle cx="600" cy="400" r="256"/>
+  </g>
+  <g fill="none" stroke="#e4452a" stroke-width="14">
+    <circle cx="600" cy="400" r="58"/><circle cx="600" cy="400" r="130"/><circle cx="600" cy="400" r="202"/><circle cx="600" cy="400" r="274"/>
+  </g>
+  <g fill="none" stroke="#1f5fd0" stroke-width="14">
+    <circle cx="600" cy="400" r="94"/><circle cx="600" cy="400" r="166"/><circle cx="600" cy="400" r="238"/>
+  </g>
+</svg>
