@@ -1,0 +1,145 @@
+import type { JSX } from 'react'
+
+// ---- authoring: what deck and slide files export ----
+
+export type StepDef = string | { id: string; notes?: string }
+export interface Step { id: string; notes?: string }
+export type PdfPages = 'last' | 'all' | string[] | false
+
+export interface DeckDef {
+  title: string
+  lang?: string
+  hidden?: boolean // kept out of the deck list; still reachable by URL (used by test decks)
+  defaults?: { poster?: number }
+  pdf?: { maxMB?: number; fileName?: string }
+}
+
+export interface SlideDef {
+  title: string
+  steps?: StepDef[]
+  notes?: string
+  poster?: number
+  pdf?: PdfPages
+  component: () => JSX.Element
+}
+
+// ---- registry: the same data after normalising ----
+
+export interface Slide {
+  id: string
+  deck: string
+  file: string // display path: "decks/<deck>/slides/..." in the repo, "<root folder>/<deck>/..." elsewhere
+  absFile: string
+  title: string
+  steps: Step[]
+  notes?: string
+  poster: number
+  pdf: PdfPages
+  component: () => JSX.Element
+}
+
+export interface Deck {
+  id: string
+  root: string // name of the deck root folder it lives in
+  rootPath: string // absolute path of that folder
+  def: DeckDef
+  slides: Slide[]
+}
+
+/** What the virtual module (made by the Vite plugin) hands the registry. */
+export interface DeckSource {
+  id: string
+  root: string
+  rootPath: string
+  def: DeckDef
+  slides: { id: string; file: string; absFile: string; def: SlideDef }[]
+}
+
+// ---- inspect: what the page reports and what the CLI writes ----
+
+export interface Box { x: number; y: number; w: number; h: number }
+
+export interface ElementInfo {
+  ref: string
+  kind: 'text' | 'image' | 'shape' | 'canvas' | 'svg' | 'math' | 'video' | 'link'
+  text?: string
+  box: Box
+  font?: { family: string; size: number; weight: number; lineHeight: number }
+  color?: string
+  contrast?: number
+  src: string
+  via: string[]
+  href?: string
+}
+
+/** What the page measures. The extra fields feed the rules and are not kept in reports. */
+export interface ProbeElement extends ElementInfo {
+  parent: string | null // ref of the nearest enclosing probe element
+  rects: Box[] // one per line of text (text, link and math only)
+  allow: string[] // rules opted out with data-lab-allow, own or inherited
+  alpha: number // text colour alpha times ancestors' opacity
+  gradientText: boolean // text is painted through background-clip, colour not measurable
+  clipped?: number // px of text cut off by an ancestor's overflow
+  missingAlt?: boolean
+}
+
+export interface SceneInfo {
+  ref: string
+  src: string
+  box: Box
+  camera: { position: number[]; fov: number }
+  parts: { name: string; visible: boolean; position: number[]; box: Box | null }[]
+}
+
+export interface SlideProbe {
+  elements: ProbeElement[]
+  scenes: SceneInfo[]
+  failedAssets: { name: string; error?: string }[]
+}
+
+export interface Issue {
+  level: 'error' | 'warn' | 'info'
+  rule: string
+  message: string
+  refs: string[]
+  fix?: string
+}
+
+export interface SlideReport {
+  deck: string
+  slide: string
+  step: string
+  stepIndex: number
+  steps: string[]
+  file: string
+  absFile: string
+  image: string
+  notes?: string
+  elements: ElementInfo[]
+  scenes: SceneInfo[]
+  issues: Issue[]
+  console: { type: string; text: string }[]
+  timing: { readyMs: number }
+}
+
+// ---- registry listing served by /__lab/api/decks ----
+
+export interface SlideListing {
+  id: string
+  title: string
+  file: string
+  absFile: string
+  notes?: string
+  steps: string[]
+  poster: number
+  pdf: PdfPages
+}
+export interface DeckListing {
+  id: string
+  title: string
+  hidden: boolean
+  pdf?: { maxMB?: number; fileName?: string }
+  root: string // deck root folder name
+  rootPath: string
+  slides: SlideListing[]
+}

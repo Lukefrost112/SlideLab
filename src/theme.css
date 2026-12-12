@@ -1,0 +1,25 @@
+/* Base design tokens. A deck overrides them in decks/<deck>/theme.css under .stage[data-deck="<deck>"]. */
+.stage {
+  --color-bg: #0f172a;
+  --color-surface: #1e293b;
+  --color-fg: #f8fafc;
+  --color-muted: #cbd5e1;
+  --color-accent: #38bdf8;
+  --color-accent-2: #f472b6;
+  --color-danger: #f87171;
+
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+  --text-title: 88px;
+  --text-heading: 56px;
+  --text-body: 40px;
+  --text-small: 28px;
+
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 32px;
+  --space-4: 48px;
+  --margin: 96px; /* slide padding; the safe area is 64px */
+  --radius: 20px;
+}

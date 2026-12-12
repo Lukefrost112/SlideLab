@@ -1,0 +1,9 @@
+@keyframes pulse {
+  from { transform: scale(0.8); opacity: 0.6; }
+  to { transform: scale(1.2); opacity: 1; }
+}
+.pulse-dot {
+  width: 48px; height: 48px; border-radius: 50%;
+  background: var(--color-accent-2);
+  animation: pulse 2s ease-in-out infinite alternate;
+}

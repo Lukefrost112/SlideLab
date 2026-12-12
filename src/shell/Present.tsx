@@ -1,0 +1,60 @@
+import { useEffect } from 'react'
+import { findDeck, findSlide } from '../core/registry.ts'
+import { navigate } from './router.ts'
+import { FitStage } from './Stage.tsx'
+import { SlideHost } from './SlideHost.tsx'
+
+export function stepIndexOf(slideSteps: { id: string }[], id?: string): number {
+  const i = slideSteps.findIndex((s) => s.id === id)
+  return i < 0 ? 0 : i
+}
+
+/** Step or slide that comes `dir` positions from here, or null at the ends of the deck. */
+function neighbour(deckId: string, slideId: string, stepIndex: number, dir: 1 | -1): { slide: string; step: string } | null {
+  const deck = findDeck(deckId)!
+  const at = deck.slides.findIndex((s) => s.id === slideId)
+  const cur = deck.slides[at]!
+  const next = stepIndex + dir
+  if (next >= 0 && next < cur.steps.length) return { slide: cur.id, step: cur.steps[next]!.id }
+  const other = deck.slides[at + dir]
+  if (!other) return null
+  return { slide: other.id, step: other.steps[dir === 1 ? 0 : other.steps.length - 1]!.id }
+}
+
+export function Present(props: { deck: string; slide: string; step?: string; epoch: number; still: boolean }) {
+  const slide = findSlide(props.deck, props.slide)
+  const stepIndex = slide ? stepIndexOf(slide.steps, props.step) : 0
+
+  useEffect(() => {
+    if (props.still || !slide) return
+    const go = (dir: 1 | -1) => {
+      const n = neighbour(props.deck, props.slide, stepIndex, dir)
+      if (n) navigate({ kind: 'slide', deck: props.deck, slide: n.slide, step: n.step })
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+      if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) go(1)
+      else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) go(-1)
+      else if (e.key === 'f') void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())
+      else if (e.key === 'o') navigate({ kind: 'deck', deck: props.deck })
+      else return
+      e.preventDefault()
+    }
+    addEventListener('keydown', onKey)
+    return () => removeEventListener('keydown', onKey)
+  }, [props.deck, props.slide, stepIndex, props.still, slide])
+
+  if (!slide) return <p className="message">No slide "{props.slide}" in deck "{props.deck}".</p>
+  const onClick = (e: React.MouseEvent) => {
+    if (props.still || (e.target as Element).closest('a')) return
+    const n = neighbour(props.deck, props.slide, stepIndex, 1)
+    if (n) navigate({ kind: 'slide', deck: props.deck, slide: n.slide, step: n.step })
+  }
+  return (
+    <div onClick={onClick}>
+      <FitStage deck={props.deck} still={props.still}>
+        <SlideHost key={props.epoch} slide={slide} stepIndex={stepIndex} epoch={props.epoch} />
+      </FitStage>
+    </div>
+  )
+}

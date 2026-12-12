@@ -1,0 +1,31 @@
+import { createRoot } from 'react-dom/client'
+import '@fontsource-variable/inter'
+import '@fontsource-variable/jetbrains-mono'
+import 'katex/dist/katex.min.css'
+import './theme.css'
+import './shell/shell.css'
+import { installLab } from './core/lab.ts'
+import { decks, findSlide } from './core/registry.ts'
+import { App } from './shell/App.tsx'
+import { stepIndexOf } from './shell/Present.tsx'
+import { currentRoute, navigate } from './shell/router.ts'
+
+installLab({
+  current() {
+    const r = currentRoute()
+    const slide = r.kind === 'slide' ? findSlide(r.deck, r.slide) : undefined
+    if (r.kind !== 'slide' || !slide) return null
+    const stepIndex = stepIndexOf(slide.steps, r.step)
+    return { deck: r.deck, slide: r.slide, step: slide.steps[stepIndex]!.id, stepIndex }
+  },
+  navigate(deck, slide, step) {
+    const known = findSlide(deck, slide)!.steps.map((s) => s.id)
+    if (step && !known.includes(step)) throw new Error(`goto: slide "${slide}" has no step "${step}" (steps: ${known.join(', ')})`)
+    return navigate({ kind: 'slide', deck, slide, step: step ?? known[0] }, true)
+  },
+})
+
+// A site built for one deck opens on that deck.
+if (import.meta.env.PROD && decks.length === 1 && !location.hash) navigate({ kind: 'deck', deck: decks[0]!.id })
+
+createRoot(document.getElementById('root')!).render(<App />)

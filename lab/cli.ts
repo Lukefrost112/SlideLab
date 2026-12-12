@@ -1,0 +1,191 @@
+#!/usr/bin/env -S node --disable-warning=ExperimentalWarning
+import { resolve } from 'node:path'
+import type { DeckListing, SlideReport } from '../src/core/types.ts'
+import { flag, parseArgs } from './args.ts'
+import type { Args } from './args.ts'
+import { claim, readClaim, release } from './claims.ts'
+import { LabError } from './errors.ts'
+import { deckRoots, repoRoot, scanDecks } from './roots.ts'
+import { newDeck, newSlide } from './scaffold.ts'
+import { existingServer, startServer, withServer } from './server.ts'
+import { parseSpec } from './spec.ts'
+
+const HELP = `lab: SlideLab command line.  Usage: npx lab <command> [args]
+
+  dev [--port n]               Start the dev server (reused by the other commands).
+  list                         Decks, slides and steps, with the root folder of each deck.
+  inspect <slide>[@step]       Screenshot + element list + rule check. Step is an id; default is the last step.
+        [--all-steps] [--deck d] [--json] [--gpu off]
+                               Writes .lab/inspect/<deck>/<slide>@<step>.png and .json. Exit 1 if any error.
+  export <deck> [--slides a,b] [--max-mb 10] [--gpu off]
+                               PDF at exports/<deck>.pdf. Each page is checked against the screenshot.
+  build <deck...> [--out dir]  Static site with only those decks, relative paths (default dist/<deck>).
+  new slide <deck> <name>      Add decks/<deck>/slides/NNN-<name>.tsx from the template.
+  new deck <name> [--root dir] Scaffold a deck (default root: decks/).
+  claim <slide> [--as name]    Say you are working on a slide (.lab/claims). Fails if another agent holds it.
+  release <slide> [--as name]  Give it back.
+  help                         This text.
+
+<slide> is [deck/]slide. Deck roots: decks/, folders in slidelab.local.json, and $SLIDELAB_DECKS.
+Time rules for slides are in AGENTS.md.`
+
+function agentName(args: Args): string {
+  return flag(args, 'as') ?? process.env.LAB_AGENT ?? process.env.USER ?? 'agent'
+}
+
+async function fetchDecks(url: string): Promise<DeckListing[]> {
+  const res = (await (await fetch(`${url}/__lab/api/decks`)).json()) as { decks?: DeckListing[]; error?: string }
+  if (!res.decks) throw new LabError(res.error ?? 'Could not list decks')
+  return res.decks
+}
+
+async function list(): Promise<void> {
+  await withServer(async (url) => {
+    for (const d of await fetchDecks(url)) {
+      console.log(`${d.id}  "${d.title}"  [${d.root}]${d.hidden ? '  hidden' : ''}`)
+      for (const s of d.slides) {
+        const c = readClaim(d.id, s.id)
+        const steps = s.steps.length > 1 ? `  steps: ${s.steps.join(', ')}` : ''
+        console.log(`  ${s.id}  ${s.title}${steps}${s.pdf !== 'last' ? `  pdf: ${JSON.stringify(s.pdf)}` : ''}${c ? `  (claimed by ${c.agent})` : ''}`)
+      }
+    }
+  })
+}
+
+function summary(r: SlideReport, renderer: string): string {
+  const n = (level: string) => r.issues.filter((i) => i.level === level).length
+  const steps = r.steps.map((s) => (s === r.step ? `[${s}]` : s)).join(' ')
+  const lines = [`${r.deck}/${r.slide}@${r.step}  steps: ${steps}  (${renderer}, ready ${r.timing.readyMs} ms)`, `image: ${r.image}`]
+  lines.push(`issues: ${n('error')} error, ${n('warn')} warn, ${n('info')} info${r.issues.length ? '' : '  (clean)'}`)
+  for (const i of r.issues) {
+    lines.push(`  ${i.level.padEnd(5)} ${i.rule}: ${i.message}`)
+    if (i.fix && i.level !== 'info') lines.push(`        fix: ${i.fix}`)
+  }
+  lines.push(`json: ${r.image.replace(/\.png$/, '.json')}  (${r.elements.length} elements, ${r.scenes.length} scenes, source ${r.file})`)
+  return lines.join('\n')
+}
+
+async function inspectCmd(args: Args): Promise<number> {
+  const target = args.positional[1]
+  if (!target) throw new LabError('Usage: npx lab inspect <slide>[@step] [--all-steps]')
+  const spec = parseSpec(target, flag(args, 'deck'))
+  if (args.flags.has('all-steps')) spec.step = 'all'
+  const { launchBrowser } = await import('./browser.ts')
+  const { inspect } = await import('./inspect.ts')
+  const { browser, renderer } = await launchBrowser(flag(args, 'gpu') === 'off' ? 'off' : 'auto')
+  try {
+    return await withServer(async (url) => {
+      const reports = await inspect({ baseUrl: url, browser, decks: await fetchDecks(url), spec })
+      if (args.flags.has('json')) console.log(JSON.stringify(reports.length === 1 ? reports[0] : reports, null, 2))
+      else console.log(reports.map((r) => summary(r, renderer)).join('\n\n'))
+      return reports.some((r) => r.issues.some((i) => i.level === 'error')) ? 1 : 0
+    })
+  } finally {
+    await browser.close()
+  }
+}
+
+async function exportCmd(args: Args): Promise<number> {
+  const deck = args.positional[1]
+  if (!deck) throw new LabError('Usage: npx lab export <deck> [--slides a,b] [--max-mb 10]')
+  const { launchBrowser } = await import('./browser.ts')
+  const { exportDeck } = await import('./export.ts')
+  const { browser, renderer } = await launchBrowser(flag(args, 'gpu') === 'off' ? 'off' : 'auto')
+  try {
+    return await withServer(async (url) => {
+      const decks = await fetchDecks(url)
+      const maxMB = flag(args, 'max-mb')
+      const report = await exportDeck({
+        baseUrl: url,
+        browser,
+        renderer,
+        decks,
+        deck,
+        slides: flag(args, 'slides')?.split(','),
+        maxMB: maxMB ? Number(maxMB) : undefined,
+      })
+      console.log(report.text)
+      return report.passed ? 0 : 1
+    })
+  } finally {
+    await browser.close()
+  }
+}
+
+async function build(args: Args): Promise<void> {
+  const ids = args.positional.slice(1)
+  if (ids.length === 0) throw new LabError('Usage: npx lab build <deck...> [--out dir]')
+  const known = scanDecks(deckRoots()).map((d) => d.id)
+  const missing = ids.filter((i) => !known.includes(i))
+  if (missing.length > 0) throw new LabError(`No deck ${missing.join(', ')}. Decks: ${known.join(', ')}`)
+  const out = resolve(flag(args, 'out') ?? `dist/${ids.join('-')}`)
+  process.env.SLIDELAB_ONLY = ids.join(',')
+  const { build: viteBuild } = await import('vite')
+  await viteBuild({ root: repoRoot, base: './', logLevel: 'warn', build: { outDir: out, emptyOutDir: true } })
+  console.log(`built ${ids.join(', ')} -> ${out}\nOpen index.html through any static web server; it works from a sub-path.`)
+}
+
+async function dev(args: Args): Promise<void> {
+  const running = await existingServer()
+  if (running) {
+    console.log(`Already running: ${running}`)
+    return
+  }
+  const server = await startServer({ keep: true, port: Number(flag(args, 'port') ?? 5173) })
+  const stop = () => void server.stop().then(() => process.exit(0))
+  process.on('SIGINT', stop)
+  process.on('SIGTERM', stop)
+  console.log(`SlideLab dev server: ${server.url}  (Ctrl-C to stop; other lab commands will reuse it)`)
+}
+
+async function main(): Promise<number> {
+  const args = parseArgs(process.argv.slice(2))
+  const [cmd, sub] = args.positional
+  switch (cmd) {
+    case undefined:
+    case 'help':
+      console.log(HELP)
+      return 0
+    case 'dev':
+      await dev(args)
+      return -1 // the server keeps the process alive
+    case 'list':
+      await list()
+      return 0
+    case 'inspect':
+      return inspectCmd(args)
+    case 'export':
+      return exportCmd(args)
+    case 'build':
+      await build(args)
+      return 0
+    case 'new':
+      if (sub === 'slide' && args.positional[2] && args.positional[3]) {
+        console.log(`created ${newSlide(args.positional[2], args.positional[3])}`)
+      } else if (sub === 'deck' && args.positional[2]) {
+        const r = newDeck(args.positional[2], flag(args, 'root'))
+        console.log(`created ${r.dir}${r.note ? `\n${r.note}` : ''}`)
+      } else throw new LabError('Usage: npx lab new slide <deck> <name>  |  npx lab new deck <name> [--root dir]')
+      return 0
+    case 'claim':
+    case 'release': {
+      const target = args.positional[1]
+      if (!target) throw new LabError(`Usage: npx lab ${cmd} <slide>`)
+      const spec = parseSpec(target, flag(args, 'deck'))
+      console.log((cmd === 'claim' ? claim : release)(spec, agentName(args)))
+      return 0
+    }
+    default:
+      throw new LabError(`Unknown command "${cmd}". Try: npx lab help`)
+  }
+}
+
+main().then(
+  (code) => {
+    if (code >= 0) process.exit(code)
+  },
+  (e: unknown) => {
+    console.error(e instanceof LabError ? e.message : e instanceof Error ? (e.stack ?? e.message) : String(e))
+    process.exit(1)
+  },
+)

@@ -1,0 +1,22 @@
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: 'Inter Variable', system-ui, sans-serif; }
+#root { height: 100%; }
+
+.viewport { position: fixed; inset: 0; background: #000; overflow: hidden; }
+.stage-pos { position: absolute; }
+.stage {
+  position: relative; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0;
+  background: var(--color-bg); color: var(--color-fg); font-family: var(--font-sans); font-size: var(--text-body);
+}
+.slide { position: absolute; inset: 0; }
+
+.message { color: #fff; padding: 2rem; font-size: 1.25rem; }
+.page { height: 100%; overflow: auto; padding: 2rem 3rem; background: #0b1020; color: #e2e8f0; }
+.page a { color: #7dd3fc; }
+.page h1 { margin: 0 0 1.5rem; }
+.cards, .grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.5rem; }
+.cards { grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); }
+.cards a { display: flex; flex-direction: column; gap: .5rem; padding: 1.25rem; border: 1px solid #334155; border-radius: .75rem; text-decoration: none; color: inherit; }
+.grid { grid-template-columns: repeat(auto-fill, 384px); }
+.grid a { display: flex; flex-direction: column; gap: .5rem; text-decoration: none; color: inherit; }
+.thumb { position: relative; overflow: hidden; border: 1px solid #334155; border-radius: .5rem; }
