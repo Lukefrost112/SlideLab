@@ -340,3 +340,27 @@ Not for: more than four groups (the error says so: fold the small ones into "Oth
 
 Errors: no groups or more than four, a group with no points, a value that is not a finite number, more names than points, a trend with fewer than 2 points or all the same x.
 PDF: chart text is in the picture, as for `Plot`.
+
+### Heatmap
+A grid of rows and columns coloured by value, with the number in every cell that is big enough, a legend strip, and a ring for cells you want looked at. Sequential (one hue, low to high) by default, or diverging (two hues round a middle value, which gets the middle colour). The ink on each cell is chosen from the colours the theme really gives, so every number reads, in all three themes and all three tones.
+
+Not for: more than about 10 rows or 12 columns at 1920 wide (the error says what does not fit), or values that need exact comparison (use `Table`).
+
+```tsx
+<Heatmap rows={['10 °C', '25 °C']} cols={['100', '200', '300']} values={[[5.5, 7.8, 9.5], [4.0, 5.7, null]]}
+  unit="% capacity lost" colTitle="Charge cycles" rowAt={['cool', 'warm']} highlight={{ warm: [[1, 1]] }} />
+```
+
+| Prop | Meaning |
+|---|---|
+| `rows`, `cols`, `values` | `values[row][col]`; `null` is "no data" (dashed cell, listed in the legend) |
+| `scale` | `sequential` (default) or `diverging` |
+| `domain`, `mid` | Range the colours cover (default: the data's); a diverging scale is made symmetric about `mid` (default 0) |
+| `unit`, `decimals` | Written after the legend; decimals default to 0 for whole numbers, else 1 |
+| `numbers` | Force numbers in cells on or off; default: on when cells are at least 96 x 50 |
+| `rowTitle`, `colTitle` | Small headings |
+| `rowAt` | Step at which each row appears |
+| `highlight` | `{ step: [[row, col], ...] }`; the ring stays until a step says otherwise (`[]` clears it) |
+
+Errors: wrong number of values per row, every value null, a value that is not finite, a domain that is not low to high, a column name wider than a cell, too many rows for the height.
+PDF: names, numbers and legend are text in the picture layer, as for `Plot`.
