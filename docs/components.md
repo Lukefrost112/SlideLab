@@ -632,3 +632,24 @@ Not for: a value that goes off the dial (refused: a needle must not point past t
 
 Errors: no values, a value or target off the dial, a range that does not go up, bands with a gap or an overlap, a band name too long for the room its band has.
 PDF: the needle of the last step.
+
+### Scale
+Things of very different size on one line, with the scale named at the top of the picture (`Logarithmic scale: each mark is 10 times the one before`, or `Linear scale: even steps from zero`), so the line cannot be misread. Values are written with SI prefixes (5 µm, 70 mm, 2.2 m). Names go in lanes above and below the line, placed so that no two overlap and no leader line crosses another name. An optional `ratio` picks out the stretch between two things and writes how many times bigger one is.
+
+Not for: values that depend on each other over time (use `Plot`), more than 12 things.
+
+```tsx
+<Scale unit="m" ratio={{ from: 'Particle', to: 'Pack', at: 'ratio' }}
+  things={[{ name: 'Particle', value: 5e-6, at: 'inside' }, { name: 'Cell height', value: 0.07, at: 'cell' },
+           { name: 'Pack', value: 2.2, at: 'pack' }]} />
+```
+
+| Prop | Meaning |
+|---|---|
+| `things` | 2 to 12 `{ name, value, at? }`; values in the base unit (metres, not millimetres); the newest one is drawn in the accent colour |
+| `mode` | `log` (default) or `linear` |
+| `unit`, `prefix` | Base unit; SI prefixes on by default, off for `K`, `°C` |
+| `ratio` | `{ from, to, at? }`: the stretch between them in the accent colour and `to ÷ from = N×` (3 significant digits) |
+
+Errors: a value of zero or below on a log scale, a negative value on a linear one, repeated names, a span of more than 14 powers of ten, a ratio naming something that is not there, too many things crowded in one place for 4 lanes, a picture under about 400 px tall.
+PDF: the line as drawn at the last step.
