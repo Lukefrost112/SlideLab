@@ -134,3 +134,35 @@ Building blocks, reusable for any gallery:
 - `<Loop steps={[...]} hold={[...]} still="id" offset={s} playing>`: runs any step-driven effect (Particles, Melt, Parallax, Stagger, SplitText, ...) by itself, round and round, by giving its children a private step list moved by the lab clock.
   In a still it holds `still`. Exported from the library; `loopIndex(holds, t)` is the pure part and is unit tested.
 - Deck components `Tile`, `Grid` (the layout and the link), `TransitionTile` (a small stage that plays the real `layerStyle` of a transition), `MiniLayers` (a depth picture). New effects get a tile by adding one `<Tile>`.
+
+## Spotlight
+
+`<Spotlight targets={{ step: { x, y, r | w, h, dim } }}>children</Spotlight>`: the children are lit by a soft light that moves from step to step (centre in slide px, circle `r` or ellipse `w`/`h`, `dim` how dark the rest is, 0 is lights on); the rest of the slide goes dark.
+The darkness is a layer over the content (it never changes the content), so text stays real. Live, the pointer or a finger carries the light and it drifts back to the step's target 2 s after the pointer rests; never in inspect, export or video.
+Demo `140-spotlight.tsx` (four causes of ageing; the light visits each, then the lights come on).
+
+## Beam
+
+`<Beam paths={[...]} flow={{ step: { amount, speed } }} />`: pulses of light running along lines (energy, data, heat). `amount` is the number of pulses per line (0 is off), `speed` laps per second, both by step; position comes from the lab clock.
+`selector=".sl-edge"` runs along the existing path elements found in the parent (for example the edges of a `Diagram`) without changing them, following their own position and scale.
+Weak spot: the filled bands of a `Sankey` are shapes, not lines; use `paths` with your own centre lines there. Demo `150-beam.tsx` (charge, drive, hot).
+
+## Stack3D
+
+`<Stack3D front={{ step: index }} layout="stack|ring">cards</Stack3D>`: any elements as cards in a deep 3D stack (the others fall back, fanned up and to the side) or on a ring. A step brings card `index` to the front; the one before swings up and out.
+Fractional values place the stack between two cards. Cards are real elements. Demo `160-stack3d.tsx` (five cell chemistries). Pure pose functions `stackPose` and `ringPose` are unit tested.
+
+## Kinetic type: WaveType, RollNumber, StackType, Ticker
+
+- `<WaveType text amount={{ step: 0..1 }} amplitude speed phase />`: letters ride a travelling sine (in em, on the lab clock); `amount` by step calms or stirs it. Reduced motion: still.
+- `<RollNumber value={{ step: n }} digits decimals />`: an odometer. Each digit is a reel; the units reel turns smoothly and each other reel waits on its digit until the one below rolls over.
+  Only the digits that can be seen exist as text, so a still and a PDF read as the plain number.
+- `<StackType lines={[...]} width at />`: a poster of lines, each sized to exactly `width`, arriving one after another from below out of a mask.
+- `<Ticker items speed={{ step: laps/s }} />`: a band of text that scrolls round and round (position is the integral of the speed on the lab clock; a still has one copy of the text).
+Maths in `kinetic.ts` (`waveOffset`, `reelOffsets`, `tickerOffset`, `fitSize`) is unit tested. Demo `170-kinetic.tsx`.
+
+## Assemble and Curtain
+
+- `<Assemble assembled={{ step: 0|1 }} spread stagger seed>children</Assemble>`: an exploded view that comes together. Each child starts scattered in space (seeded: always the same), turned and blurred, and flies to its place, one after another; going back scatters it again.
+  Children keep their own layout and stay real elements. Demo `180-assemble.tsx` (the five parts of a cell).
+- `<Curtain open={{ step: 0..1 }} kind="sides|rise">content</Curtain>`: two curtains (or one that lifts) with drawn folds part to show the content and close again. Demo `190-curtain.tsx`.

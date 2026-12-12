@@ -324,3 +324,81 @@ describe('loop timing', () => {
   })
 })
 
+import { ringPose, stackPose } from '../../src/effects/show/Stack3D.tsx'
+
+describe('Stack3D poses', () => {
+  it('the front card sits at the origin, the ones behind go back in depth and fade', () => {
+    const f = stackPose(0, 260)
+    expect(f.z + 0).toBe(0)
+    expect(f.opacity).toBe(1)
+    expect(stackPose(2, 260).z).toBe(-520)
+    expect(stackPose(3, 260).opacity).toBeLessThan(stackPose(1, 260).opacity)
+  })
+  it('a card that has passed swings out towards the viewer and is gone one place later', () => {
+    expect(stackPose(-0.5, 260).z).toBeGreaterThan(0)
+    expect(stackPose(-1, 260).opacity).toBe(0)
+  })
+  it('on a ring the front card is at the origin and the card half way round is opposite', () => {
+    const a = ringPose(0, 6, 900)
+    expect(a.x).toBeCloseTo(0)
+    expect(a.z).toBeCloseTo(0)
+    const b = ringPose(3, 6, 900)
+    expect(b.z).toBeCloseTo(-1800)
+  })
+})
+
+import { fitSize, pieceProgress, reelOffsets, scatterPose, tickerOffset, waveOffset } from '../../src/effects/show/kinetic.ts'
+
+describe('kinetic type maths', () => {
+  it('a wave is a function of the clock and has the asked height, and none when the amount is 0', () => {
+    expect(waveOffset(3, 1.7, 0.2, 1, 0)).toBeCloseTo(0)
+    let hi = 0
+    for (let t = 0; t < 6; t += 0.05) hi = Math.max(hi, Math.abs(waveOffset(0, t, 0.2, 1, 1)))
+    expect(hi).toBeCloseTo(0.2, 2)
+    expect(waveOffset(2, 1.1, 0.2, 0.7, 1)).toBe(waveOffset(2, 1.1, 0.2, 0.7, 1))
+  })
+  it('an odometer shows whole digits when the number is whole, and only turns the next reel near a roll-over', () => {
+    expect(reelOffsets(1234, 4)).toEqual([4, 3, 2, 1])
+    const mid = reelOffsets(1234.5, 4)
+    expect(mid[0]).toBeCloseTo(4.5)
+    expect(mid[1]).toBe(3) // the tens reel waits
+    const near = reelOffsets(1239.9, 4)
+    expect(near[1]).toBeGreaterThan(3)
+    expect(near[1]).toBeLessThan(4)
+    expect(reelOffsets(1240, 4)[1]).toBe(4)
+  })
+  it('a ticker repeats every lap', () => {
+    expect(tickerOffset(0, 0.1, 500)).toBe(0)
+    expect(tickerOffset(5, 0.1, 500)).toBeCloseTo(250)
+    expect(tickerOffset(10, 0.1, 500)).toBeCloseTo(0)
+  })
+  it('stacked lines are sized to one width', () => {
+    expect(fitSize(100, 400, 1200)).toBe(300)
+  })
+  it('an assembly scatters the same way every time and pieces arrive in order', () => {
+    expect(scatterPose(2, 1, 900)).toEqual(scatterPose(2, 1, 900))
+    expect(scatterPose(2, 1, 900)).not.toEqual(scatterPose(3, 1, 900))
+    expect(pieceProgress(0, 0, 5)).toBe(0)
+    expect(pieceProgress(1, 4, 5)).toBe(1)
+    expect(pieceProgress(0.5, 0, 5)).toBeGreaterThan(pieceProgress(0.5, 4, 5))
+  })
+})
+
+import { windowFocus } from '../../src/effects/show/windowMath.ts'
+
+describe('window focus', () => {
+  it('finds the middle of the thickest stroke and its half width', () => {
+    const w = 40, h = 20
+    const ink = new Uint8Array(w * h)
+    // a thin bar (3 high) and a thick block (9 high, 9 wide)
+    for (let x = 0; x < 20; x++) for (let y = 8; y < 11; y++) ink[y * w + x] = 1
+    for (let x = 25; x < 34; x++) for (let y = 5; y < 14; y++) ink[y * w + x] = 1
+    const f = windowFocus(ink, w, h)
+    expect(f.x).toBeGreaterThanOrEqual(27)
+    expect(f.x).toBeLessThanOrEqual(31)
+    expect(f.y).toBeGreaterThanOrEqual(8)
+    expect(f.y).toBeLessThanOrEqual(10)
+    expect(f.r).toBeGreaterThan(3.5)
+  })
+})
+
