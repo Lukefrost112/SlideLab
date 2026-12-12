@@ -38,3 +38,20 @@
 .sl-an-item { position: absolute; left: 0; right: 0; display: grid; grid-template-columns: 56px 1fr; column-gap: 20px; align-items: start; }
 .sl-an-keynum { width: 56px; height: 56px; border-radius: 50%; background: var(--color-accent); color: var(--color-on-accent); font-family: var(--font-label); font-weight: 800; font-size: 30px; display: grid; place-items: center; }
 .sl-an-past .sl-an-keynum { background: none; border: 3px solid var(--color-muted); color: var(--color-muted); }
+
+/* ---- Cycle ---- */
+.sl-cy { position: relative; flex: none; }
+.sl-cy-svg { position: absolute; inset: 0; overflow: visible; }
+.sl-cy-arc { fill: none; stroke: var(--color-fg); stroke-width: 4px; stroke-linecap: butt; }
+.sl-cy-head { fill: var(--color-fg); }
+.sl-cy-marker { fill: var(--color-accent); stroke: var(--color-bg); stroke-width: 5px; }
+.sl-cy-node { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 12px 28px; border: var(--rule) solid var(--color-line); border-radius: var(--radius); }
+.sl-cy-label { font-family: var(--font-display); font-size: calc(var(--text-body) * 0.9); font-weight: var(--title-weight); letter-spacing: var(--title-tracking); line-height: 1.06; }
+.sl-cy-sub { font-size: var(--text-label); line-height: 1.2; }
+.sl-cy-flow { position: absolute; min-width: 0; white-space: nowrap; }
+.sl-cy-amount { font-family: var(--font-display); font-size: var(--text-heading); font-weight: var(--title-weight); letter-spacing: var(--title-tracking); line-height: 1; }
+.sl-cy-unit { font-family: var(--font-label); font-size: var(--text-label); font-weight: var(--label-weight); letter-spacing: 0; }
+.sl-cy-flowlabel { font-size: var(--text-small); line-height: 1.2; margin-top: 6px; color: var(--color-muted); }
+.sl-cy-in .sl-cy-amount { color: var(--color-accent); }
+.sl-cy-out .sl-cy-amount { color: var(--color-accent-2); }
+.sl-cy-center { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }

@@ -277,3 +277,27 @@ Not for: more than about seven callouts, or text that needs a sentence (say it a
 The child must fill its box (an `img` with `object-fit`, or an `svg` with a `viewBox` of the same ratio). Numbered markers closer than their own size are pushed apart.
 Errors: a position outside 0 to 1, a `side` or `style` that is not one of the allowed words, no callouts.
 PDF: labels are text; the leaders and markers are in the picture.
+
+### Cycle
+Stages in a loop, clockwise from the top, joined by arcs that stop at the boxes. A marker travels along the arcs from step to step and fills the stage it is on. An arc can carry a value: energy in (`+`, accent colour) or out (`−`, second colour); the sign is written, so colour is never the only signal.
+
+Not for: a process that does not return to its start (use `Process`), or more than 8 stages.
+
+```tsx
+<Cycle
+  stages={[{ label: 'Cold vapour', sub: 'low pressure' }, { label: 'Hot vapour' }, { label: 'Warm liquid' }, { label: 'Cold mix' }]}
+  flows={[{ label: 'Compressor', value: 60, unit: 'kJ', kind: 'in', at: 'compress' }, { label: 'Condenser', value: 260, unit: 'kJ', kind: 'out', at: 'condense' }, null, { label: 'Evaporator', value: 200, unit: 'kJ', kind: 'in', at: 'evaporate' }]}
+  marker={{ start: 0, compress: 1, condense: 2, evaporate: 0 }}
+  center={<Stat value={3.3} decimals={1} label="heat moved per unit of work" at="evaporate" />} />
+```
+
+| Prop | Meaning |
+|---|---|
+| `stages` | `{ label, sub, at }`, 2 to 8 |
+| `flows` | One entry per arc (arc i runs from stage i to stage i + 1; the last closes the loop), `null` for a plain arc: `{ label, value, unit, kind: 'in' or 'out', at }` |
+| `marker` | `{ step: stageNumber }`. It only ever moves forward round the loop (3 to 0 goes on round, not back). Steps you leave out keep the last stage; the marker is not drawn before the first |
+| `center` | Anything, drawn inside the loop |
+| `nodeWidth` | Width of a stage box, default 340 |
+
+Errors: a flows list of the wrong length, a stage number outside the loop, an unknown step, `kind` not `in` or `out`, too many stages for the space (the message says how to fix it).
+Still: the marker's last position; arcs and values of all reached steps. PDF: labels and values are text, loop and marker are in the picture.
