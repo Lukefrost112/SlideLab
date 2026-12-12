@@ -16,7 +16,7 @@ export function coreHeat(kind: CellKind): HeatField {
   const s = cellSize[kind]
   const r = kind === 'cylindrical' ? s.w * 0.55 : s.t * 1.6
   const n = 6
-  const spots = Array.from({ length: n }, (_, i) => ({ at: [0, s.h * (0.16 + (0.68 * i) / (n - 1)), 0] as [number, number, number], radius: r, value: 5.5 }))
+  const spots = Array.from({ length: n }, (_, i) => ({ at: [0, s.h * (0.16 + (0.68 * i) / (n - 1)), 0] as [number, number, number], radius: r, value: 8 }))
   return { base: 30, spots }
 }
 

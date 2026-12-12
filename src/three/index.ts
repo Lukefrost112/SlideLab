@@ -25,3 +25,5 @@ export { buildBatteryPack, batteryPackParts, defaultPack, packLayout, coolantLan
 export type { PackParams, PackLayout } from './models/battery-pack.ts'
 export { buildCell, cellParts, defaultCell } from './models/cell.ts'
 export type { CellKind, CellParams } from './models/cell.ts'
+export { buildJourney, journeyCell, journeyParts } from './models/journey.ts'
+export type { JourneyParams } from './models/journey.ts'

@@ -200,7 +200,7 @@ export function separate(parts: Record<string, PartValues>, stack: Stack, from: 
 }
 const withAxis = (o: Vec3, ax: number, value: number): Vec3 => { const r: Vec3 = [o[0], o[1], o[2]]; r[ax] = value; return r }
 
-/** How long a move should take, in seconds: 2.2 to 3.2 depending on how far the camera turns and moves in and how far the parts travel. */
+/** How long a move should take, in seconds: 2.2 to 3.2 (up to 4.4 for a dive across scales) depending on how far the camera turns and moves in and how far the parts travel. */
 export function moveSeconds(from: Frame, to: Frame, bounds: Bounds): number {
   const c = cameraDistance(from.camera, to.camera)
   const size = Math.hypot(bounds.max[0] - bounds.min[0], bounds.max[1] - bounds.min[1], bounds.max[2] - bounds.min[2]) || 1
@@ -211,7 +211,9 @@ export function moveSeconds(from: Frame, to: Frame, bounds: Bounds): number {
     travel = Math.max(travel, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / size)
   }
   const t = 2.2 + 0.7 * Math.min(1, c.angle / (Math.PI / 2)) + 0.25 * Math.min(1, c.zoom / 0.7) + 0.5 * Math.min(1, travel / 0.5)
-  return Math.min(3.2, Math.max(2.2, t))
+  // A dive across scales (a whole pack down to one cell: the distance changes ten times over) is given more time, up to 4.4 s.
+  const dive = Math.min(1, Math.max(0, c.zoom - 0.7) / 2)
+  return Math.min(3.2 + 1.2 * dive, Math.max(2.2, t))
 }
 
 /** How far the camera turns (radians, the angle between the two directions it looks from) and zooms (natural log of the distance ratio). */
