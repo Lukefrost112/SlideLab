@@ -1,4 +1,4 @@
-import { BufferGeometry, InstancedMesh, Matrix4, Mesh, Object3D, Vector3 } from 'three'
+import { BufferGeometry, Float32BufferAttribute, InstancedMesh, Matrix4, Mesh, Object3D, Vector3 } from 'three'
 import type { Material } from 'three'
 import { bolt, boltRect, cylinder, extrude, frameShape, instances, lathe, merge, rectShape, roundedBox, sleeve, tube, withHoles } from '../blocks.ts'
 import type { Vec3 } from '../blocks.ts'
@@ -165,6 +165,9 @@ const mats = () => ({
 
 const CUP_WALL = 0.0003
 
+/** Draws nothing: stands in for a part that is too small to see. */
+const EMPTY = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(new Float32Array(9), 3))
+
 /** The steel can: a thin cup, open at the top where the cap button sits. */
 function cupProfile(r: number, h: number): [number, number][] {
   const b = 0.0012
@@ -185,11 +188,13 @@ function moduleGeometry(L: PackLayout) {
   const canH = h - 0.0012
   const stripL = L.cellsW - L.cell.diameter / 2 // a strip runs along one row of cells
   const strips: BufferGeometry[] = []
+  const flatStrips: BufferGeometry[] = []
   for (let row = 0; row < L.rows; row++) {
     const z = (row - (L.rows - 1) / 2) * L.rowPitch
     const shift = row % 2 ? L.pitch / 4 : -L.pitch / 4
     const len = (L.cellsPerRow - 1) * L.pitch + L.cell.diameter - 0.002
     strips.push(extrude(rectShape(len, 0.0165, 0.003), T.strip, 0.0001).translate(shift, 0, z))
+    flatStrips.push(extrude(rectShape(len, 0.0165, 0), T.strip, 0, 1).translate(shift, 0, z))
   }
   void stripL
   return {
@@ -204,9 +209,18 @@ function moduleGeometry(L: PackLayout) {
       wrap: sleeve(r + 0.00006, r, canH - 0.0016, 12).translate(0, 0.0008, 0),
       cap: cylinder(0.0039, 0.0014, 0, 8),
     },
+    // For cells that are a few pixels wide: a six-sided can; the winding, wrap and cap are inside or too small to see.
+    far2: {
+      can: lathe([[0, 0], [r, 0], [r, canH], [0, canH]], 6),
+      winding: EMPTY,
+      wrap: EMPTY,
+      cap: EMPTY,
+    },
+    holderFar: [extrude(withHoles(rectShape(L.holderW, L.holderD, 0.004), holes, r + 0.00012, 8), T.holder, 0, 8), extrude(rectShape(L.holderW, L.holderD, 0.004), T.holder, 0, 4)] as const,
     holderBottom: extrude(holderShape(), T.holder, 0.0006, 8),
     holderTop: extrude(holderShape(), T.holder, 0.0006, 8),
     strips: merge(...strips),
+    stripsFar: merge(...flatStrips),
     side: roundedBox(T.side, h, L.holderD, 0.0008),
     centres,
   }
@@ -276,8 +290,9 @@ export function buildBatteryPack(params: Partial<PackParams> = {}): Object3D {
     cellMatrices.forEach((mx, i) => im.setMatrixAt(i, dy ? mx.clone().multiply(new Matrix4().makeTranslation(0, dy, 0)) : mx))
     im.instanceMatrix.needsUpdate = true
     im.name = name
-    const far = (g.far as Record<string, BufferGeometry>)[name.split('_')[0]!.toLowerCase().replace(/s$/, '')]
-    if (far) im.userData.lod = { far, size: p.cell.diameter }
+    const key = name.split('_')[0]!.toLowerCase().replace(/s$/, '')
+    const far = (g.far as Record<string, BufferGeometry>)[key]
+    if (far) im.userData.lod = { far, far2: (g.far2 as Record<string, BufferGeometry>)[key], size: p.cell.diameter }
     return im
   }
   const midRow = Math.floor(L.rows / 2)
@@ -293,8 +308,10 @@ export function buildBatteryPack(params: Partial<PackParams> = {}): Object3D {
       const mod = group(`Module_${n}`)
       mod.position.set(L.colCentre(i), y.padTop, L.rowCentre(k))
       const cells = group(`Cells_${n}`, mkInstanced(`Cans_${n}`, g.can, m.can), mkInstanced(`Windings_${n}`, g.winding, m.winding), mkInstanced(`Wraps_${n}`, g.wrap, m.wrap), mkInstanced(`Caps_${n}`, g.cap, m.cap, p.cell.height - 0.0014))
-      const holders = group(`Holders_${n}`, mesh(`HolderBottom_${n}`, g.holderBottom, m.holder), mesh(`HolderTop_${n}`, g.holderTop, m.holder, [0, p.cell.height - T.holder, 0]))
+      const holderLod = <M extends Object3D>(o: M): M => { o.userData.lod = { far: g.holderFar[0], far2: g.holderFar[1], size: p.cell.diameter }; return o }
+      const holders = group(`Holders_${n}`, holderLod(mesh(`HolderBottom_${n}`, g.holderBottom, m.holder)), holderLod(mesh(`HolderTop_${n}`, g.holderTop, m.holder, [0, p.cell.height - T.holder, 0])))
       const strips = mesh(`Strips_${n}`, g.strips, m.nickel, [0, p.cell.height, 0])
+      strips.userData.lod = { far: g.stripsFar, far2: g.stripsFar, size: p.cell.diameter }
       const sx = L.holderW / 2 + T.side / 2
       const side = group(`SidePlates_${n}`, mesh(`SidePlate_${n}_W`, g.side, m.tray, [-sx, p.cell.height / 2, 0]), mesh(`SidePlate_${n}_E`, g.side, m.tray, [sx, p.cell.height / 2, 0]))
       const terminals = group(`Terminals_${n}`)

@@ -156,6 +156,8 @@ function Bridge(props: { src: string; runtime: SceneRuntime; onLevel: (l: Level)
     const state = get()
     const canvas = state.gl.domElement
     const debug = debugOn() && live
+    const measureGpu = debugOn() && new URLSearchParams(location.search).get('gpu') === '1'
+    const probe = new Uint8Array(4)
     // One counter for the whole frame, however many passes it has (shadows, caps, the id picture).
     state.gl.info.autoReset = false
 
@@ -218,6 +220,10 @@ function Bridge(props: { src: string; runtime: SceneRuntime; onLevel: (l: Level)
         t2 = performance.now()
         runtime.after(ms)
       })
+      if (measureGpu) { // `?debug=3d&gpu=1`: wait for the graphics card to finish, so that the time spent is the true cost of the frame
+        const c = state.gl.getContext()
+        c.readPixels(0, 0, 1, 1, c.RGBA, c.UNSIGNED_BYTE, probe)
+      }
       const t3 = performance.now()
       runtime.drawn(size)
       stats.frames++

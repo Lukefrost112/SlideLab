@@ -61,6 +61,8 @@ export class SceneRuntime {
   readonly updaters = new Set<Updater>()
   readonly afters = new Set<(ms: number) => void>()
   camera: PerspectiveCamera | null = null
+  /** `?debug=3d`: where the time went while the model was getting ready (ms). */
+  readonly load: Record<string, number> = {}
   /** How long the move that is under way takes (seconds). Labels and flow wait for the camera: they come in when it is nearly there. */
   moveSeconds = 0
   get followDelay(): number {

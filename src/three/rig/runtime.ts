@@ -230,20 +230,21 @@ export class RigRuntime {
 
   /** A mesh that has a cheaper geometry for when it is small on screen (`userData.lod = { far, size }`, size in metres). */
   private applyLod(): void {
-    const px = SETTINGS[this.level].lodPx
+    const set = SETTINGS[this.level]
     const cam = this.opts.camera
     const focal = this.opts.gl.getSize(sizeOut).y / (2 * Math.tan((cam.fov * Math.PI) / 360))
     for (const r of this.meshes) {
-      const lod = r.mesh.userData.lod as { far: BufferGeometry; size: number } | undefined
+      const lod = r.mesh.userData.lod as { far: BufferGeometry; far2?: BufferGeometry; size: number } | undefined
       if (!lod) continue
       r.highGeometry ??= r.mesh.geometry
       let want = r.highGeometry
-      if (px > 0) {
+      if (set.lodPx > 0) {
         const c = r.mesh.getWorldPosition(worldOut)
         const size = (lod.size * focal) / Math.max(0.01, c.distanceTo(cam.position))
-        if (size < px) want = lod.far
+        if (size < set.lodPx2 && lod.far2) want = lod.far2
+        else if (size < set.lodPx) want = lod.far
       }
-      if (r.mesh.geometry !== want) r.mesh.geometry = want
+      if (r.mesh.geometry !== want) setGeometry(r.mesh, want)
     }
   }
 
@@ -299,6 +300,7 @@ export class RigRuntime {
     const target = this.resolve(names)
     this.tween?.kill()
     this.tween = null
+    this.live = null
     if (immediate || !this.lastFrame) {
       this.from = this.to = target
       this.prog.p = 1
@@ -617,8 +619,8 @@ export class RigRuntime {
       // A flat-coloured 360 px picture does not need the fine geometry of small things: the cheap version is the same silhouette to a pixel or two.
       const lod = r.mesh.userData.lod as { far: BufferGeometry } | undefined
       const geometry = r.mesh.geometry
-      if (lod && solid) { r.highGeometry ??= geometry; r.mesh.geometry = lod.far }
-      restore.push(() => { r.mesh.geometry = geometry; r.mesh.visible = v; r.mesh.material = material; if (r.edges) r.edges.visible = edgeV ?? false })
+      if (lod && solid) { r.highGeometry ??= geometry; setGeometry(r.mesh, lod.far) }
+      restore.push(() => { setGeometry(r.mesh, geometry); r.mesh.visible = v; r.mesh.material = material; if (r.edges) r.edges.visible = edgeV ?? false })
     })
     const saved = { bg: scene.background, target: gl.getRenderTarget(), clear: gl.getClearColor(new Color()), alpha: gl.getClearAlpha() }
     scene.background = null
@@ -650,7 +652,7 @@ export class RigRuntime {
    * is on screen row by row. One small off-screen picture serves all of them. Results are kept until the state or the shape of the picture changes.
    */
   prepare(items: { part: string; hint?: Vec3 }[]): void {
-    if (this.names.length === 0) return
+    if (this.names.length === 0 || !SETTINGS[this.level].idPicture) return
     const base = `${this.names.join('+')}|${this.lastAspect.toFixed(3)}`
     const todo = items.filter((i) => this.byName.has(i.part) && !this.anchors.has(`${base}|${i.part}|${i.hint?.join(',') ?? ''}`))
     if (todo.length === 0 && this.outlines.has(base)) return
@@ -755,6 +757,12 @@ export class RigRuntime {
 
 
 /** Put a camera where a camera frame says. */
+/** Swap a mesh's geometry, and that of the section-cap clones that ride on it. */
+function setGeometry(mesh: Mesh, g: BufferGeometry): void {
+  mesh.geometry = g
+  for (const c of mesh.children) if ((c as Mesh).isMesh) (c as Mesh).geometry = g
+}
+
 const wrapPi = (d: number): number => { const t = (d + Math.PI) % (2 * Math.PI); return (t < 0 ? t + 2 * Math.PI : t) - Math.PI }
 const sizeOut = new Vector2()
 const worldOut = new Vector3()

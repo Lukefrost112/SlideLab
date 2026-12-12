@@ -75,7 +75,10 @@ export function Rig(props: RigProps) {
   useEffect(() => {
     let alive = true
     if (object.current) {
-      setRoot(object.current())
+      const t = performance.now()
+      const built = object.current()
+      runtime.load.build = performance.now() - t
+      setRoot(built)
     } else if (props.src) {
       const p = loadModel(props.src)
       trackAsset(`model ${props.src}`, p)
@@ -86,11 +89,13 @@ export function Rig(props: RigProps) {
 
   useEffect(() => {
     if (!root) return
+    const t0 = performance.now()
     const rt = new RigRuntime({
       def: props.rig, root, scene, camera, gl,
       lighting: props.lighting ?? 'studio', floor: props.floor ?? true, shadows: props.shadows ?? true,
       driveCamera: true, titles: props.names, frame: () => runtime.frame, level: runtime.level, swap: (a) => runtime.swap(a), onMove: (s) => { runtime.moveSeconds = s },
     })
+    runtime.load.rig = performance.now() - t0 // studio light (environment map), shadow and floor, parts, caps
     rt.setState(wanted.current, true)
     runtime.camera = camera
     runtime.rigs.add(rt)

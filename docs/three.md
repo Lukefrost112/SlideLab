@@ -85,7 +85,16 @@ Blocks (bevelled so edges catch light, closed so a section can be capped): `roun
 `buildBatteryPack(params?)`, `batteryPackParts`, `packLayout(params)`, `coolantLanes(layout)`. All positions come from relations (a layer sits on the one below), unit-tested for touching and not intersecting. About 2300 cells, instanced.
 
 ## Offline and speed
-Draco and Meshopt decoders ship with the code. A full pack draws at 60 fps live on the laptop GPU; load takes about 1.5 s.
+Draco and Meshopt decoders ship with the code.
+
+## Performance (live use only)
+Inspect, export and every manual-clock path (`?mode=still`) always draw at level `high` and never adapt, so pictures do not depend on the machine. Everything below is the live clock only; no timing ever enters a slide.
+
+- **Draw only when something changed.** A resting model costs no GPU draw (and no id picture): a frame is drawn only while a move, a flow, orbit, hover, a resize or a late asset needs it. `?always=1` draws every frame, for comparing.
+- **Levels** `high`, `medium`, `low`, `still` (`src/three/quality.ts`, the table `SETTINGS`): pixel ratio, shadow map size, how often the soft floor shadow is redrawn while parts move, simple standard materials, cheaper stand-in geometry for things that are few pixels wide (`userData.lod = { far, far2, size }`, used by the battery pack's cells, holders and strips), and whether label anchors come from the off-screen id picture. `still` draws one settled picture per step and cross-fades to the next instead of flying.
+- **`auto`** (default): a first guess from the renderer name and the device (software renderer: `low`, phones and small integrated GPUs: `medium`, else `high`), then the median time between frames over 12 frames of a move; too slow steps down one level, never back up within the page. Forced with `?quality=high|medium|low|still` in the address (kept while navigating). `?debug=3d` shows level, frame time, split (update, draw, labels, id), calls and triangles; `&gpu=1` waits for the card each frame so the split is the true cost; `window.__lab3d` has `stats` and `trace`.
+- **Moves** take 2.2 to 3.2 s (`moveSeconds`), camera first, parts after it, heat, ghost and section in the last 40 percent, labels last; leaving labels go first and quickly. Live moves advance with a capped time step of 40 ms per frame, so a slow frame never jumps. Reduced motion (`src/core/motion.ts`, the `m` key or `?motion=reduced`) and level `still` do not fly: the old picture stays on top and fades away over the new state.
+- **Build the model once.** `<Rig object={() => ...}>` calls the function once per mount; an inline function used to rebuild the whole model on every step and cut the move short.
 
 ## Open work
 
