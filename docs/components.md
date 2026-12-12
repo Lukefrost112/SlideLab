@@ -524,3 +524,21 @@ Not for: numbers to compare exactly (use `Table`), more than 5 options or 8 crit
 
 Errors: a row with the wrong number of values (names the row), a score that is not finite (names the option), `better` other than `higher` / `lower`, text wider than a column, rows that would be under 60 px tall.
 PDF: all text is in the picture layer.
+
+### Hierarchy
+One thing made of many of the one before: cells in a module, modules in a pack. Everything is drawn as nested boxes (the smallest thing is a tall cell), and the view zooms out by step: the box of the level in focus fills the frame, the rest outside it fades. The header names the level and gives the counts, which are **multiplied from your counts**, never typed: 24 cells in a module, 12 modules in a pack, 288 cells in all.
+
+Not for: more than 640 of the smallest thing in the whole (refused), things that are not made of whole numbers of the level below.
+
+```tsx
+<Hierarchy levels={[{ name: 'Cell' }, { name: 'Module', count: 24 }, { name: 'Pack', count: 12 }]}
+  focus={{ cell: 'Cell', module: 'Module', pack: 'Pack' }} />
+```
+
+| Prop | Meaning |
+|---|---|
+| `levels` | 2 to 5, smallest first: `{ name, plural?, count? }`; `count` is how many of the level below make one of this level (not given for the first) |
+| `focus` | `{ step: level name }`; the view zooms there with an ease and stays until a step says otherwise |
+
+Errors: a first level with a count, a count below 2 or not a whole number, repeated names, more than 5 levels or too many of the smallest thing, a focus naming a level that does not exist.
+PDF: the boxes and the header are in the picture layer; the view is the one of the last step.

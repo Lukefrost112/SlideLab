@@ -153,3 +153,13 @@
 .sl-mx-fill { position: absolute; inset: 0; background: var(--color-accent); border-radius: var(--radius); }
 .sl-mx-count { font-family: var(--font-display); font-weight: var(--title-weight); font-size: calc(var(--text-body) * 1.1); font-variant-numeric: tabular-nums; }
 .sl-mx-count small { font-family: var(--font-sans); font-size: var(--text-label); font-weight: 500; }
+
+/* Hierarchy */
+.sl-hi { position: relative; flex: none; }
+.sl-hi-head { position: absolute; left: 0; top: 0; height: 150px; display: flex; align-items: flex-start; gap: 32px; }
+.sl-hi-name { font-family: var(--font-display); font-weight: var(--title-weight); letter-spacing: var(--title-tracking); font-size: var(--text-heading); line-height: 1; }
+.sl-hi-detail { padding-top: 0.5em; font-size: var(--text-small); color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.sl-hi-svg { position: absolute; left: 0; overflow: hidden; }
+.sl-hi-box { fill: none; stroke: var(--color-fg); vector-effect: non-scaling-stroke; }
+.sl-hi-cell { fill: var(--color-accent); }
+.sl-hi-cap { fill: var(--color-fg); }
