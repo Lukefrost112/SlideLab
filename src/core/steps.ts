@@ -65,14 +65,20 @@ export function valueAt<T>(steps: Step[], map: Record<string, T>, index: number)
   throw new Error(`useStepValue: no value for step "${steps[index]!.id}" or any step before it`)
 }
 
-export function interpolate<T>(from: T, to: T, p: number): T {
-  if (p >= 1) return to
+/**
+ * Value between `from` and `to` at eased progress `p`. Numbers follow `p` exactly, so an overshooting ease
+ * (back, elastic) goes past the target and comes back. `done` says the move has really ended (raw progress
+ * reached 1): only then is the result exactly `to`, and only then do strings and booleans switch.
+ * Without `done`, only p === 1 counts as the end; never pass an eased value there to mean "finished".
+ */
+export function interpolate<T>(from: T, to: T, p: number, done = p === 1): T {
+  if (done) return to
   if (typeof from === 'number' && typeof to === 'number') return (from + (to - from) * p) as T
   if (Array.isArray(from) && Array.isArray(to) && from.length === to.length) {
-    return from.map((v, i) => interpolate(v, to[i], p)) as T
+    return from.map((v, i) => interpolate(v, to[i], p, done)) as T
   }
   if (isRecord(from) && isRecord(to)) {
-    return Object.fromEntries(Object.keys(to).map((k) => [k, interpolate(from[k] ?? to[k], to[k], p)])) as T
+    return Object.fromEntries(Object.keys(to).map((k) => [k, interpolate(from[k] ?? to[k], to[k], p, done)])) as T
   }
   return from // strings and booleans cannot be in between: they switch when the move ends
 }
@@ -105,7 +111,7 @@ class Motion<T> implements MotionRef<T> {
       duration: opts.duration ?? 0.6,
       delay: opts.delay ?? 0,
       ease: 'none',
-      onUpdate: () => this.set(interpolate(from, target, ease(progress.p))),
+      onUpdate: () => this.set(interpolate(from, target, ease(progress.p), progress.p >= 1)), // the end is decided by raw progress
     })
   }
 

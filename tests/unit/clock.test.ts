@@ -1,5 +1,5 @@
 import { gsap } from 'gsap'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { Clock } from '../../src/core/clock.ts'
 import { random } from '../../src/core/random.ts'
 
@@ -59,6 +59,98 @@ describe('manual clock', () => {
     clock.draw()
     expect(calls).toBe(1)
     expect(drawn).toEqual([40])
+  })
+})
+
+// jsdom has no document.getAnimations(), so CSS animations are stood in for by this much of the Animation interface.
+class FakeAnimation {
+  playState = 'running'
+  currentTime: number | null = 0
+  effect: { getComputedTiming: () => { endTime: number } }
+  constructor(endTime: number) {
+    this.effect = { getComputedTiming: () => ({ endTime }) }
+  }
+  pause() {
+    this.playState = 'paused'
+  }
+}
+
+describe('manual clock and CSS animations', () => {
+  let live: FakeAnimation[] = []
+  const doc = document as unknown as { getAnimations?: () => FakeAnimation[] }
+  doc.getAnimations = () => live
+  afterEach(() => {
+    live = []
+  })
+
+  it('a fresh mount at 0 follows the clock', () => {
+    const clock = new Clock('manual')
+    clock.reset()
+    const a = new FakeAnimation(1000)
+    live = [a]
+    clock.seek(400)
+    expect(a.playState).toBe('paused')
+    expect(a.currentTime).toBe(400)
+    clock.seek(250) // backwards
+    expect(a.currentTime).toBe(250)
+  })
+
+  it('an animation created while the clock is at 5000 starts there, not at 0', () => {
+    const clock = new Clock('manual')
+    clock.reset()
+    clock.seek(5000)
+    const t = new FakeAnimation(600) // a transition started by a step change
+    live = [t]
+    clock.seek(5200)
+    expect(t.currentTime).toBe(200)
+    clock.seek(5600)
+    expect(t.currentTime).toBe(600)
+    clock.seek(5100) // and back
+    expect(t.currentTime).toBe(100)
+  })
+
+  it('keeps each animation on its own start', () => {
+    const clock = new Clock('manual')
+    clock.reset()
+    const old = new FakeAnimation(Infinity)
+    live = [old]
+    clock.seek(3000)
+    const fresh = new FakeAnimation(500)
+    live = [old, fresh]
+    clock.seek(3300)
+    expect([old.currentTime, fresh.currentTime]).toEqual([3300, 300])
+  })
+
+  it('reset forgets the old starts', () => {
+    const clock = new Clock('manual')
+    clock.reset()
+    clock.seek(5000)
+    const a = new FakeAnimation(600)
+    live = [a]
+    clock.seek(5100)
+    clock.reset() // a new mount: everything starts at 0 again
+    const b = new FakeAnimation(600)
+    live = [b]
+    clock.seek(400)
+    expect(b.currentTime).toBe(400)
+  })
+
+  it('settle finishes finite animations (from their own start) and puts infinite ones at the poster', () => {
+    const clock = new Clock('manual')
+    clock.reset()
+    const finite = new FakeAnimation(3000)
+    const loop = new FakeAnimation(Infinity)
+    live = [finite, loop]
+    clock.settle(1000)
+    expect(finite.currentTime).toBe(3000)
+    expect(loop.currentTime).toBe(1000)
+    expect(clock.ms).toBe(1000)
+
+    clock.seek(5000) // already running at 5000; a new transition appears
+    const t = new FakeAnimation(600)
+    live = [t]
+    clock.settle(1000)
+    expect(t.currentTime).toBeGreaterThanOrEqual(600)
   })
 })
 

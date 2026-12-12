@@ -12,6 +12,7 @@ export default defineSlide({
         <li>Every pixel traced to a source line</li>
         <li>No network needed to present</li>
       </ul>
+      <p style={{ margin: 0, fontFamily: 'var(--font-mono)', fontWeight: 500, fontSize: 'var(--text-small)', color: 'var(--color-accent-2)' }}>npx lab export stage1</p>
       <p style={{ fontSize: 'var(--text-small)' }}>
         Read more at <a href="https://example.com/slidelab" style={{ color: 'var(--color-accent)' }}>example.com/slidelab</a>
       </p>

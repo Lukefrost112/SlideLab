@@ -1,5 +1,5 @@
 import { clock } from './clock.ts'
-import { pendingAssets, resetAssets, waitAssets } from './assets.ts'
+import { pendingAssets, resetAssets, trackOnce, waitAssets } from './assets.ts'
 import { probe } from './probe.ts'
 import { findSlide } from './registry.ts'
 import type { SlideProbe } from './types.ts'
@@ -40,13 +40,52 @@ const frames = (n: number) =>
     tick(n)
   })
 
+const CSS_IMAGE_PROPS = ['background-image', 'mask-image', '-webkit-mask-image', 'border-image-source'] as const
+const URL_IN_CSS = /url\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|([^)\s]*))\s*\)/g
+
+/** Every image url a slide paints with CSS (backgrounds, masks, border images), as absolute urls. */
+export function cssImageUrls(root: Element): string[] {
+  const urls = new Set<string>()
+  for (const el of [root, ...root.querySelectorAll('*')]) {
+    for (const pseudo of [null, '::before', '::after']) {
+      const cs = getComputedStyle(el, pseudo)
+      for (const prop of CSS_IMAGE_PROPS) {
+        for (const m of cs.getPropertyValue(prop).matchAll(URL_IN_CSS)) {
+          const raw = (m[1] ?? m[2] ?? m[3] ?? '').replace(/\\(.)/g, '$1')
+          if (raw && !raw.startsWith('#')) urls.add(new URL(raw, document.baseURI).href) // #id is an SVG reference, not a file
+        }
+      }
+    }
+  }
+  return [...urls]
+}
+
+function loadAndDecode(url: string): Promise<void> {
+  const img = new Image()
+  img.src = url
+  return img.decode()
+}
+
+/**
+ * Everything the slide paints from a file must be loaded and decoded before it counts as ready:
+ * <img> and SVG <image> elements, and CSS background / mask / border images.
+ * A failing <img> is reported by probe(); a failing CSS or SVG image is registered as a failed asset here.
+ */
 async function waitImages(timeoutMs: number): Promise<void> {
   const root = document.querySelector('[data-lab-slide]')
-  const loading = [...(root?.querySelectorAll('img') ?? [])].filter((i) => !i.complete)
-  if (loading.length === 0) return
-  const done = Promise.all(loading.map((i) => new Promise((r) => (i.onload = i.onerror = r))))
-  const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error(`ready() timed out waiting for images: ${loading.map((i) => i.src).join(', ')}`)), timeoutMs))
-  await Promise.race([done, timeout])
+  if (!root) return
+  const imgs = [...root.querySelectorAll('img')].filter((i) => i.currentSrc || i.src)
+  // decode() settles once the bitmap is ready to paint, also for an image that is already complete. A failure is probe()'s to report.
+  const decoding = imgs.map((i) => i.decode().catch(() => undefined))
+  for (const el of root.querySelectorAll('image')) {
+    const href = el.getAttribute('href') ?? el.getAttributeNS('http://www.w3.org/1999/xlink', 'href')
+    if (href && !href.startsWith('#')) trackOnce(`svg image ${href}`, loadAndDecode(new URL(href, document.baseURI).href))
+  }
+  for (const url of cssImageUrls(root)) trackOnce(`css image ${url}`, loadAndDecode(url))
+  const timeout = new Promise<never>((_, rej) =>
+    setTimeout(() => rej(new Error(`ready() timed out waiting for images: ${imgs.map((i) => i.src).join(', ')}`)), timeoutMs),
+  )
+  await Promise.race([Promise.all(decoding), timeout])
 }
 
 export function installLab(nav: LabNav): void {
@@ -55,7 +94,8 @@ export function installLab(nav: LabNav): void {
   async function ready(timeoutMs = 15000): Promise<void> {
     await frames(2) // let effects run and the first layout happen
     await document.fonts.ready
-    await Promise.all([waitAssets(timeoutMs), waitImages(timeoutMs)])
+    await waitImages(timeoutMs) // first: it registers the assets that waitAssets then waits for
+    await waitAssets(timeoutMs)
     if (manual) {
       const cur = nav.current()
       clock.settle((cur && findSlide(cur.deck, cur.slide)?.poster) ?? 2000)

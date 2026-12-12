@@ -1,0 +1,24 @@
+import { describe, expect, it } from 'vitest'
+import { themeScopeProblems } from '../../lab/theme.ts'
+
+describe('theme.css scoping', () => {
+  it('accepts tokens under the deck selector, in either quote style, also inside @media', () => {
+    expect(themeScopeProblems(".stage[data-deck='a'] { --color-accent: red; }", 'a')).toEqual([])
+    expect(themeScopeProblems('/* c */ .stage[data-deck="a"], .stage[data-deck="a"] h1 { --x: 1 }', 'a')).toEqual([])
+    expect(themeScopeProblems('@media print { .stage[data-deck="a"] { --x: 1; &:hover { --y: 2 } } }', 'a')).toEqual([])
+    expect(themeScopeProblems('@font-face { font-family: X; src: url(x.woff2) }', 'a')).toEqual([])
+  })
+
+  it('refuses selectors that reach other decks', () => {
+    expect(themeScopeProblems('.stage { --color-accent: red; }', 'a')).toHaveLength(1)
+    expect(themeScopeProblems(':root { --x: 1 }', 'a')).toHaveLength(1)
+    expect(themeScopeProblems(".stage[data-deck='b'] { --x: 1 }", 'a')).toHaveLength(1)
+    expect(themeScopeProblems(".stage[data-deck='a'], .stage { --x: 1 }", 'a')).toHaveLength(1)
+    expect(themeScopeProblems('@media print { .stage { --x: 1 } }', 'a')).toHaveLength(1)
+    expect(themeScopeProblems('@keyframes k { from { --x: 1 } }', 'a')).toHaveLength(1)
+  })
+
+  it('does not take a deck called a for a deck called ab', () => {
+    expect(themeScopeProblems(".stage[data-deck='ab'] { --x: 1 }", 'a')).toHaveLength(1)
+  })
+})

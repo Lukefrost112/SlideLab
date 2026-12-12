@@ -8,8 +8,8 @@
   --color-accent-2: #f472b6;
   --color-danger: #f87171;
 
-  --font-sans: 'Inter Variable', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
   --text-title: 88px;
   --text-heading: 56px;

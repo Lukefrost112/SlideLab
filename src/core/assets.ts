@@ -17,6 +17,15 @@ export function trackAsset(name: string, promise: Promise<unknown>): void {
   })
 }
 
+const seen = new Set<string>()
+
+/** Like trackAsset, but a name already tracked since the last resetAssets() is left alone (ready() may run many times). */
+export function trackOnce(name: string, promise: Promise<unknown>): void {
+  if (seen.has(name)) return
+  seen.add(name)
+  trackAsset(name, promise)
+}
+
 export function pendingAssets(): string[] {
   return [...pending.keys()]
 }
@@ -27,6 +36,7 @@ export function failedAssets(): { name: string; error?: string }[] {
 
 export function resetAssets(): void {
   failed.length = 0
+  seen.clear()
 }
 
 export async function waitAssets(timeoutMs: number): Promise<void> {

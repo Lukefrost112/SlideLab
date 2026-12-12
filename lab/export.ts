@@ -1,13 +1,13 @@
 import { execFile } from 'node:child_process'
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { PDFArray, PDFDocument } from 'pdf-lib'
 import type { Browser, Page } from 'playwright'
 import type { DeckListing } from '../src/core/types.ts'
 import { hideText, openSession, showText } from './driver.ts'
 import { LabError } from './errors.ts'
-import { compare, decodePpm, decodePng, downscale } from './pixels.ts'
+import { compare, compareInk, decodePpm, decodePng, downscale } from './pixels.ts'
 import type { Image } from './pixels.ts'
 import { repoRoot } from './roots.ts'
 
@@ -17,10 +17,18 @@ const run = promisify(execFile)
 // Then every page is rasterised and compared with the screenshot; a page that differs falls back to a plain picture.
 
 /**
- * Worst 24px tile (mean abs difference, 0-255) a page may have. Measured on the stage1 deck:
- * good layered pages 11-22, gradient text layered 143, one missing line of text 87+, fallback pages 5-13.
+ * Worst 24px tile (mean abs difference, 0-255) a page may have. Anti-aliasing alone gives good layered pages 11-25,
+ * so this catches what is big: gradient text layered 143, one missing line of text 87+. Fallback pages score 5-13.
  */
-export const MAX_TILE_DIFF = 40
+export const MAX_TILE_DIFF = 30
+
+/**
+ * Worst 24px tile of the text's solid ink (see compareInk), mean abs difference 0-255. This one sees what the
+ * tile limit cannot: text in the wrong colour, e.g. under a translucent overlay (the PDF draws the text untinted on
+ * top of it). Measured on stage1 and the overlay slide: correct text 0.2-5, text under a light overlay 16-50
+ * (an overlay too faint to see scores like correct text), fallback pages 1-3.
+ */
+export const MAX_INK_DIFF = 10
 
 const QUALITIES = [90, 80, 70, 60, 50, 40]
 
@@ -41,6 +49,8 @@ export interface PageReport {
   mode: 'layered' | 'fallback'
   worstTile: number
   worstAt: { x: number; y: number }
+  worstInk: number // see MAX_INK_DIFF
+  layered: { worstTile: number; worstInk: number } // what the layered attempt scored, even if the page fell back
   jpegBytes: number
 }
 
@@ -60,10 +70,12 @@ interface Prepared {
   slide: string
   step: string
   ref: Image // the screenshot every layout is judged against
+  back: Image // the same with the text hidden: where it differs from ref is where the text's ink is
   textPdf: Uint8Array
   mode: 'layered' | 'fallback'
   pdf: Uint8Array
   jpegBytes: number
+  layered: { worstTile: number; worstInk: number }
 }
 
 export async function exportDeck(o: ExportOptions): Promise<{ passed: boolean; text: string; report: ExportReport }> {
@@ -78,6 +90,7 @@ export async function exportDeck(o: ExportOptions): Promise<{ passed: boolean; t
 
   const flat = await openSession(o.browser, o.baseUrl, 1) // prints the text layer
   const sharp = await openSession(o.browser, o.baseUrl, 2) // the picture: twice the resolution
+  const tmp = makeTmp() // this run's own folder: two exports must not share file names
   const pages: Prepared[] = []
   try {
     for (const j of jobs) {
@@ -86,8 +99,11 @@ export async function exportDeck(o: ExportOptions): Promise<{ passed: boolean; t
       // The reference is the 2x render itself, averaged down: the picture in the PDF is that same render.
       await sharp.goto(deck.id, j.slide, j.step)
       const ref = downscale(decodePng(await sharp.png()), 2)
-      const p: Prepared = { slide: j.slide, step: j.step, ref, textPdf, mode: 'layered', pdf: new Uint8Array(), jpegBytes: 0 }
-      await decide(sharp, deck.id, p, QUALITIES[0]!)
+      await hideText(sharp.page)
+      const back = downscale(decodePng(await sharp.png()), 2)
+      await showText(sharp.page)
+      const p: Prepared = { slide: j.slide, step: j.step, ref, back, textPdf, mode: 'layered', pdf: new Uint8Array(), jpegBytes: 0, layered: { worstTile: 0, worstInk: 0 } }
+      await decide(sharp, deck.id, p, QUALITIES[0]!, tmp)
       pages.push(p)
     }
     let q = 0
@@ -106,8 +122,8 @@ export async function exportDeck(o: ExportOptions): Promise<{ passed: boolean; t
     mkdirSync(resolve(repoRoot, 'exports'), { recursive: true })
     const file = resolve(repoRoot, `exports/${name}.pdf`)
     rmSync(file, { force: true }) // a stale PDF must never look like a good one
-    const checked = await verify(bytes, pages)
-    const passed = checked.every((c) => c.worstTile <= MAX_TILE_DIFF) && bytes.length <= maxMB * 1e6
+    const checked = await verify(bytes, pages, tmp)
+    const passed = checked.every(withinLimits) && bytes.length <= maxMB * 1e6
     if (passed) writeFileSync(file, bytes)
     const report: ExportReport = {
       deck: deck.id,
@@ -118,13 +134,14 @@ export async function exportDeck(o: ExportOptions): Promise<{ passed: boolean; t
       quality: QUALITIES[q]!,
       renderer: o.renderer,
       ms: Date.now() - t0,
-      pages: pages.map((p, i) => ({ page: i + 1, slide: p.slide, step: p.step, mode: p.mode, jpegBytes: p.jpegBytes, ...checked[i]! })),
+      pages: pages.map((p, i) => ({ page: i + 1, slide: p.slide, step: p.step, mode: p.mode, jpegBytes: p.jpegBytes, layered: p.layered, ...checked[i]! })),
     }
     writeFileSync(resolve(repoRoot, `exports/${name}.report.json`), JSON.stringify(report, null, 2))
     return { passed, report, text: describe(report) }
   } finally {
     await flat.close()
     await sharp.close()
+    rmSync(tmp, { recursive: true, force: true })
   }
 }
 
@@ -145,15 +162,23 @@ function pagesOf(deck: DeckListing, only?: string[]): { slide: string; step: str
   return out
 }
 
+function makeTmp(): string {
+  const base = resolve(repoRoot, '.lab/tmp')
+  mkdirSync(base, { recursive: true })
+  return mkdtempSync(join(base, 'export-'))
+}
+
 const size = (pages: Prepared[]) => pages.reduce((n, p) => n + p.pdf.length, 0)
 
 // ---- one page ----
 
 /** Pick layered if it matches the screenshot, else the plain-picture fallback. */
-async function decide(sharp: Awaited<ReturnType<typeof openSession>>, deck: string, p: Prepared, quality: number): Promise<void> {
+async function decide(sharp: Awaited<ReturnType<typeof openSession>>, deck: string, p: Prepared, quality: number, tmp: string): Promise<void> {
   p.mode = 'layered'
   await render(sharp, deck, p, quality)
-  if ((await rasterDiff(p.pdf, p.ref)).worstTile > MAX_TILE_DIFF) {
+  const layered = await rasterDiff(p.pdf, p, 1, tmp)
+  p.layered = { worstTile: layered.worstTile, worstInk: layered.worstInk }
+  if (!withinLimits(layered)) {
     p.mode = 'fallback'
     await render(sharp, deck, p, quality)
   }
@@ -209,27 +234,27 @@ async function assemble(textPdf: Uint8Array, jpeg: Buffer, mode: 'layered' | 'fa
 
 // ---- the self-check ----
 
-async function rasterise(pdf: Uint8Array, pageNo: number): Promise<Image> {
-  const dir = resolve(repoRoot, '.lab/tmp')
-  mkdirSync(dir, { recursive: true })
-  const file = resolve(dir, 'check.pdf')
+async function rasterise(pdf: Uint8Array, pageNo: number, tmp: string): Promise<Image> {
+  const file = join(tmp, 'check.pdf')
   writeFileSync(file, pdf)
-  await run('pdftoppm', ['-f', String(pageNo), '-l', String(pageNo), '-singlefile', '-scale-to-x', '3840', '-scale-to-y', '2160', file, resolve(dir, 'check')])
+  await run('pdftoppm', ['-f', String(pageNo), '-l', String(pageNo), '-singlefile', '-scale-to-x', '3840', '-scale-to-y', '2160', file, join(tmp, 'check')])
   // Rendered at the picture's own resolution so poppler does not resample it, then averaged down to stage pixels.
-  return downscale(decodePpm(readFileSync(resolve(dir, 'check.ppm'))), 2)
+  return downscale(decodePpm(readFileSync(join(tmp, 'check.ppm'))), 2)
 }
 
-async function rasterDiff(pdf: Uint8Array, ref: Image, pageNo = 1) {
-  const r = await rasterise(pdf, pageNo)
-  return compare(r, ref)
+interface Check { worstTile: number; worstAt: { x: number; y: number }; worstInk: number }
+
+const withinLimits = (c: Check) => c.worstTile <= MAX_TILE_DIFF && c.worstInk <= MAX_INK_DIFF
+
+async function rasterDiff(pdf: Uint8Array, p: Prepared, pageNo: number, tmp: string): Promise<Check> {
+  const r = await rasterise(pdf, pageNo, tmp)
+  const d = compare(r, p.ref)
+  return { worstTile: d.worstTile, worstAt: d.worstAt, worstInk: compareInk(r, p.ref, p.back).worstInk }
 }
 
-async function verify(pdf: Uint8Array, pages: Prepared[]) {
-  const out = []
-  for (let i = 0; i < pages.length; i++) {
-    const d = await rasterDiff(pdf, pages[i]!.ref, i + 1)
-    out.push({ worstTile: d.worstTile, worstAt: d.worstAt })
-  }
+async function verify(pdf: Uint8Array, pages: Prepared[], tmp: string): Promise<Check[]> {
+  const out: Check[] = []
+  for (let i = 0; i < pages.length; i++) out.push(await rasterDiff(pdf, pages[i]!, i + 1, tmp))
   return out
 }
 
@@ -244,7 +269,8 @@ async function requirePoppler(): Promise<void> {
 function describe(r: ExportReport): string {
   const lines = [`export ${r.deck}: ${r.pages.length} pages, ${(r.bytes / 1e6).toFixed(2)} MB (limit ${r.maxMB}), JPEG q${r.quality}, ${(r.ms / 1000).toFixed(1)} s, ${r.renderer}`]
   for (const p of r.pages) {
-    lines.push(`  ${String(p.page).padStart(2)}  ${`${p.slide}@${p.step}`.padEnd(28)} ${p.mode.padEnd(8)} worst tile ${p.worstTile}${p.worstTile > MAX_TILE_DIFF ? '  FAILED' : ''}`)
+    const failed = p.worstTile > MAX_TILE_DIFF || p.worstInk > MAX_INK_DIFF
+    lines.push(`  ${String(p.page).padStart(2)}  ${`${p.slide}@${p.step}`.padEnd(28)} ${p.mode.padEnd(8)} worst tile ${p.worstTile}, ink ${p.worstInk}${failed ? '  FAILED' : ''}`)
   }
   lines.push(r.passed ? `pdf: ${r.file}` : 'NOT EXPORTED: a page differs from its screenshot, or the file is over the size limit.')
   lines.push(`report: exports/${r.deck}.report.json`)

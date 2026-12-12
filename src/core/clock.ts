@@ -16,6 +16,8 @@ export class Clock {
   ms = 0
   private listeners = new Set<() => void>()
   private renderers = new Set<Renderer>()
+  // When each CSS/WAAPI animation started on this clock (ms). An animation's currentTime is `ms - start`.
+  private starts = new WeakMap<Animation, number>()
 
   constructor(mode: ClockMode) {
     this.mode = mode
@@ -44,8 +46,9 @@ export class Clock {
 
   seek(ms: number): void {
     this.requireManual('seek')
+    const before = this.ms
     this.ms = ms
-    this.apply()
+    this.apply(before)
   }
 
   advance(dt: number): void {
@@ -56,6 +59,8 @@ export class Clock {
   reset(): void {
     this.requireManual('reset')
     gsap.globalTimeline.clear()
+    this.starts = new WeakMap()
+    this.ms = 0 // so that nothing seen from here on is taken to have started later than 0
     this.seek(0)
   }
 
@@ -77,25 +82,31 @@ export class Clock {
     for (const c of this.gsapChildren()) if (!isInfinite(c)) end = Math.max(end, c.endTime(true) * 1000)
     for (const a of cssAnimations()) {
       const e = Number(a.effect?.getComputedTiming().endTime)
-      if (Number.isFinite(e)) end = Math.max(end, e)
+      if (Number.isFinite(e)) end = Math.max(end, this.startOf(a) + e)
     }
     return end
   }
 
   private rewindInfinite(poster: number): void {
     for (const c of this.gsapChildren()) if (isInfinite(c)) c.totalTime(poster / 1000 - c.startTime())
-    for (const a of cssAnimations()) if (!Number.isFinite(Number(a.effect?.getComputedTiming().endTime))) a.currentTime = poster
+    for (const a of cssAnimations()) if (!Number.isFinite(Number(a.effect?.getComputedTiming().endTime))) a.currentTime = poster - this.startOf(a)
+  }
+
+  /** When `a` started. One never seen before starts now: at the clock time before the seek that first meets it. */
+  private startOf(a: Animation): number {
+    return this.starts.get(a) ?? this.ms
   }
 
   private gsapChildren(): gsap.core.Animation[] {
     return gsap.globalTimeline.getChildren(false, true, true)
   }
 
-  private apply(): void {
+  private apply(before: number): void {
     gsap.updateRoot(this.seconds)
     for (const a of cssAnimations()) {
+      if (!this.starts.has(a)) this.starts.set(a, before) // created since the last seek, so it began at the old time
       if (a.playState !== 'paused') a.pause()
-      a.currentTime = this.ms
+      a.currentTime = this.ms - this.starts.get(a)!
     }
     if (typeof document !== 'undefined') {
       for (const v of document.querySelectorAll('video')) {

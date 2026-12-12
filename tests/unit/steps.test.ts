@@ -41,6 +41,15 @@ describe('interpolate', () => {
     expect(interpolate('a', 'b', 0.5)).toBe('a')
     expect(interpolate('a', 'b', 1)).toBe('b')
   })
+  it('lets numbers overshoot, and only a finished move snaps to the target', () => {
+    expect(interpolate(0, 10, 1.2, false)).toBeCloseTo(12)
+    expect(interpolate(10, 0, -0.1, false)).toBeCloseTo(11)
+    expect(interpolate([0, 10], [10, 20], 1.5, false)).toEqual([15, 25])
+    expect(interpolate({ x: 0 }, { x: 2 }, 1.5, false)).toEqual({ x: 3 })
+    expect(interpolate('a', 'b', 1.2, false)).toBe('a')
+    expect(interpolate(false, true, 1.2, false)).toBe(false)
+    expect(interpolate(0, 10, 1.2, true)).toBe(10)
+  })
 })
 
 let container: HTMLDivElement | null = null
@@ -83,6 +92,27 @@ describe('hooks', () => {
     view.render(1) // b inherits a, so it goes back: backwards works like forwards
     act(() => clock.seek(2000))
     expect(view.text()).toBe('0')
+    gsap.globalTimeline.clear()
+  })
+
+  it('an overshooting ease passes the target and settles on it; strings switch only when the move ends', () => {
+    clock.reset()
+    const view = mount(0, () => {
+      const n = useMotion(useStepValue({ a: 0, c: 100 }, { duration: 1, ease: 'back.out(4)' }))
+      const s = useMotion(useStepValue({ a: 'old', c: 'new' }, { duration: 1, ease: 'back.out(4)' }))
+      return createElement('p', null, `${n.toFixed(1)} ${s}`)
+    })
+    view.render(2)
+    let peak = 0
+    for (let ms = 100; ms < 1000; ms += 100) {
+      act(() => clock.seek(ms))
+      const [n, s] = view.text()!.split(' ')
+      peak = Math.max(peak, Number(n))
+      expect(s).toBe('old') // eased progress passes 1 well before the move ends
+    }
+    expect(peak).toBeGreaterThan(105)
+    act(() => clock.seek(1000))
+    expect(view.text()).toBe('100.0 new')
     gsap.globalTimeline.clear()
   })
 

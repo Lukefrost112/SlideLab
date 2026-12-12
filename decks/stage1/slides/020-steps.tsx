@@ -1,7 +1,7 @@
 import { gsap } from 'gsap'
 import { useEffect, useRef } from 'react'
 import { defineSlide, Frame, Reveal, useMotion, useStepValue } from 'slidelab'
-import './020-steps.css'
+import styles from './020-steps.module.css'
 
 function Steps() {
   const marker = useMotion(useStepValue({ first: 0, second: 560, third: 1120 }))
@@ -28,7 +28,7 @@ function Steps() {
         }}
       />
       <div style={{ position: 'absolute', left: 0, top: 300, display: 'flex', gap: 'var(--space-4)', alignItems: 'center' }}>
-        <div className="pulse-dot" />
+        <div className={styles.pulseDot} />
         <div ref={orbit} style={{ width: 120, height: 120, position: 'relative' }}>
           <div style={{ position: 'absolute', left: 48, top: 0, width: 24, height: 24, borderRadius: '50%', background: 'var(--color-accent)' }} />
         </div>

@@ -54,6 +54,77 @@ export function compare(a: Image, b: Image, tile = 24): { worstTile: number; wor
   return { worstTile: Math.round(worstTile * 10) / 10, worstAt, differing }
 }
 
+/**
+ * How wrong the *text* is. `compare` averages whole tiles, and the glyph edges alone (two rasterisers, two ideas of
+ * anti-aliasing and gamma) already give it a noise of 10-25, which hides a text line in the wrong colour (a translucent
+ * overlay tints text in the screenshot, but the PDF draws the text untinted on top of it).
+ * So look only where the text's ink is solid: `back` is the screenshot with the text hidden, `ref` the one with it.
+ * A pixel is solid ink when the text changes it by at least `MIN_INK` and by nearly as much as anything within 3 px.
+ * Edges (anti-aliasing) never qualify; stroke interiors do, and there both rasterisers must give the same colour.
+ * Returns the worst tile's mean difference over its solid-ink pixels (tiles with fewer than 8 of them are skipped).
+ */
+export const MIN_INK = 40
+
+export function compareInk(a: Image, ref: Image, back: Image, tile = 24): { worstInk: number; worstAt: { x: number; y: number }; inkPixels: number } {
+  if (a.w !== ref.w || a.h !== ref.h || back.w !== ref.w || back.h !== ref.h) throw new Error('images differ in size')
+  const { w, h } = ref
+  const ink = new Float32Array(w * h) // how much the text changes each pixel
+  for (let i = 0; i < w * h; i++) {
+    const j = i * 4
+    ink[i] = (Math.abs(ref.data[j]! - back.data[j]!) + Math.abs(ref.data[j + 1]! - back.data[j + 1]!) + Math.abs(ref.data[j + 2]! - back.data[j + 2]!)) / 3
+  }
+  const near = localMax(ink, w, h, 3)
+  const solid = new Uint8Array(w * h)
+  for (let i = 0; i < w * h; i++) solid[i] = ink[i]! >= MIN_INK && ink[i]! >= 0.9 * near[i]! ? 1 : 0
+  const tilesX = Math.ceil(w / tile)
+  const sum = new Float64Array(tilesX * Math.ceil(h / tile))
+  const count = new Uint32Array(sum.length)
+  let inkPixels = 0
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x
+      if (!solid[i] || !solid[i - 1] || !solid[i + 1] || !solid[i - w] || !solid[i + w]) continue // one pixel in from the edge of the solid area
+      const j = i * 4
+      const t = Math.floor(y / tile) * tilesX + Math.floor(x / tile)
+      sum[t]! += (Math.abs(a.data[j]! - ref.data[j]!) + Math.abs(a.data[j + 1]! - ref.data[j + 1]!) + Math.abs(a.data[j + 2]! - ref.data[j + 2]!)) / 3
+      count[t]!++
+      inkPixels++
+    }
+  }
+  let worstInk = 0
+  let worstAt = { x: 0, y: 0 }
+  for (let t = 0; t < sum.length; t++) {
+    if (count[t]! < 8) continue
+    const mean = sum[t]! / count[t]!
+    if (mean > worstInk) {
+      worstInk = mean
+      worstAt = { x: (t % tilesX) * tile, y: Math.floor(t / tilesX) * tile }
+    }
+  }
+  return { worstInk: Math.round(worstInk * 10) / 10, worstAt, inkPixels }
+}
+
+/** Largest value within `r` pixels (a square window), as two 1-D passes. */
+function localMax(v: Float32Array, w: number, h: number, r: number): Float32Array {
+  const tmp = new Float32Array(w * h)
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let m = 0
+      for (let dx = Math.max(0, x - r); dx <= Math.min(w - 1, x + r); dx++) m = Math.max(m, v[y * w + dx]!)
+      tmp[y * w + x] = m
+    }
+  }
+  const out = new Float32Array(w * h)
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let m = 0
+      for (let dy = Math.max(0, y - r); dy <= Math.min(h - 1, y + r); dy++) m = Math.max(m, tmp[dy * w + x]!)
+      out[y * w + x] = m
+    }
+  }
+  return out
+}
+
 // ---- contrast ----
 
 function channel(v: number): number {

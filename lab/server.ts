@@ -25,7 +25,7 @@ export async function existingServer(): Promise<string | null> {
   return (await alive(url, pid)) ? url : null
 }
 
-function freePort(): Promise<number> {
+export function freePort(): Promise<number> {
   return new Promise((ok, fail) => {
     const s = netServer()
     s.once('error', fail)

@@ -1,9 +1,10 @@
 import { createReadStream, existsSync, statSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { resolve, sep } from 'node:path'
+import { basename, dirname, resolve, sep } from 'node:path'
 import type { Plugin, ViteDevServer } from 'vite'
 import { slideIdFromFile } from '../src/core/paths.ts'
 import { addLabsrc } from './labsrc.ts'
+import { themeScopeProblems } from './theme.ts'
 import { deckRoots, displayPath, repoRoot, scanDecks } from './roots.ts'
 import type { DeckEntry, DeckRoot } from './roots.ts'
 
@@ -61,8 +62,16 @@ export function labPlugin(options: LabPluginOptions = {}): Plugin {
     },
 
     transform(code, id) {
-      if (isBuild) return null // source tags are for dev only
       const file = id.split('?')[0]!
+      if (basename(file) === 'theme.css' && roots.some((r) => dirname(dirname(file)) === r.path)) {
+        const deck = basename(dirname(file))
+        const problems = themeScopeProblems(code, deck)
+        if (problems.length > 0) {
+          this.error(`${displayPath(file, roots)}: a deck's theme must only touch its own deck. Put its rules under .stage[data-deck='${deck}'].\n  ${problems.join('\n  ')}`)
+        }
+        return null
+      }
+      if (isBuild) return null // source tags are for dev only
       if (!/\.[jt]sx$/.test(file) || file.includes('node_modules')) return null
       const mine = file.startsWith(resolve(repoRoot, 'src') + sep) || roots.some((r) => file.startsWith(r.path + sep))
       return mine ? addLabsrc(code, file, displayPath(file, roots)) : null
