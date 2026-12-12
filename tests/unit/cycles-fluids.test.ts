@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fluid, FLUID_IDS, C, K } from '../../src/cycles/fluids.ts'
+import { fluid, FLUID_IDS } from '../../src/cycles/fluids.ts'
 import { CHECKS } from '../../lab/data/checks.generated.ts'
 
 // Table interpolation against values straight from CoolProp (lab/data/checks.generated.ts), then published reference points.
@@ -13,7 +13,7 @@ describe('tables against CoolProp, random points', () => {
       let worst = 0
       for (const [T, p, hf, hg, sf, sg] of c.sat as [number, number, number, number, number, number][]) {
         const s = f.satT(T)
-        worst = Math.max(worst, rel(s.p, p * 1000), Math.abs(s.hf - hf * 1000) / 1e5, Math.abs(s.hg - hg * 1000) / 1e5, Math.abs(s.sf - sf * 1000) / 1e3, Math.abs(s.sg - sg * 1000) / 1e3)
+        worst = Math.max(worst, rel(s.p, p! * 1000), Math.abs(s.hf - hf * 1000) / 1e5, Math.abs(s.hg - hg * 1000) / 1e5, Math.abs(s.sf - sf * 1000) / 1e3, Math.abs(s.sg - sg * 1000) / 1e3)
       }
       console.log(id, 'sat worst', worst.toExponential(2))
       expect(worst).toBeLessThan(2e-3)
@@ -21,7 +21,7 @@ describe('tables against CoolProp, random points', () => {
     it(`${id}: single phase (p, T)`, () => {
       let wh = 0, ws = 0, wv = 0
       for (const [p, T, h, s, v] of c.pt as number[][]) {
-        const st = f.pT(p * 1000, T!)
+        const st = f.pT(p! * 1000, T!)
         wh = Math.max(wh, Math.abs(st.h - h! * 1000) / 1000)   // kJ/kg
         ws = Math.max(ws, Math.abs(st.s - s! * 1000))          // J/(kg K)
         wv = Math.max(wv, rel(st.v, v!))

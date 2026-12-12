@@ -126,10 +126,17 @@ export class Fluid {
   /** Saturation line at temperature T (K). */
   satT(T: number): Saturation {
     const s = this.t.sat
-    if (T > s.T[s.T.length - 1]!) throw new OutOfRange(`${this.name}: ${(T - 273.15).toFixed(1)} degC is above the critical temperature (${(this.Tc - 273.15).toFixed(1)} degC)`)
+    const last = s.T[s.T.length - 1]!
+    if (T > last && T < last + 1e-6) T = last // the grid's end is rounded
+    if (T > last) throw new OutOfRange(`${this.name}: ${(T - 273.15).toFixed(1)} degC is above the critical temperature (${(this.Tc - 273.15).toFixed(1)} degC)`)
     const f = (a: readonly number[]) => interp1(s.T, a, T, 'temperature')
     const lp = interp1(s.T, s.p.map(Math.log), T, 'temperature')
     return { T, p: Math.exp(lp) * 1000, hf: f(s.hf) * 1000, hg: f(s.hg) * 1000, sf: f(s.sf) * 1000, sg: f(s.sg) * 1000, vf: f(s.vf), vg: f(s.vg) }
+  }
+
+  /** The whole saturation line on the table's own temperature grid (dense near the critical point), from the lowest temperature up to just under critical. */
+  dome(): Saturation[] {
+    return this.t.sat.T.map((T) => this.satT(T))
   }
 
   /** Saturation temperature (K) at pressure p (Pa). */

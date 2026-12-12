@@ -40,7 +40,7 @@ def make(fid, cp, tlo, span_v, span_l):
     if fid != 'water':
         CP.set_reference_state(cp, 'IIR')
     tc, pc, M = CP.PropsSI('Tcrit', cp), CP.PropsSI('pcrit', cp), CP.PropsSI('molar_mass', cp)
-    tcut = tc - 0.02
+    tcut = tc - 0.005
     # saturation, dense near the critical point
     T = [tc - (tc - tlo) * (1 - i / (NSAT - 1)) ** 2 if i < NSAT - 1 else tcut for i in range(NSAT)]
     T[-1] = tcut
