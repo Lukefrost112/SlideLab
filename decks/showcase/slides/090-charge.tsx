@@ -18,9 +18,10 @@ export default defineSlide({
       <HeatHaze color={tempColor(72)} intensity={0.26} from="bottom" />
       <Thermo slide="charge" />
       <h1 className="sc-h sc-abs" style={{ left: 232, top: 100, fontSize: 118, width: 1500 }}>Most of the heat leaves with the coolant.</h1>
-      <div className="sc-abs sc-sankey" style={{ left: 232, top: 396, width: 1584, height: 548 }}>
+      <div className="sc-abs sc-sankey" style={{ left: 232, top: 340, width: 1584, height: 604 }}>
         <Sankey
           unit="%"
+          labels="outer"
           title="Heat of a fast charge: made in the cells, joints and electronics, then carried away by the coolant, warming the pack, or lost to the air."
           nodes={[
             { id: 'cells', label: 'Inside the cells', color: tempColor(70) },

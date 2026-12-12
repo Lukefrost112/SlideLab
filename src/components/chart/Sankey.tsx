@@ -25,6 +25,8 @@ export interface SankeyProps {
   width?: number
   height?: number
   title?: string
+  /** Where labels go. "right" (default): beside each node, over the ribbons. "outer": first column to the left, last column to the right, middle columns above their node, so no text sits on a ribbon. */
+  labels?: 'right' | 'outer'
 }
 
 /** Flows between stages, as ribbons whose thickness is the amount: where energy, money or material goes. Links can appear by step. */
@@ -34,7 +36,8 @@ export function Sankey(props: SankeyProps) {
 
 function SankeySvg(props: SankeyProps & { width: number; height: number }) {
   const uid = 'sk' + useId().replace(/[^a-zA-Z0-9]/g, '')
-  const pad = { l: 8, r: 330, t: 12, b: 12 }
+  const outer = props.labels === 'outer'
+  const pad = { l: outer ? 330 : 8, r: 330, t: outer ? 84 : 12, b: 12 }
   const layout = sankeyLayout(props.nodes, props.links, { width: props.width - pad.l - pad.r, height: props.height - pad.t - pad.b, nodeWidth: 30, gap: 34 })
   const colorOf = (id: string) => {
     const i = props.nodes.findIndex((n) => n.id === id)
@@ -55,13 +58,16 @@ function SankeySvg(props: SankeyProps & { width: number; height: number }) {
           <Ribbon key={l.index} link={l} colour={colorOf(props.colorBy === 'source' ? l.from : l.to)} at={props.links[l.index]!.at} uid={uid} />
         ))}
         {layout.nodes.map((n) => {
-          const x = n.x + n.w + 18
-          const y = labelY.get(n.id)!
+          const left = outer && n.column === 0
+          const above = outer && n.column > 0 && n.column < lastCol
+          const x = left ? n.x - 18 : above ? n.x : n.x + n.w + 18
+          const y = above ? n.y - 52 : labelY.get(n.id)!
+          const anchor = left ? 'end' : 'start'
           return (
             <g key={n.id}>
               <rect className="sl-sk-node" x={n.x} y={n.y} width={n.w} height={Math.max(2, n.h)} fill={colorOf(n.id)} />
-              <text className="sl-direct sl-halo" x={x} y={y - 16} dominantBaseline="central">{n.label}</text>
-              <text className="sl-sk-value sl-num sl-halo" x={x} y={y + 18} dominantBaseline="central">
+              <text className={outer ? 'sl-direct' : 'sl-direct sl-halo'} textAnchor={anchor} x={x} y={y - 16} dominantBaseline="central">{n.label}</text>
+              <text className={outer ? 'sl-sk-value sl-num' : 'sl-sk-value sl-num sl-halo'} textAnchor={anchor} x={x} y={y + 18} dominantBaseline="central">
                 {formatNumber(n.value, nodeValueStep(n.value))}
                 {props.unit ? ` ${props.unit}` : ''}
               </text>
