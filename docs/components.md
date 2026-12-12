@@ -480,3 +480,26 @@ Not for: stages that are not ordered by one value (use `Cycle` or a list), more 
 
 Errors: stages not going up, `end` not above the last start, a curve with fewer than 2 points, x not going up or outside the axis, a `reveal` outside the axis, a curve that would be shorter than 150 px (make the picture taller or drop the notes).
 PDF: all text is in the picture layer.
+
+### Balance
+Two curves against one axis (heat made against heat taken away, supply against demand). The crossings are **found exactly** (where the two straight pieces meet, not read off a picture), marked with a ring and their value, and the stretches between crossings are shaded in the colour of the curve that is on top, with a word in each stretch that is deep and wide enough. Built on `Plot`: same axes, colours and direct labels at the line ends.
+
+Not for: more than two curves (use `Plot`), curves that do not share an x range (refused).
+
+```tsx
+<Balance x={{ label: 'Temperature', unit: '°C' }} y={{ label: 'Heat', unit: 'kW' }}
+  a={{ label: 'Made', points: made, color: 'accent', at: 'made' }} b={{ label: 'Taken away', points: taken, color: 'accent-2', at: 'taken' }}
+  shade="shade" winLabels={['Heat builds up', 'Cooling wins']} mark="mark" />
+```
+
+| Prop | Meaning |
+|---|---|
+| `a`, `b` | `{ label, points: [x, y][], color?, at? }`; straight between points; the two may have different points |
+| `shade` | Step at which the stretches between crossings are shaded |
+| `winLabels` | `[where a is on top, where b is on top]` |
+| `mark`, `crossLabel` | Step at which crossings are marked; `crossLabel({ x, y })` returns the text (default: x with the axis unit) |
+| `x`, `y` | Axes as in `Plot` |
+
+Also exported: `crossings(a, b)` and `regions(a, b)` (the stretches with who is on top and the exact area between), for numbers on the slide that must agree with the picture (see the demo: the "safe point" figure is the first crossing).
+Errors: a curve with fewer than 2 points, a non-finite value, x not going up, no shared x range.
+PDF: all text is in the picture layer.

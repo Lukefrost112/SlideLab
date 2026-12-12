@@ -137,3 +137,7 @@
 .sl-sg-pic { flex: 1; min-height: 0; width: 100%; display: flex; align-items: flex-start; justify-content: center; overflow: hidden; }
 .sl-sg-note { font-size: var(--text-small); line-height: 1.2; text-align: center; }
 .sl-sg-curve .sl-value { fill: var(--color-fg); }
+
+/* Balance */
+.sl-bal-ring { fill: var(--color-bg); stroke: var(--color-fg); stroke-width: 5px; }
+.sl-bal-drop { stroke: var(--color-fg); stroke-width: 3px; stroke-dasharray: 3 9; stroke-linecap: round; }
