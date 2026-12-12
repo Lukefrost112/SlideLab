@@ -28,6 +28,12 @@ checks after each merge. QA runs on the merged result, not on the separate branc
 | C. 3D | `src/three/`, model tools, their docs | Stage 4 |
 | D. Comments and presenting | `src/shell/`, `lab/comments*`, their docs | Stages 5 and 6 |
 
+### Final review
+
+After the last merge the orchestrator does the integration and a full review itself, not through a worker: reads all the code,
+removes duplicates between tracks, makes the docs match the code, opens every sample slide at every step, and compares the
+exported PDF page by page. The baseline is tagged `v0.1.0` only after that.
+
 ## Scope rule
 
 SlideLab is a general tool and will be open source. Nothing about a particular university, course, team or person belongs in this
