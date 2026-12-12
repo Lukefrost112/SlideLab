@@ -30,10 +30,10 @@ installLab({
     const stepIndex = stepIndexOf(slide.steps, r.step)
     return { deck: r.deck, slide: r.slide, step: slide.steps[stepIndex]!.id, stepIndex }
   },
-  navigate(deck, slide, step) {
+  navigate(deck, slide, step, fresh = true) {
     const known = findSlide(deck, slide)!.steps.map((s) => s.id)
     if (step && !known.includes(step)) throw new Error(`goto: slide "${slide}" has no step "${step}" (steps: ${known.join(', ')})`)
-    return navigate({ kind: 'slide', deck, slide, step: step ?? known[0] }, true)
+    return navigate({ kind: 'slide', deck, slide, step: step ?? known[0] }, fresh)
   },
 })
 

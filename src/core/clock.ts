@@ -87,6 +87,26 @@ export class Clock {
     return end
   }
 
+  /**
+   * When everything scheduled on this clock has finished (ms, never earlier than now), and whether something loops for ever.
+   * `lab video` plays each step's motion up to this time and then holds.
+   */
+  quiet(): { at: number; ambient: boolean } {
+    this.requireManual('quiet')
+    let at = this.ms
+    let ambient = false
+    for (const c of this.gsapChildren()) {
+      if (isInfinite(c)) ambient = true
+      else at = Math.max(at, c.endTime(true) * 1000)
+    }
+    for (const a of cssAnimations()) {
+      const e = Number(a.effect?.getComputedTiming().endTime)
+      if (Number.isFinite(e)) at = Math.max(at, this.startOf(a) + e)
+      else ambient = true
+    }
+    return { at, ambient }
+  }
+
   private rewindInfinite(poster: number): void {
     for (const c of this.gsapChildren()) if (isInfinite(c)) c.totalTime(poster / 1000 - c.startTime())
     for (const a of cssAnimations()) if (!Number.isFinite(Number(a.effect?.getComputedTiming().endTime))) a.currentTime = poster - this.startOf(a)

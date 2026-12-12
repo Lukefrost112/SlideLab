@@ -33,6 +33,18 @@ The two windows follow each other through a `BroadcastChannel` and keep their ow
 
 Open `http://localhost:5173/?record#/<deck>/<slide>/<step>` (or the same on a built site), press `f` for full screen, start the recorder, step with the arrow keys or a clicker. In this mode there is no tool bar, no help, no touch buttons, no comment pins and the cursor is always hidden, except that the laser (`l`) still works if you want a pointer in the video. Keys work as usual, so `d` draws and `b` blacks out if you need them. For a recording with the presenter window on a second screen, open `?presenter` there and keep the recorder on the audience window.
 
+## Record your voice, get a video
+
+You can turn a deck into a finished video with your voice on it, without recording the screen.
+
+1. Write the deck and check it (`npx lab inspect`).
+2. Read each slide aloud into any recorder (a phone is fine) and save one file per slide in `decks/<deck>/audio/`, named after the slide: `intro.m4a`, `numbers.mp3`, `results.wav`. Slide names are the file names in `slides/` without the number and `.tsx`: `020-numbers.tsx` is `numbers`. If a slide has several steps and you want the picture to change at a particular word, record the steps separately: `numbers.first.m4a`, `numbers.second.m4a`.
+3. If you recorded a slide in one go, the steps share its time evenly. To choose, write `decks/<deck>/video.json`: `{ "steps": { "numbers": { "first": 1, "second": 2, "third": 4 } } }` gives the third step four sevenths of the sound.
+4. Run `npx lab video <deck>`. It makes `exports/<deck>.mp4`. Try `--size 720p --fps 30` first for a quick look, and `--from numbers --to results` to redo only a part.
+5. A slide without sound holds for 2.5 seconds after its motion (`--hold 4` changes that).
+
+You need ffmpeg installed once (the command tells you how if it is missing). The picture is made by moving the lab clock frame by frame, so it is smooth even if the computer is slow; it can take a few minutes for a long talk. Everything about the command is in `docs/cli.md`.
+
 ## Not built
 
-Magnifier, `--with-ink` for export (strokes are never in exports), History, Video, `lab status`.
+Magnifier, `--with-ink` for export (strokes are never in exports; they are not in the video either), History, `lab status`.

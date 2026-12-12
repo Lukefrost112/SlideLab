@@ -3,7 +3,7 @@ import { LabError } from './errors.ts'
 export interface Args { positional: string[]; flags: Map<string, string | true> }
 
 /** Flags that take a value; every other --flag is a switch. */
-const WITH_VALUE = new Set(['deck', 'decks', 'gpu', 'slides', 'max-mb', 'out', 'root', 'as', 'port'])
+const WITH_VALUE = new Set(['deck', 'decks', 'gpu', 'slides', 'max-mb', 'out', 'root', 'as', 'port', 'fps', 'size', 'hold', 'from', 'to'])
 
 export function parseArgs(argv: string[]): Args {
   const positional: string[] = []

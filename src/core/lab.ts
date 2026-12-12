@@ -21,6 +21,14 @@ export interface LabApi {
   ready(timeoutMs?: number): Promise<void>
   goto(slide: string, step?: string): Promise<void>
   seek(ms: number): Promise<void>
+  /**
+   * Video: show a slide at a step without settling it, so its motion is still to come. `fresh` mounts from scratch and
+   * starts the clock at 0; otherwise the move is a navigation like a key press (a step, or a slide with its transition)
+   * starting at the current clock time. Waits for fonts and images with the clock standing still.
+   */
+  play(slide: string, step: string, fresh?: boolean): Promise<void>
+  /** Video: move the clock to `ms`, draw, and say when the motion ends. */
+  frame(ms: number): Promise<{ at: number; ambient: boolean }>
   state(): LabState
   probe(): SlideProbe
 }
@@ -28,7 +36,7 @@ export interface LabApi {
 /** What the shell offers the lab: where we are and a way to go somewhere (as a fresh mount). */
 export interface LabNav {
   current(): { deck: string; slide: string; step: string; stepIndex: number } | null
-  navigate(deck: string, slide: string, step?: string): number // returns the mount epoch
+  navigate(deck: string, slide: string, step?: string, fresh?: boolean): number // returns the mount epoch; fresh (default) mounts from scratch
 }
 
 declare global {
@@ -141,6 +149,46 @@ export function installLab(nav: LabNav): void {
     await frames(2)
   }
 
+  async function play(slide: string, step: string, fresh = false): Promise<void> {
+    if (!manual) throw new Error('play() only works in manual mode (add ?mode=still)')
+    const cur = nav.current()
+    const [deck, id] = slide.includes('/') ? (slide.split('/') as [string, string]) : [cur?.deck, slide]
+    const target = deck ? findSlide(deck, id!) : undefined
+    if (!deck || !target) throw new Error(`play: no slide "${slide}"`)
+    if (target.error) throw new Error(problemLine(target.file, target.error))
+    if (fresh) {
+      resetAssets()
+      clock.reset()
+    }
+    nav.navigate(deck, id!, step, fresh)
+    const start = performance.now()
+    const here = () => {
+      const el = document.querySelector('[data-lab-slide]')
+      return el?.getAttribute('data-slide') === id && el.getAttribute('data-step') === step
+    }
+    while (!here()) {
+      if (performance.now() - start > 10000) throw new Error(`play: slide "${slide}" did not mount`)
+      await frames(1)
+    }
+    shown(slide)
+    await frames(2)
+    await document.fonts.ready
+    await waitImages(15000)
+    await waitAssets(15000)
+    await frames(2)
+    clock.draw()
+    await frames(2)
+    shown(slide)
+  }
+
+  async function frame(ms: number): Promise<{ at: number; ambient: boolean }> {
+    clock.seek(ms)
+    await frames(1)
+    clock.draw()
+    await frames(1)
+    return clock.quiet()
+  }
+
   function state(): LabState {
     const cur = nav.current()
     return {
@@ -154,5 +202,5 @@ export function installLab(nav: LabNav): void {
     }
   }
 
-  window.__lab = { ready, goto, seek, state, probe }
+  window.__lab = { ready, goto, seek, play, frame, state, probe }
 }

@@ -39,7 +39,7 @@ In this order. One starts when a worker is free; nothing here may delay a fix to
 1. **One continuous zoom.** Nested 3D models in one scene: vehicle, pack, module, cell, phase change material. The camera flies between scales without a cut. Needs a neutral car model and a cell close-up.
 2. **Failure and what-if scenes.** Heat spreading from one cell to its neighbours, with and without a barrier, calculated with the live models.
 3. **Side by side.** The same 3D model twice with one camera: two designs, or before and after, with a draggable divider.
-4. **Video export** (`lab video`) with frame-exact motion, and **narration**: one audio file per slide, steps timed to it.
+4. **Video export** (`lab video`) with frame-exact motion, and **narration**: one audio file per slide or step, steps timed to it. Done, see `docs/cli.md`.
 5. **Deck review** (`lab review <deck>`): one contact sheet and one report over the whole deck: story order, repeated layouts, text size, colour use, unlabelled numbers, missing sources, talk length from the notes.
 6. **Readable version**: the same deck as a page to scroll through, with the notes as text. For people who missed the talk.
 7. **Model on your own phone**: a QR code opens one 3D model alone, light enough for a phone.

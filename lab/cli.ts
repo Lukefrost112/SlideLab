@@ -8,6 +8,7 @@ import { claim, readClaim, release } from './claims.ts'
 import { LabError } from './errors.ts'
 import { buildDecks } from './build.ts'
 import { commentsCmd } from './comments-cli.ts'
+import { deckRoots, scanDecks } from './roots.ts'
 import { newDeck, newSlide } from './scaffold.ts'
 import { existingServer, startServer, withServer } from './server.ts'
 import { parseSpec } from './spec.ts'
@@ -21,6 +22,8 @@ const HELP = `lab: SlideLab command line.  Usage: npx lab <command> [args]
                                Writes .lab/inspect/<deck>/<slide>@<step>.png and .json. Exit 1 if any error.
   export <deck> [--slides a,b] [--max-mb 10] [--gpu off]
                                PDF at exports/<deck>.pdf. Each page is checked against the screenshot.
+  video <deck> [--out file.mp4] [--fps 60] [--size 1080p] [--hold 2.5] [--slides a,b] [--from s[@step]] [--to s[@step]]
+                               MP4 of the deck: motion exact, each step held, sound from decks/<deck>/audio/. Needs ffmpeg.
   build <deck...> [--out dir]  Static site with only those decks, relative paths (default dist/<deck>).
   site [--decks a,b] [--out dir]
                                The demo website: landing page + decks under demo/ (default dist/site).
@@ -138,6 +141,36 @@ async function exportCmd(args: Args): Promise<number> {
   }
 }
 
+async function videoCmd(args: Args): Promise<number> {
+  const deck = args.positional[1]
+  if (!deck) throw new LabError('Usage: npx lab video <deck> [--out file.mp4] [--fps 60] [--size 720p] [--hold 2.5] [--slides a,b] [--from slide[@step]] [--to slide[@step]]')
+  const slides = flag(args, 'slides')?.split(',').map((s) => s.trim()).filter(Boolean)
+  if (flag(args, 'slides') !== undefined && slides?.length === 0) throw new LabError('--slides needs slide ids, e.g. --slides intro,results')
+  const fps = numberFlag(args, 'fps', { min: 1, max: 120, integer: true })
+  const hold = numberFlag(args, 'hold', { min: 0, max: 600 })
+  const { findFfmpeg } = await import('./ffmpeg.ts')
+  const ffmpeg = findFfmpeg() // before the browser: a missing ffmpeg should fail in a second
+  const entry = scanDecks(deckRoots()).find((d) => d.id === deck)
+  const { launchBrowser } = await import('./browser.ts')
+  const { renderVideo } = await import('./video.ts')
+  const { browser, renderer } = await launchBrowser(flag(args, 'gpu') === 'off' ? 'off' : 'auto')
+  try {
+    return await withServer(async (url) => {
+      const decks = await fetchDecks(url)
+      if (!entry) throw new LabError(`No deck "${deck}". Decks: ${decks.map((d) => d.id).join(', ') || '(none)'}`)
+      const out = resolve(flag(args, 'out') ?? `exports/${deck}.mp4`)
+      console.log(`making ${out}  (${renderer}; ffmpeg: ${ffmpeg.path})`)
+      const r = await renderVideo({ baseUrl: url, browser, decks, deck, deckDir: entry.dir, slides, fps, size: flag(args, 'size'), hold, from: flag(args, 'from'), to: flag(args, 'to'), out, ffmpeg, log: (l) => console.log(l) })
+      const sounds = r.starts.filter((s) => s.sound).length
+      console.log(`done: ${r.file}\n  ${r.width}x${r.height}, ${r.fps} fps, ${Math.floor(r.seconds / 60)}:${String(Math.round(r.seconds % 60)).padStart(2, '0')} long, ${r.frames} frames (${r.captured} pictures taken), ${r.steps} steps${sounds ? `, ${sounds} sound file${sounds === 1 ? '' : 's'}` : ''}`)
+      for (const w of r.warnings) console.log(`  warning: ${w}`)
+      return 0
+    })
+  } finally {
+    await browser.close()
+  }
+}
+
 async function build(args: Args): Promise<void> {
   const ids = args.positional.slice(1)
   if (ids.length === 0) throw new LabError('Usage: npx lab build <deck...> [--out dir]')
@@ -185,6 +218,8 @@ async function main(): Promise<number> {
       return inspectCmd(args)
     case 'export':
       return exportCmd(args)
+    case 'video':
+      return videoCmd(args)
     case 'build':
       await build(args)
       return 0
