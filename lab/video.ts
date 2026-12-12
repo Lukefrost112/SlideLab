@@ -164,6 +164,7 @@ export async function renderVideo(o: VideoOptions): Promise<VideoReport> {
     let last: Buffer | null = null
     const t0 = Date.now()
     let lastLog = 0
+    const prof = { frame: 0, shot: 0, write: 0 }
     const plannedSeconds = plan.reduce((n, p) => n + (p.atLeast ?? p.hold), 0)
     let donePlanned = 0
 
@@ -194,13 +195,19 @@ export async function renderVideo(o: VideoOptions): Promise<VideoReport> {
             frame++
             continue
           }
+          const a0 = Date.now()
           q = await page.evaluate((ms) => window.__lab.frame(ms), tStart + k * dt)
+          prof.frame += Date.now() - a0
         }
+        const b0 = Date.now()
         const shot = await page.screenshot({ type: 'jpeg', quality: QUALITY })
+        prof.shot += Date.now() - b0
         captured++
         same = last && shot.equals(last) ? same + 1 : 0
         last = shot
+        const c0 = Date.now()
         await enc.write(shot)
+        prof.write += Date.now() - c0
         frame++
         const now = Date.now()
         if (now - lastLog > 2000) {
@@ -214,6 +221,7 @@ export async function renderVideo(o: VideoOptions): Promise<VideoReport> {
     }
     await enc.end()
     enc = null
+    if (process.env.LAB_VIDEO_PROFILE) log(`  time in: clock ${prof.frame} ms, screenshots ${prof.shot} ms, encoder pipe ${prof.write} ms, for ${captured} pictures`)
 
     if (hasSound) {
       const files = starts.filter((s) => s.sound).map((s) => ({ file: s.sound!, frame: s.frame }))
