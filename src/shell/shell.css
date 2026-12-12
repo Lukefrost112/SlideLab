@@ -19,6 +19,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-f
 .cards a { display: flex; flex-direction: column; gap: .5rem; padding: 1.25rem; border: 1px solid #334155; border-radius: .75rem; text-decoration: none; color: inherit; }
 .grid { grid-template-columns: repeat(auto-fill, 384px); }
 .grid a { display: flex; flex-direction: column; gap: .5rem; text-decoration: none; color: inherit; }
+@media (max-width: 480px) {
+  .page { padding: 1.25rem 1rem 2rem; }
+  .page h1 { font-size: 1.75rem; }
+  .grid { grid-template-columns: 100%; }
+}
 .thumb { position: relative; overflow: hidden; border: 1px solid #334155; border-radius: .5rem; }
 
 /* A slide that cannot be shown, and the notes about it in the lists. Plain on purpose: it must work when nothing else does. */
@@ -31,3 +36,30 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-f
 .problem-message { margin: 0; font-size: 32px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; }
 .page .problem-note { display: block; color: #fca5a5; font-size: .8rem; overflow-wrap: anywhere; font-family: 'JetBrains Mono', ui-monospace, monospace; }
 .grid .problem-note { max-width: 384px; }
+
+/* Buttons for phones and tablets (TouchNav.tsx). Only where the main pointer is a finger. */
+.touch-nav { display: none; }
+@media (pointer: coarse) {
+  html, body { overscroll-behavior: none; }
+  .viewport { touch-action: pan-y pinch-zoom; }
+  .touch-nav {
+    position: fixed; inset: auto 0 0 0; z-index: 10; display: flex; align-items: center; justify-content: space-between;
+    padding: 8px max(12px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); color: #e5e7eb; font-size: 17px; font-variant-numeric: tabular-nums;
+  }
+  .touch-nav button { width: 56px; height: 56px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 14px; background: rgb(38 38 42 / .72); color: inherit; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .touch-nav button:active { background: #52525b; }
+  .touch-nav button:disabled { opacity: .3; }
+  .touch-nav [data-do='back'], .touch-nav [data-do='next'] { width: 80px; }
+}
+/* Held sideways, the free space is left and right of the slide. */
+@media (pointer: coarse) and (min-aspect-ratio: 16/9) {
+  .touch-nav { inset: 0; display: block; padding: 0; pointer-events: none; }
+  .touch-nav > * { position: absolute; pointer-events: auto; }
+  .touch-nav button, .touch-nav [data-do='back'], .touch-nav [data-do='next'] { width: 52px; }
+  .touch-nav [data-do='back'], .touch-nav [data-do='next'] { height: 96px; top: calc(50% - 48px); }
+  .touch-nav [data-do='slides'] { top: 12px; }
+  .touch-nav [data-do='full'] { top: 12px; }
+  .touch-nav [data-do='slides'], .touch-nav [data-do='back'] { left: max(12px, env(safe-area-inset-left)); }
+  .touch-nav [data-do='full'], .touch-nav [data-do='next'] { right: max(12px, env(safe-area-inset-right)); }
+  .touch-nav [data-do='count'] { bottom: 14px; right: max(12px, env(safe-area-inset-right)); width: 52px; text-align: center; font-size: 13px; }
+}
