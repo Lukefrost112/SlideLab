@@ -3,16 +3,14 @@ import { gsap } from 'gsap'
 import type { MasterProps } from 'slidelab'
 import { rampGradient } from './ramp.ts'
 import { scoreByTitle } from './score.ts'
+import { SCALE, yOfTemp } from './scale.ts'
 import { useThermoStore } from './thermo.tsx'
 
 // The deck's own master: a slim vertical temperature scale on the left edge with a marker for the temperature
 // the current slide is about. The marker follows the lab clock (gsap), so it seeks, settles and reverses like everything else.
 
-const LO = -20
-const HI = 80
-const TOP = 112
-const BOTTOM = 936
-const yOf = (t: number) => BOTTOM - ((Math.min(HI, Math.max(LO, t)) - LO) / (HI - LO)) * (BOTTOM - TOP)
+const { lo: LO, hi: HI, top: TOP, bottom: BOTTOM } = SCALE
+const yOf = (t: number) => yOfTemp(Math.min(HI, Math.max(LO, t)))
 const TICKS = [-20, 0, 20, 40, 60, 80]
 const two = (n: number) => String(n).padStart(2, '0')
 
