@@ -3,7 +3,7 @@ import { Canvas, useThree } from '@react-three/fiber'
 import type { RootState } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
-import { Box3, Vector3 } from 'three'
+import { Box3, Vector2, Vector3 } from 'three'
 import type { Object3D, PerspectiveCamera } from 'three'
 import { trackAsset } from '../core/assets.ts'
 import { clock } from '../core/clock.ts'
@@ -67,6 +67,78 @@ export function Scene(props: SceneProps) {
 
 const reported = new Set<string>()
 
+/** Live use only: drag to turn the model, wheel to move in and out, hover for a part's name, `0` to go back to the step's view. */
+function attachPointer(canvas: HTMLCanvasElement, runtime: SceneRuntime): () => void {
+  let drag: { x: number; y: number } | null = null
+  let lastPick = 0
+  const ndc = (e: PointerEvent | MouseEvent) => {
+    const r = canvas.getBoundingClientRect()
+    return new Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1))
+  }
+  let moved = 0
+  const down = (e: PointerEvent) => {
+    if (e.button !== 0) return
+    moved = 0
+    drag = { x: e.clientX, y: e.clientY }
+    canvas.setPointerCapture(e.pointerId)
+    canvas.style.cursor = 'grabbing'
+  }
+  const move = (e: PointerEvent) => {
+    const rig = runtime.rig
+    if (!rig) return
+    if (drag) {
+      moved += Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y)
+      const o = rig.orbit
+      o.yaw -= ((e.clientX - drag.x) / canvas.clientHeight) * Math.PI
+      o.pitch += ((e.clientY - drag.y) / canvas.clientHeight) * Math.PI * 0.8
+      drag = { x: e.clientX, y: e.clientY }
+      runtime.hover = null
+      return
+    }
+    const now = performance.now()
+    if (now - lastPick < 50) return // ray-casting a full pack costs a few milliseconds: not on every pointer event
+    lastPick = now
+    const part = runtime.camera ? rig.pick(ndc(e), runtime.camera) : null
+    runtime.hover = part ? { part, x: e.clientX, y: e.clientY } : null
+    canvas.style.cursor = part ? 'pointer' : 'grab'
+  }
+  const up = (e: PointerEvent) => {
+    drag = null
+    canvas.releasePointerCapture?.(e.pointerId)
+    canvas.style.cursor = 'grab'
+  }
+  const leave = () => { runtime.hover = null }
+  // A drag ends with a click, which would advance the slide: swallow it.
+  const click = (e: MouseEvent) => { if (moved > 4) { e.stopPropagation(); e.preventDefault(); moved = 0 } }
+  const wheel = (e: WheelEvent) => {
+    const rig = runtime.rig
+    if (!rig) return
+    e.preventDefault()
+    rig.orbit.zoom = Math.min(1.8, Math.max(0.45, rig.orbit.zoom * Math.exp(e.deltaY * 0.001)))
+  }
+  const key = (e: KeyboardEvent) => {
+    if (e.key === '0' && !e.metaKey && !e.ctrlKey && !e.altKey) runtime.rig?.resetView()
+  }
+  canvas.style.cursor = 'grab'
+  canvas.style.touchAction = 'none'
+  canvas.addEventListener('pointerdown', down)
+  canvas.addEventListener('pointermove', move)
+  canvas.addEventListener('pointerup', up)
+  canvas.addEventListener('pointerleave', leave)
+  canvas.addEventListener('click', click, true)
+  canvas.addEventListener('wheel', wheel, { passive: false })
+  addEventListener('keydown', key)
+  return () => {
+    canvas.removeEventListener('pointerdown', down)
+    canvas.removeEventListener('pointermove', move)
+    canvas.removeEventListener('pointerup', up)
+    canvas.removeEventListener('pointerleave', leave)
+    canvas.removeEventListener('click', click, true)
+    canvas.removeEventListener('wheel', wheel)
+    removeEventListener('keydown', key)
+  }
+}
+
 /** Inside the canvas: hook the scene up to the clock and to the probe. */
 function Bridge(props: { src: string; runtime: SceneRuntime }) {
   const get = useThree((s) => s.get)
@@ -87,9 +159,11 @@ function Bridge(props: { src: string; runtime: SceneRuntime }) {
       },
     })
     const unregister = registerScene(() => describe(get(), props.src, runtime))
+    const live = clock.mode === 'live' ? attachPointer(get().gl.domElement, runtime) : () => {}
     return () => {
       off()
       unregister()
+      live()
     }
   }, [get, props.src, props.runtime])
   return null

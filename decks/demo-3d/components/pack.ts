@@ -37,7 +37,7 @@ export const pack = defineRig({
     top: { position: [0.35, 2.3, 1.2], target: [0, 0.03, 0], fov: 28 },
   },
   states: {
-    assembled: { camera: { fit: 'all', from: 'hero', margin: 1.1 } },
+    assembled: { camera: { fit: 'all', from: 'hero', margin: 0.95 } },
     exploded: {
       camera: { fit: 'all', from: 'low', margin: 1.0 },
       explode: { axis: 'y', gap: 0.11, stagger: 0.5, follow: { servicePlug: 'tray', coolantPorts: 'coolantPlate' } },

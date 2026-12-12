@@ -321,7 +321,7 @@ export function buildBatteryPack(params: Partial<PackParams> = {}): Object3D {
   const ex = L.electronicsX
   const housingH = y.postTop + 0.004 - y.floorTop
   const housing = mesh('BMS_Housing', roundedBox(L.electronicsW - 0.02, housingH, L.innerZ * 0.72, 0.003), m.box, [ex, y.floorTop + housingH / 2, 0])
-  const conn = (name: string, z: number) => mesh(name, roundedBox(0.03, 0.026, 0.06, 0.002), m.connector, [ex - (L.electronicsW - 0.02) / 2 - 0.015, y.floorTop + housingH * 0.55, z])
+  const conn = (name: string, z: number) => mesh(name, roundedBox(0.02, 0.026, 0.06, 0.002), m.connector, [ex - (L.electronicsW - 0.02) / 2 - 0.005, y.floorTop + housingH * 0.55, z])
   const contactor = mesh('Contactor', roundedBox(0.09, 0.05, 0.09, 0.004), m.accent, [ex, y.floorTop + 0.025, L.innerZ / 2 - T.clear - 0.06])
   const electronics = group('Electronics', housing, conn('Connector_A', -0.15), conn('Connector_B', 0.1), contactor)
   root.add(electronics)

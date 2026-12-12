@@ -48,6 +48,8 @@ export class SceneRuntime {
   camera: PerspectiveCamera | null = null
   /** The part of the stage the model may use (set by <Scene frame>). */
   frame: FrameInsets | undefined = undefined
+  /** What the pointer is over (live use only): the part's name and where, in screen pixels. */
+  hover: { part: string; x: number; y: number } | null = null
   /** The rig that gets the labels and the camera when a component does not name one. */
   get rig(): RigRuntime | null {
     return [...this.rigs][0] ?? null

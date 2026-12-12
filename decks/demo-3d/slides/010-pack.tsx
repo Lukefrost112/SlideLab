@@ -12,6 +12,9 @@ function Heading(p: { at: string; until?: string; kicker: string; title: string 
   )
 }
 
+/** What the pointer tip says when a part is hovered. */
+const NAMES = { electronics: 'Control electronics', coolantPlate: 'Cooling plate', modules: 'Cell module', cans: 'Steel can', windings: 'Electrode winding', pads: 'Thermal pad', sidePlates: 'Side plate', strips: 'Nickel strip', holders: 'Cell holder', crossMembers: 'Cross member', plateTop: 'Plate top sheet', ventValve: 'Vent valve', servicePlug: 'Service plug', coolantPorts: 'Coolant port' }
+
 export default defineSlide({
   title: 'Inside the pack',
   steps: ['assembled', 'exploded', 'cutaway', 'detail', 'temperatures', 'coolant'],
@@ -21,7 +24,7 @@ export default defineSlide({
     <>
       {/* The left of the stage is for the text and the right for the labels; the model stays in between. */}
       <Scene frame={{ left: 0.3, right: 0.24 }}>
-        <Rig rig={pack} object={() => buildBatteryPack()} state={{ assembled: 'assembled', exploded: 'exploded', cutaway: 'cutaway', detail: 'detail', temperatures: 'temperatures', coolant: 'coolant' }} />
+        <Rig rig={pack} names={NAMES} object={() => buildBatteryPack()} state={{ assembled: 'assembled', exploded: 'exploded', cutaway: 'cutaway', detail: 'detail', temperatures: 'temperatures', coolant: 'coolant' }} />
         <PartLabel part="lid" at="exploded" until="cutaway" side="right">Lid</PartLabel>
         <PartLabel part="seal" at="exploded" until="cutaway" side="right">Seal</PartLabel>
         <PartLabel part="modules" at="exploded" until="cutaway" side="right">Cell modules</PartLabel>

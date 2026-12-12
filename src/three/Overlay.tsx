@@ -53,6 +53,18 @@ function place(
 ): void {
   const W = el.offsetWidth, H = el.offsetHeight
   if (W === 0 || H === 0) return
+  const tip = el.querySelector<HTMLElement>('[data-lab3d-tip]')
+  if (tip) {
+    const h = runtime.hover
+    const rig = runtime.rig
+    if (h && rig) {
+      const r = el.getBoundingClientRect()
+      const k = r.width / W
+      if (tip.textContent !== rig.title(h.part)) tip.textContent = rig.title(h.part)
+      tip.style.transform = `translate(${Math.round((h.x - r.left) / k + 18)}px, ${Math.round((h.y - r.top) / k + 18)}px)`
+      tip.style.visibility = 'visible'
+    } else tip.style.visibility = 'hidden'
+  }
   const project = (v: Vector3) => {
     tmp.copy(v).project(camera)
     return { x: ((tmp.x + 1) / 2) * W, y: ((1 - tmp.y) / 2) * H, z: tmp.z }
