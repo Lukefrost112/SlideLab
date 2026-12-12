@@ -2,7 +2,7 @@ import { createReadStream, existsSync, statSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { resolve } from 'node:path'
 import { isCommentId, parseNewComment, STATUSES } from '../src/shell/comment-types.ts'
-import { addReply, commentsDirOf, createComment, findDeckEntry, listComments } from './comments.ts'
+import { addReply, commentsDirOf, createComment, editText, findDeckEntry, listComments } from './comments.ts'
 import { queueShot } from './comments-shot.ts'
 import { LabError } from './errors.ts'
 import { deckRoots, scanDecks } from './roots.ts'
@@ -100,6 +100,13 @@ export async function handleComments(req: IncomingMessage, res: ServerResponse, 
       if (status !== undefined && !STATUSES.includes(status as never) && status !== 'reopen') return send(res, 400, { error: 'status must be open, done or wontfix' }), true
       const kind = status === undefined ? 'reply' : status === 'done' ? 'done' : status === 'wontfix' ? 'wontfix' : 'reopen'
       const comment = await addReply(deck, parts[1]!, { author: String(body.author ?? ''), text: String(body.text ?? ''), kind })
+      ctx.notify(deck.id)
+      return send(res, 200, { comment }), true
+    }
+    // POST /api/comments/<deck>/<id>/edit  { author, text }
+    if (parts.length === 3 && parts[2] === 'edit') {
+      const deck = findDeckEntry(parts[0]!, entries)
+      const comment = await editText(deck, parts[1]!, { author: String(body.author ?? ''), text: String(body.text ?? '') })
       ctx.notify(deck.id)
       return send(res, 200, { comment }), true
     }

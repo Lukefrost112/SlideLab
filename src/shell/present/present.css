@@ -1,0 +1,98 @@
+/* Presenting: pointer tools in the audience window, the presenter window. Dark glass with a hairline edge reads on any slide colour,
+   one accent (pink, as in the comment tools). Nothing is drawn until a tool is used, and nothing in still mode. */
+.pt-btn, .pt-sep, .pt-dock, .pt-help, .pr { --pt-ink: #eef1f6; --pt-dim: #a4adbd; --pt-bg: rgba(15, 17, 24, 0.94); --pt-line: rgba(255, 255, 255, 0.16); --pt-accent: #ff2d95; }
+.pt-mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+/* surfaces */
+.pt-surface { pointer-events: none; z-index: 8000; }
+.pt-surface[data-frame='viewport'] { position: fixed; inset: 0; }
+.pt-surface[data-frame='box'] { position: absolute; inset: 0; }
+.pt-cv { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.pt-hl, .pt-live[data-tool='highlighter'] { opacity: 0.4; }
+.pt-pen, .pt-live[data-tool='pen'] { filter: drop-shadow(0 0 1.2px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 1px rgba(0, 0, 0, 0.55)); }
+.pt-capture { position: absolute; inset: 0; pointer-events: auto; touch-action: none; }
+.pt-black { position: fixed; inset: 0; z-index: 9600; background: #000; cursor: none; }
+
+/* the pointer goes away while nobody moves it, and in a recording */
+html.lab-idle:not(.lab-commenting), html.lab-idle:not(.lab-commenting) *, html.lab-rec, html.lab-rec * { cursor: none !important; }
+
+/* bar */
+.pt-dock {
+  position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 9010; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 12px;
+  background: var(--pt-bg); border: 1px solid var(--pt-line); backdrop-filter: blur(10px); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); transition: opacity 0.25s; max-width: calc(100vw - 16px); overflow-x: auto;
+}
+.pt-dock[data-idle='true'] { opacity: 0; pointer-events: none; }
+.pt-btn {
+  display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--pt-ink); cursor: pointer; flex: none;
+}
+.pt-btn:hover { background: rgba(255, 255, 255, 0.1); }
+.pt-btn:focus-visible { outline: 2px solid var(--pt-accent); outline-offset: -2px; }
+.pt-btn[aria-pressed='true'] { background: var(--pt-accent); color: #fff; }
+.pt-dot span { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5); }
+.pt-dot[aria-pressed='true'] { background: rgba(255, 255, 255, 0.16); }
+.pt-dot[aria-pressed='true'] span { box-shadow: 0 0 0 2px var(--pt-accent); }
+.pt-sep { width: 1px; height: 24px; margin: 0 4px; background: var(--pt-line); flex: none; }
+
+/* help and jump */
+.pt-help { position: fixed; inset: 0; z-index: 9700; display: grid; place-items: center; background: rgba(0, 0, 0, 0.5); color: var(--pt-ink); font: 15px/1.4 'Inter', system-ui, sans-serif; }
+.pt-help-card { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; padding: 20px 24px; border-radius: 14px; background: var(--pt-bg); border: 1px solid var(--pt-line); }
+.pt-help h2 { margin: 0 0 12px; font: 600 18px 'Inter', sans-serif; }
+.pt-help dl { margin: 0; display: grid; gap: 4px; }
+.pt-help dl > div { display: grid; grid-template-columns: 190px 1fr; gap: 12px; }
+.pt-help dt { color: #fff; font-size: 13px; }
+.pt-help dd { margin: 0; color: var(--pt-dim); }
+.pt-note { margin: 14px 0 0; color: var(--pt-dim); font-size: 13px; }
+.pt-jump-wrap { position: fixed; inset: 0; z-index: 9650; display: flex; justify-content: center; padding-top: 12vh; background: rgba(0, 0, 0, 0.35); }
+.pt-jump { position: relative; width: min(460px, calc(100vw - 32px)); font: 15px/1.4 'Inter', system-ui, sans-serif; color: #eef1f6; }
+.pt-jump-input { width: 100%; height: 48px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(15, 17, 24, 0.96); color: #fff; font: 17px 'Inter', sans-serif; }
+.pt-jump-input:focus { outline: 2px solid #ff2d95; }
+.pt-jump-list { list-style: none; margin: 6px 0 0; padding: 4px; border-radius: 10px; background: rgba(15, 17, 24, 0.96); border: 1px solid rgba(255, 255, 255, 0.16); }
+.pt-jump-list button { width: 100%; text-align: left; padding: 8px 10px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.pt-jump-list button[data-first='true'] { background: rgba(255, 45, 149, 0.28); }
+.pt-jump-list button:hover { background: rgba(255, 255, 255, 0.12); }
+.pt-jump-list .pt-mono { display: inline-block; min-width: 2.2em; color: #a4adbd; }
+
+/* the presenter window */
+.pr { position: fixed; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); background: #0c0e13; color: var(--pt-ink); font: 15px/1.45 'Inter', system-ui, sans-serif; }
+.pr * { box-sizing: border-box; }
+.pr-top { display: flex; align-items: center; gap: 22px; padding: 10px 18px; border-bottom: 1px solid #20242e; }
+.pr-where { margin: 0; color: var(--pt-dim); }
+.pr-where b { color: #fff; font-weight: 600; }
+.pr-time { display: flex; align-items: baseline; gap: 12px; margin-left: auto; }
+.pr-elapsed { font: 700 40px/1 'JetBrains Mono', monospace; letter-spacing: -0.02em; }
+.pr-pace { font: 600 15px 'Inter', sans-serif; padding: 2px 10px; border-radius: 99px; background: #20242e; }
+.pr-pace[data-state='behind'] { background: #5c2a12; color: #ffc8a8; }
+.pr-pace[data-state='ahead'] { background: #123d29; color: #a8f0c8; }
+.pr-pace[data-state='on-time'] { background: #1d3a5c; color: #b8d8ff; }
+.pr-clock { font: 500 22px 'JetBrains Mono', monospace; color: var(--pt-dim); }
+.pr-ctl { display: flex; gap: 6px; align-items: center; }
+.pr-b { height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #2a2f3b; background: #151922; color: inherit; font: 14px 'Inter', sans-serif; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.pr-b:hover { background: #1d2230; }
+.pr-b[aria-pressed='true'] { background: var(--pt-accent); border-color: transparent; color: #fff; }
+.pr-b:focus-visible, .pr-input:focus-visible { outline: 2px solid var(--pt-accent); outline-offset: 1px; }
+.pr-input { width: 64px; height: 36px; padding: 0 8px; border-radius: 8px; border: 1px solid #2a2f3b; background: #0f121a; color: inherit; font: 14px 'JetBrains Mono', monospace; }
+.pr-main { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); gap: 18px; padding: 16px 18px 18px; min-height: 0; }
+.pr-left, .pr-right { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.pr-label { margin: 0 0 6px; color: var(--pt-dim); font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; }
+.pr-pic { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 8px; border: 1px solid #2a2f3b; background: #000; }
+.pr-pic .stage { position: absolute; left: 0; top: 0; }
+.pr-pic[data-live='true'] { border-color: #3a4152; }
+.pr-tools { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; padding: 4px; border-radius: 12px; background: #151922; border: 1px solid #2a2f3b; width: fit-content; max-width: 100%; }
+.pr-slidebar { display: flex; align-items: center; gap: 12px; color: var(--pt-dim); }
+.pr-bar { flex: 1; height: 6px; border-radius: 3px; background: #20242e; overflow: hidden; }
+.pr-bar > i { display: block; height: 100%; background: #4b8bf4; }
+.pr-bar[data-over='true'] > i { background: #e5762f; }
+.pr-next { width: 100%; max-width: 420px; cursor: pointer; }
+.pr-end { display: grid; place-items: center; color: var(--pt-dim); aspect-ratio: 16 / 9; border: 1px dashed #2a2f3b; border-radius: 8px; max-width: 420px; }
+.pr-notes { flex: 1; min-height: 0; overflow: auto; padding: 14px 16px; border-radius: 10px; background: #11141c; border: 1px solid #20242e; font-size: clamp(22px, 2.3vw, 36px); line-height: 1.42; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pr-notes h3 { margin: 0 0 4px; font: 600 12px 'Inter', sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--pt-dim); }
+.pr-notes p { margin: 0 0 14px; }
+.pr-none { color: #5f6678; }
+.pr-flag { padding: 2px 10px; border-radius: 6px; background: var(--pt-accent); color: #fff; font-weight: 600; }
+.pr .pt-jump { max-width: none; }
+
+@media (pointer: coarse) {
+  .touch-nav { z-index: 9100; }
+  .pt-dock { bottom: 92px; }
+}
+@media (max-width: 900px) { .pr-main { grid-template-columns: minmax(0, 1fr); overflow: auto; } .pr-top { flex-wrap: wrap; } }

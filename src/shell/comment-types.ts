@@ -49,6 +49,8 @@ export interface DesignComment {
   /** Where the pin sits, in stage pixels. */
   point: { x: number; y: number }
   replies: CommentReply[]
+  /** Set when the author changed the words after saving. */
+  editedAt?: string
   /** File name of the cropped picture next to the comment file, once made. */
   screenshot?: string
   screenshotError?: string
