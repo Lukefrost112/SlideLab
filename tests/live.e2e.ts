@@ -247,7 +247,7 @@ for (const vp of [{ width: 960, height: 540 }, { width: 1280, height: 600 }, { w
     await ctx.close()
   }
   for (const c of cases) {
-    const { page, ctx } = await live(`#/demo-live/${c.slide}/${c.steps[0]}`)
+    const { page, ctx } = await live(`?record#/demo-live/${c.slide}/${c.steps[0]}`) // record: the slide alone, without the tool bar
     // drag at every step, move to the next, wait for the move, and compare with the still of that step
     let worst = 0
     for (let i = 0; i < c.steps.length; i++) {

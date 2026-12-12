@@ -157,7 +157,10 @@ function useCursorHiding(): void {
 
 function useRecent(dep: unknown, ms: number): boolean {
   const [on, setOn] = useState(false)
+  const last = useRef(dep)
   useEffect(() => {
+    if (last.current === dep) return // a deck that has just opened shows no tools
+    last.current = dep
     setOn(true)
     const t = setTimeout(() => setOn(false), ms)
     return () => clearTimeout(t)

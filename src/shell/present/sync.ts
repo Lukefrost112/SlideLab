@@ -1,7 +1,9 @@
+import { isPresenterWindow } from '../mode.ts'
 import type { InkMsg } from './ink.ts'
 
 // The audience window and the presenter window (and any other window on the same deck) talk through one BroadcastChannel.
-// Every message carries its sender, so a window never reacts to its own.
+// Every message carries its sender, so a window never reacts to its own. Only pairs with a presenter window talk: somebody who
+// looks through the deck in a second tab must not move the show.
 
 export const WINDOW_ID = `w${Math.random().toString(36).slice(2, 10)}`
 
@@ -12,7 +14,7 @@ export interface PtrMsg { t: 'ptr'; deck: string; phase: 'down' | 'move' | 'up' 
 export interface InkWire { t: 'ink'; deck: string; msg: InkMsg }
 export interface HelloMsg { t: 'hello'; deck: string }
 export type Wire = PosMsg | ToolMsg | PtrMsg | InkWire | HelloMsg
-type Envelope = Wire & { from: string }
+type Envelope = Wire & { from: string; presenter: boolean }
 
 let channel: BroadcastChannel | null | undefined
 const listeners = new Set<(m: Wire) => void>()
@@ -23,7 +25,7 @@ function open(): BroadcastChannel | null {
   if (channel) {
     channel.onmessage = (e: MessageEvent<Envelope>) => {
       const m = e.data
-      if (!m || m.from === WINDOW_ID) return
+      if (!m || m.from === WINDOW_ID || (!m.presenter && !isPresenterWindow)) return
       for (const fn of listeners) fn(m)
     }
   }
@@ -31,7 +33,7 @@ function open(): BroadcastChannel | null {
 }
 
 export function send(m: Wire): void {
-  open()?.postMessage({ ...m, from: WINDOW_ID })
+  open()?.postMessage({ ...m, from: WINDOW_ID, presenter: isPresenterWindow })
 }
 
 export function listen(fn: (m: Wire) => void): () => void {
