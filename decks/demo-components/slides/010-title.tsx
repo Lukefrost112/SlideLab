@@ -1,4 +1,4 @@
-import { defineSlide, Panel, Slide, Title, Subtitle, Kicker, Stat } from 'slidelab'
+import { defineSlide, Panel, Slide, Title, Subtitle, Stat } from 'slidelab'
 
 export default defineSlide({
   title: 'Title',
