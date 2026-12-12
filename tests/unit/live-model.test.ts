@@ -270,7 +270,7 @@ describe('in React', () => {
     }
     mount(
       1,
-      () => createElement(Model, { of: m, steps: { fast: { current: 200 } } }, createElement(Probe), createElement(Live, { of: m }, ({ outputs }) => createElement('i', { id: 'x' }, outputs.heat))),
+      () => createElement(Model, { of: m, steps: { fast: { current: 200 } } }, createElement(Probe), createElement(Live, { of: m, children: ({ outputs }) => createElement('i', { id: 'x' }, outputs.heat) })),
     )
     expect(seen.at(-1)).toBeCloseTo(320, 9)
     expect(host!.querySelector('#x')!.textContent).toBe('320')
