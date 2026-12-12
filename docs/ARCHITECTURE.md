@@ -46,7 +46,7 @@ Number slides in tens (010, 020) so that one can be inserted without renaming ot
 ## 3. Deck and slide
 
 ```ts
-defineDeck({ title: string; lang?: string; defaults?: { poster?: number }; pdf?: { maxMB?: number; fileName?: string } })
+defineDeck({ title: string; lang?: string; hidden?: boolean; defaults?: { poster?: number }; pdf?: { maxMB?: number; fileName?: string } })
 
 export default defineSlide({
   title: string,
@@ -83,6 +83,9 @@ useStepValue<T>(map: Record<stepId, T>, opts?: { duration?: number; ease?: strin
 <Reveal at="stepId" until?="stepId" from?={...}>   // shows content from a step on
 ```
 
+`MotionRef<T>` is `{ current, subscribe(fn) }`. `useMotion(ref)` returns the value and re-renders when it changes. Values can be numbers, number
+arrays, records of numbers (all tweened), or strings and booleans (switched when the move ends).
+
 A step missing from a `useStepValue` map inherits the previous step's value. Going backwards works the same as forwards.
 
 ## 6. URLs
@@ -115,12 +118,13 @@ On components it is a prop that nobody needs to read: the probe finds it by walk
 ## 9. Inspect
 
 `npx lab inspect <slide>[@step] [--all-steps] [--deck d] [--json]` or `GET /__lab/api/inspect?deck=&slide=&step=`.
+Without `@step` it shows the last step. Exit code 1 when there is any `error`.
 Writes `.lab/inspect/<deck>/<slide>@<step>.png` and `.json`, and prints a short summary.
 
 ```ts
 interface SlideReport {
   deck: string; slide: string; step: string; stepIndex: number; steps: string[]
-  file: string; image: string; notes?: string
+  file: string; absFile: string; image: string; notes?: string
   elements: ElementInfo[]    // visible, meaningful elements, in paint order
   scenes: SceneInfo[]        // 3D: camera, parts with state and on-screen box
   issues: Issue[]
@@ -164,3 +168,8 @@ A PDF is not exported until its report says every page passed.
 
 One JSON file per comment in `decks/<deck>/comments/`: id, author, createdAt, status (`open` | `done` | `wontfix`), slide, step, text, target
 (`src`, `via`, `box`, `text`, or a 3D part), reply, screenshot crop. `npx lab comments`, `npx lab comments done <id> "what I did"`.
+
+## 12. CLI
+
+`npx lab help` lists every command. A running dev server of the same folder is reused; otherwise a temporary one is started and stopped.
+`--gpu off` renders 3D in software, for computers without a usable GPU.
