@@ -195,3 +195,59 @@ describe('pointer push', () => {
     stop()
   })
 })
+
+import { FALL, fallProgress, puddle, puddleSurface, releaseAt, releasedShare } from '../../src/effects/show/meltMath.ts'
+
+describe('melt', () => {
+  it('lets the top go first on average', () => {
+    let top = 0, bottom = 0
+    for (let x = 0; x < 600; x += 3) {
+      top += releaseAt(x, 110, 100, 500)
+      bottom += releaseAt(x, 490, 100, 500)
+    }
+    expect(top).toBeLessThan(bottom)
+  })
+  it('keeps release times between 0 and 1 and is the same each time', () => {
+    for (let i = 0; i < 300; i++) {
+      const r = releaseAt(i * 7.3, i * 2.9, 0, 800, 2)
+      expect(r).toBeGreaterThanOrEqual(0)
+      expect(r).toBeLessThanOrEqual(1)
+      expect(r).toBe(releaseAt(i * 7.3, i * 2.9, 0, 800, 2))
+    }
+  })
+  it('has nothing fallen at amount 0 and everything in the puddle at 1, whatever the release time', () => {
+    for (const r of [0, 0.01, 0.5, 0.99, 1]) {
+      expect(fallProgress(0, r)).toBe(0)
+      expect(fallProgress(1, r)).toBe(1)
+    }
+  })
+  it('only goes forward with m, so going back un-melts', () => {
+    let last = 0
+    for (let m = 0; m <= 1.0001; m += 0.05) {
+      const f = fallProgress(m, 0.4)
+      expect(f).toBeGreaterThanOrEqual(last)
+      last = f
+    }
+  })
+  it('counts released and landed shares: all landed exactly at amount 1', () => {
+    const rs = Array.from({ length: 1000 }, (_, i) => i / 1000).sort((a, b) => a - b)
+    expect(releasedShare(rs, 0)).toBe(0)
+    expect(releasedShare(rs, 1 * (1 + FALL) - FALL)).toBeCloseTo(1, 2)
+    expect(releasedShare(rs, 0.5)).toBeCloseTo(0.5, 2)
+    expect(releasedShare(rs, 0.4)).toBeLessThan(releasedShare(rs, 0.6))
+  })
+  it('keeps the volume of the puddle in proportion to what has landed, and a puddle with no drops has no height', () => {
+    expect(puddle(0, 90000, 900).height).toBe(0)
+    const a = puddle(0.25, 90000, 900), b = puddle(1, 90000, 900)
+    // area under the dome = height * 2 * halfWidth * 0.7
+    const area = (p: { height: number; halfWidth: number }) => p.height * 2 * p.halfWidth * 0.7
+    expect(area(b) / area(a)).toBeCloseTo(4, 3)
+    expect(b.halfWidth).toBeGreaterThan(a.halfWidth)
+  })
+  it('has its surface highest in the middle and zero at the edge', () => {
+    const p = puddle(1, 90000, 900)
+    expect(puddleSurface(p, 960, 960)).toBeCloseTo(p.height, 5)
+    expect(puddleSurface(p, 960, 960 + p.halfWidth)).toBeCloseTo(0, 5)
+    expect(puddleSurface(p, 960, 5000)).toBe(0)
+  })
+})

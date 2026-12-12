@@ -38,7 +38,7 @@ export interface MeltProps {
   at?: [number, number]
   /** Where the puddle sits, as a share of the surface height. Default 0.88. */
   floor?: number
-  /** Seconds a full melt takes. Default 4. */
+  /** Seconds a full melt takes. Default 4.5. */
   duration?: number
   /** Number of blobs: more is smoother. Default 6000, about 1500 without a GPU. */
   blobs?: number
@@ -96,40 +96,44 @@ void main() {
     rip += s.w * 9. * exp(-s.z * 1.5) * sin(d * .05 - s.z * 9.) * exp(-d * .007) * (1. - exp(-s.z * 20.)) * smoothstep(260., 60., abs(s.y - y0));
   }
   float ys = y0 - wob * uWave - rip;
-  float pool = smoothstep(0., 5., lp.y - ys) * (1. - smoothstep(0., 4., lp.y - uFloor)) * smoothstep(0., 4., uPoolH);
-  o = vec4(solid + pool * 1.3, solid * heat + pool * .12, pool * 1.3, 1.);
+  float pool = (1. - exp(-max(lp.y - ys, 0.) / 10.)) * 1.7 * (1. - smoothstep(0., 4., lp.y - uFloor)) * smoothstep(0., 4., uPoolH);
+  o = vec4(solid + pool, solid * heat + pool * .08, pool, 1.);
 }`
 
 // pass 2: the pieces that have let go, as soft blobs
 const VS_BLOB = `#version 300 es
 in vec2 aP; in vec4 aR;
 uniform vec2 uRes, uLayout; uniform float uR;
-out float vW; out float vHeat; out float vLiq;
+out float vW; out float vHeat; out float vLiq; out float vStr;
 ${NOISE}
 void main() {
   float rel = rOf(aP);
   float k = (uM * (1. + FALL) - rel) / FALL;
-  if (k <= 0.) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; vW = 0.; vHeat = 0.; vLiq = 0.; return; }
+  if (k <= 0.) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; vW = 0.; vHeat = 0.; vLiq = 0.; vStr = 1.; return; }
   float f = clamp(k, 0., 1.);
-  float fall = f * f;
-  float landX = uPoolCx + (aP.x - uPoolCx) * (.55 + .4 * aR.x) + (aR.y - .5) * 50.;
+  float fall = pow(f, 2.2);
+  float landX = uPoolCx + (aP.x - uPoolCx) * (.55 + .4 * aR.x) + (aR.y - .5) * 30.;
   float landY = uFloor - domeAt(landX) * .85;
   vec2 p = vec2(mix(aP.x, landX, fall * .85 + .15 * f), mix(aP.y, landY, fall));
-  p.x += sin(f * 6.2831 * (1. + aR.z) + aR.w * 6.) * 7. * sin(3.14159 * f);
+  p.x += sin(f * 6.2831 * (1. + aR.z) + aR.w * 6.) * 3. * sin(3.14159 * f);
+  float str = 1. + 3.2 * sin(3.14159 * pow(f, .7)) * (.5 + .5 * aR.y);
+  vStr = str;
+  p.y += uR * (str - 1.) * .8; // stretches downwards: the top stays where it let go
   float r = uR * (.75 + .5 * aR.w) * (1. - .45 * smoothstep(.85, 1., f)) * (1. + .5 * sin(3.14159 * f) * aR.y);
   vW = smoothstep(0., .1, k) * (1. - smoothstep(.9, 1., f));
   vHeat = exp(-k * 4.);
   vLiq = 1.;
   vec2 c = (p / uLayout) * 2. - 1.;
   gl_Position = vec4(c.x, -c.y, 0., 1.);
-  gl_PointSize = 2.2 * r * (uRes.x / uLayout.x);
+  gl_PointSize = 2.2 * r * max(1., str) * (uRes.x / uLayout.x);
 }`
 const FS_BLOB = `#version 300 es
 precision highp float;
-in float vW; in float vHeat; in float vLiq;
+in float vW; in float vHeat; in float vLiq; in float vStr;
 out vec4 o;
 void main() {
   vec2 q = gl_PointCoord * 2. - 1.;
+  q.x *= max(1., vStr);
   float d2 = dot(q, q);
   if (d2 >= 1.) discard;
   float w = (1. - d2); w *= w * vW;
@@ -161,7 +165,7 @@ void main() {
   vec3 solid = uSolid * (.86 + .14 * dot(n, L)) + uFg * edge * .35;
   float spec = pow(max(dot(reflect(-L, n), vec3(0., 0., 1.)), 0.), 60.);
   float fres = pow(1. - n.z, 2.2);
-  vec3 env = mix(uLiquid * .5, uLiquid * 1.15 + uFg * .1, n.y * .5 + .5);
+  vec3 env = mix(uLiquid * .3, uLiquid * 1.25 + uFg * .12, smoothstep(-.6, .8, n.y));
   float depth = clamp((F - .5) * .6, 0., 1.);
   vec3 liquid = env * mix(1., .72, depth) + vec3(spec) * 1.1 + fres * uFg * .3;
   vec3 c = mix(solid, liquid, liq);
@@ -267,7 +271,7 @@ class MeltPainter implements Painter {
     const lw = this.canvas.offsetWidth, lh = this.canvas.offsetHeight
     this.ensureField(gl, info.w, info.h)
     const m = this.fr.m.current
-    const share = releasedShare(this.sorted, m)
+    const share = releasedShare(this.sorted, m * (1 + FALL) - FALL) // only what has landed is in the puddle
     const floor = this.floorShare * lh
     const pd = puddle(share, this.geom.area, this.geom.width)
     // calmer as the last drops land: waves are strongest while pieces are still falling
@@ -351,12 +355,12 @@ const FILL: CSSProperties = { position: 'absolute', inset: 0, width: '100%', hei
 
 export function Melt(props: MeltProps): ReactElement {
   const preview = usePreview()
-  const { text, values, size = 420, weight = 800, family, lineHeight = 1, at = [0.5, 0.36], floor = 0.88, duration = 4, drop = 12, play = true, seed = 1, className, style } = props
+  const { text, values, size = 420, weight = 800, family, lineHeight = 1, at = [0.5, 0.36], floor = 0.88, duration = 4.5, drop = 12, play = true, seed = 1, className, style } = props
   if (typeof text !== 'string' || text.length === 0) throw new Error('<Melt text> needs a non-empty string')
   if (!values || Object.keys(values).length === 0) throw new Error('<Melt values> needs a melt amount by step, for example { solid: 0, melting: 0.5, liquid: 1 }')
   for (const [k, v] of Object.entries(values)) if (typeof v !== 'number' || v < 0 || v > 1) throw new Error(`<Melt values> step "${k}" must be a number from 0 (solid) to 1 (puddle), got ${String(v)}`)
   const reduced = prefersReducedMotion()
-  const m = useStepValue(values, { duration: reduced ? 0.0001 : duration, ease: 'power1.inOut' })
+  const m = useStepValue(values, { duration: reduced ? 0.0001 : duration, ease: 'power1.out' })
   const ref = useRef<HTMLCanvasElement>(null)
   const frame = useRef<Frame | null>(null)
   const [layout, setLayout] = useState<TextLayout | null>(null)
@@ -454,6 +458,7 @@ export function Melt(props: MeltProps): ReactElement {
       <canvas ref={ref} style={FILL} aria-hidden="true" />
       {layout && (
         <div
+          data-lab-allow="contrast"
           style={{
             position: 'absolute',
             left: layout.align === 'center' ? 0 : layout.left,

@@ -47,3 +47,28 @@ Reduced motion: the new shape fades in place.
 
 Still and PDF: the settled shape of the step. A `sharp` last step is real text in the PDF.
 Speed: 100 000 dots at 1920x1080 run at 60 fps on a discrete GPU. Without one, 5 000 dots at half resolution.
+
+## Melt
+
+Text goes from solid to liquid and back by a step value. The top lets go first, in ragged streaks that stretch into drips and fall into a puddle that rises and settles; the heat runs along the front.
+Use for: phase change, anything that loses its shape. Not for: body text (it is a display word), or long phrases (the puddle gets wide).
+
+```tsx
+<Melt text="ICE" size={560} at={[0.5, 0.4]} values={{ solid: 0, melting: 0.5, liquid: 1 }} />
+```
+
+| Prop | |
+|---|---|
+| `text` | one or several words (`\n` for lines) |
+| `values` | melt amount by step id, 0 solid to 1 settled puddle; a step you leave out keeps the one before. Going back freezes again |
+| `size`, `weight`, `family`, `lineHeight`, `at` | the word, as in Particles text. Default `size` 420, `at` [0.5, 0.36] |
+| `floor` | where the puddle sits, share of the height. Default 0.88 |
+| `duration` | seconds a full melt takes. Default 4.5 |
+| `blobs`, `drop` | number (6000, about 1500 without a GPU) and size of the drops. More blobs: smoother |
+| `colors` | `{ solid, liquid, heat }` as CSS colours. Default fg, accent 2, accent |
+| `play` | the pointer makes ripples in the puddle while presenting. Default true |
+
+How: the solid word and the puddle are a density field, the pieces that have let go are soft blobs added to it, and the surface is where the field crosses a threshold, so blobs that come close join (surface tension).
+Everything is a function of the melt amount and the clock: nothing is simulated, so it seeks, reverses and can be interrupted. The puddle keeps the volume of what has landed (flattened by `keep`, 0.8).
+The word exists as real text (transparent) for screen readers and the PDF text layer; at amount 0 the picture is the crisp word. Reduced motion: the amount jumps and the picture fades in place.
+PDF: the picture of the step; put the solid step last if the word must be readable on paper.

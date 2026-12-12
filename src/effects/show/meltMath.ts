@@ -47,11 +47,10 @@ export function fallProgress(m: number, release: number): number {
   return Math.min(1, Math.max(0, (m * (1 + FALL) - release) / FALL))
 }
 
-/** Share of the ink that has been released at `m`, given the sorted release times of a sample of it. */
-export function releasedShare(sorted: ArrayLike<number>, m: number): number {
+/** Share of the ink whose release time is below `t`, given the sorted release times of a sample of it. `t = m * (1 + FALL)` is what has let go, `t = m * (1 + FALL) - FALL` what has landed. */
+export function releasedShare(sorted: ArrayLike<number>, t: number): number {
   const n = sorted.length
   if (n === 0) return 0
-  const t = m * (1 + FALL)
   let lo = 0, hi = n
   while (lo < hi) {
     const mid = (lo + hi) >> 1
@@ -69,7 +68,7 @@ export interface Puddle {
 }
 
 /** The puddle that holds `share` of the ink (`area` px squared in all): it spreads as it fills and keeps the volume (up to `keep`, so that it stays flat and wide). */
-export function puddle(share: number, area: number, textWidth: number, keep = 0.5): Puddle {
+export function puddle(share: number, area: number, textWidth: number, keep = 0.8): Puddle {
   const s = Math.min(1, Math.max(0, share))
   const halfWidth = textWidth * 0.5 * 0.92 * Math.sqrt(s)
   // the dome 1-u^2 raised to 0.6 has a mean height of about 0.7 of its peak
