@@ -1,6 +1,6 @@
 import { BufferGeometry, InstancedMesh, Matrix4, Mesh, Object3D, Vector3 } from 'three'
 import type { Material } from 'three'
-import { bolt, boltRect, cylinder, extrude, frameShape, instances, lathe, merge, rectShape, roundedBox, solidProfile, sleeve, tube, withHoles } from '../blocks.ts'
+import { bolt, boltRect, cylinder, extrude, frameShape, instances, lathe, merge, rectShape, roundedBox, sleeve, tube, withHoles } from '../blocks.ts'
 import type { Vec3 } from '../blocks.ts'
 import { makeMaterial } from '../look/materials.ts'
 import type { PartMap } from '../rig/types.ts'
@@ -93,6 +93,17 @@ export function packLayout(p: PackParams) {
 }
 export type PackLayout = ReturnType<typeof packLayout>
 
+/** The cooling plate's channels: one lane per pass, in at the first lane and out at the last, both at the -x end. Shared by the plate and by anything that flows through it. */
+export function coolantLanes(L: PackLayout, lanes = 12) {
+  const plateW = L.outerX - 0.03
+  const plateD = L.outerZ - 0.03
+  const wall = 0.008, rib = 0.01
+  const inner = plateD - 2 * wall
+  const channel = (inner - (lanes - 1) * rib) / lanes
+  const z = Array.from({ length: lanes }, (_, k) => -plateD / 2 + wall + channel / 2 + k * (channel + rib))
+  return { lanes, plateW, plateD, wall, rib, channel, z, y: T.plate / 2, xMin: -plateW / 2 + wall, xMax: plateW / 2 - wall, height: T.plate }
+}
+
 /** Friendly part names for rigs (see `defineRig`). Pack-level parts plus a family per module part, so one module can be taken apart on its own. */
 export const batteryPackParts: PartMap = {
   coolantPlate: 'CoolantPlate',
@@ -134,8 +145,9 @@ const mats = () => ({
   plate: makeMaterial('metal', { color: '#cdd2d9' }),
   pad: makeMaterial('rubber', { color: '#56708a', roughness: 0.7 }),
   holder: makeMaterial('plastic', { color: '#2c3138' }),
-  can: makeMaterial('metal', { color: '#d4d8de', roughness: 0.28 }),
-  wrap: makeMaterial('plastic', { color: '#1b4f9c', roughness: 0.35 }),
+  can: makeMaterial('metal', { color: '#d4d8de', roughness: 0.28, cap: '#8f99a6' }),
+  winding: makeMaterial('rubber', { color: '#3a2e27', roughness: 0.6, cap: '#a9835f' }),
+  wrap: makeMaterial('plastic', { color: '#1b4f9c', roughness: 0.35, cap: '#2f62b0' }),
   cap: makeMaterial('metal', { color: '#eceef1', roughness: 0.2 }),
   nickel: makeMaterial('metal', { color: '#b9bec6', roughness: 0.38 }),
   copper: makeMaterial('copper'),
@@ -147,6 +159,18 @@ const mats = () => ({
   connector: makeMaterial('plastic', { color: '#e9e7e2', roughness: 0.4 }),
   accent: makeMaterial('painted', { color: '#f26b1d' }),
 })
+
+const CUP_WALL = 0.0003
+
+/** The steel can: a thin cup, open at the top where the cap button sits. */
+function cupProfile(r: number, h: number): [number, number][] {
+  const b = 0.0012
+  const out: [number, number][] = [[0, 0]]
+  for (let k = 0; k <= 3; k++) { const a = -Math.PI / 2 + (Math.PI / 2) * (k / 3); out.push([r - b + b * Math.cos(a), b + b * Math.sin(a)]) }
+  for (let k = 0; k <= 3; k++) { const a = (Math.PI / 2) * (k / 3); out.push([r - b + b * Math.cos(a), h - b + b * Math.sin(a)]) }
+  out.push([0.0042, h], [0.0042, h - CUP_WALL], [r - CUP_WALL, h - CUP_WALL], [r - CUP_WALL, CUP_WALL], [0, CUP_WALL])
+  return out
+}
 
 /** The geometry of one module, built once and shared by all of them. */
 function moduleGeometry(L: PackLayout) {
@@ -166,7 +190,8 @@ function moduleGeometry(L: PackLayout) {
   }
   void stripL
   return {
-    can: lathe(solidProfile(r, canH, 0.0012), 20),
+    can: lathe(cupProfile(r, canH), 20),
+    winding: sleeve(r - CUP_WALL, 0.0016, canH - 2 * CUP_WALL, 20).translate(0, CUP_WALL, 0),
     wrap: sleeve(r + 0.00006, r, canH - 0.0016, 20).translate(0, 0.0008, 0),
     cap: cylinder(0.0039, 0.0012 + 0.0002, 0.0002, 16),
     holderBottom: extrude(holderShape(), T.holder, 0.0006, 8),
@@ -185,19 +210,33 @@ export function buildBatteryPack(params: Partial<PackParams> = {}): Object3D {
   const root = new Object3D()
   root.name = 'BatteryPack'
 
-  // ---- cooling plate under the tray floor, with its two ports at the -x end ----
-  const portZ = 0.35
+  // ---- cooling plate under the tray floor: two sheets, a frame and ribs that make a serpentine channel; ports at the -x end ----
+  const C = coolantLanes(L)
+  const plate = group('CoolantPlate')
+  const sheetT = 0.002
+  const cavity = T.plate - 2 * sheetT
+  plate.add(mesh('Plate_Bottom', flat(C.plateW, C.plateD, sheetT, 0.008, 0.0004), m.plate, [0, 0, 0]))
+  plate.add(mesh('Plate_Top', flat(C.plateW, C.plateD, sheetT, 0.008, 0.0004), m.plate, [0, T.plate - sheetT, 0]))
+  const box = (name: string, w: number, d: number, x: number, z: number) => mesh(name, roundedBox(w, cavity, d, 0.0004), m.plate, [x, sheetT + cavity / 2, z])
+  const innerD = C.plateD - 2 * C.wall
+  plate.add(box('Plate_Wall_N', C.plateW, C.wall, 0, -C.plateD / 2 + C.wall / 2), box('Plate_Wall_S', C.plateW, C.wall, 0, C.plateD / 2 - C.wall / 2))
+  plate.add(box('Plate_End_W', C.wall, innerD, -C.plateW / 2 + C.wall / 2, 0), box('Plate_End_E', C.wall, innerD, C.plateW / 2 - C.wall / 2, 0))
+  const innerL = C.xMax - C.xMin
+  const turn = C.channel * 1.3
+  for (let k = 0; k < C.lanes - 1; k++) {
+    const z = (C.z[k]! + C.z[k + 1]!) / 2
+    const len = innerL - turn // a rib stops short at the end where the flow turns round
+    const x = k % 2 === 0 ? C.xMin + len / 2 : C.xMax - len / 2
+    plate.add(box(`Plate_Rib_${k + 1}`, len, C.rib, x, z))
+  }
+  root.add(plate)
   const portR = 0.0055
-  const plateW = L.outerX - 0.03
-  const plateD = L.outerZ - 0.03
-  root.add(mesh('CoolantPlate', flat(plateW, plateD, T.plate, 0.01, 0.001), m.plate, [0, 0, 0]))
   const ports = group('CoolantPorts')
-  const portY = T.plate / 2
-  for (const [name, z] of [['Inlet', -portZ], ['Outlet', portZ]] as const) {
-    const out = -plateW / 2 - 0.06
-    ports.add(mesh(`Port_${name}`, tube([[-plateW / 2, portY, z], [out, portY, z]], portR, { radial: 24 }), m.steel))
+  for (const [name, z] of [['Inlet', C.z[0]!], ['Outlet', C.z[C.lanes - 1]!]] as const) {
+    const out = -C.plateW / 2 - 0.06
+    ports.add(mesh(`Port_${name}`, tube([[-C.plateW / 2, C.y, z], [out, C.y, z]], portR, { radial: 24 }), m.steel))
     for (const dx of [0.012, 0.024]) {
-      ports.add(mesh(`Port_${name}_Barb${dx}`, cylinder(portR + 0.0018, 0.004, 0.0008, 24).rotateZ(Math.PI / 2), m.steel, [out + dx, portY, z]))
+      ports.add(mesh(`Port_${name}_Barb${dx}`, cylinder(portR + 0.0018, 0.004, 0.0008, 24).rotateZ(Math.PI / 2), m.steel, [out + dx, C.y, z]))
     }
   }
   root.add(ports)
@@ -241,7 +280,7 @@ export function buildBatteryPack(params: Partial<PackParams> = {}): Object3D {
       n++
       const mod = group(`Module_${n}`)
       mod.position.set(L.colCentre(i), y.padTop, L.rowCentre(k))
-      const cells = group(`Cells_${n}`, mkInstanced(`Cans_${n}`, g.can, m.can), mkInstanced(`Wraps_${n}`, g.wrap, m.wrap), mkInstanced(`Caps_${n}`, g.cap, m.cap, p.cell.height - 0.0014))
+      const cells = group(`Cells_${n}`, mkInstanced(`Cans_${n}`, g.can, m.can), mkInstanced(`Windings_${n}`, g.winding, m.winding), mkInstanced(`Wraps_${n}`, g.wrap, m.wrap), mkInstanced(`Caps_${n}`, g.cap, m.cap, p.cell.height - 0.0014))
       const holders = group(`Holders_${n}`, mesh(`HolderBottom_${n}`, g.holderBottom, m.holder), mesh(`HolderTop_${n}`, g.holderTop, m.holder, [0, p.cell.height - T.holder, 0]))
       const strips = mesh(`Strips_${n}`, g.strips, m.nickel, [0, p.cell.height, 0])
       const sx = L.holderW / 2 + T.side / 2

@@ -1,6 +1,7 @@
 import { Color, Vector3, Vector4 } from 'three'
 import type { Material, Plane } from 'three'
-import { RAMPS, RAMP_STOPS } from './ramps.ts'
+import { RAMP_STOPS, resolveRamp } from './ramps.ts'
+import type { RampSpec } from './ramps.ts'
 import type { Frame } from '../rig/types.ts'
 import { MAX_SPOTS } from '../rig/types.ts'
 
@@ -35,7 +36,7 @@ export function makeGlobals(planes: { cut: Plane; far: Plane }, ghostTint: strin
   return {
     uHeatAmt: { value: 0 },
     uHeatRange: { value: [0, 1] },
-    uRamp: { value: RAMPS.thermal.map((c) => { const k = new Color(c); return new Vector3(k.r, k.g, k.b) }) },
+    uRamp: { value: resolveRamp('thermal').map((c) => { const k = new Color(c); return new Vector3(k.r, k.g, k.b) }) },
     uHeatBase: { value: 0 },
     uAxisDir: { value: new Vector3(0, 1, 0) },
     uAxisP: { value: new Vector4(0, 1, 0, 0) },
@@ -53,12 +54,13 @@ export function makeMeshUniforms(): MeshUniforms {
 }
 
 /** Write the frame's heat field and ramp into the shared uniforms. */
-export function applyHeat(g: RigGlobals, heat: Frame['heat'], rampName: string): void {
+export function applyHeat(g: RigGlobals, heat: Frame['heat'], ramp: RampSpec, cssVar?: (n: string) => string): void {
   g.uHeatAmt.value = heat.amount
   g.uHeatRange.value = heat.range
-  if (rampName !== lastRamp.get(g)) {
-    lastRamp.set(g, rampName)
-    const stops = RAMPS[rampName as keyof typeof RAMPS]
+  const key = JSON.stringify(ramp)
+  if (key !== lastRamp.get(g)) {
+    lastRamp.set(g, key)
+    const stops = resolveRamp(ramp, cssVar)
     stops.forEach((c, i) => { const k = new Color(c); g.uRamp.value[i]!.set(k.r, k.g, k.b) })
   }
   const f = heat.field

@@ -5,7 +5,8 @@ import { random } from '../core/random.ts'
 import { useStep, useStepValue } from '../core/steps.ts'
 import { roundedPath } from './blocks.ts'
 import { rampColor } from './look/ramps.ts'
-import type { RampName, Vec3 } from './rig/types.ts'
+import type { Vec3 } from './rig/types.ts'
+import type { RampSpec } from './look/ramps.ts'
 import { useSceneRuntime } from './runtime.ts'
 
 export interface FlowPathProps {
@@ -19,7 +20,7 @@ export interface FlowPathProps {
   kind?: 'particles' | 'ribbon' | 'both'
   /** The value at each point of the route, from 0 (start) to 1 (end), turned into colour by `ramp` and `range`. Default: the position itself. */
   value?: (u: number) => number
-  ramp?: RampName
+  ramp?: RampSpec
   range?: [number, number]
   /** Speed at each point, relative (1 = the base speed). Narrow channels run faster: pass `(u) => 1 + u`. */
   speed?: (u: number) => number

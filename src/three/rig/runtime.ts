@@ -351,7 +351,7 @@ export class RigRuntime {
   }
 
   private applyLook(frame: Frame): void {
-    applyHeat(this.globals, frame.heat, frame.heat.ramp)
+    applyHeat(this.globals, frame.heat, frame.heat.ramp, (n) => getComputedStyle(this.opts.gl.domElement).getPropertyValue(n))
     if (frame.cut.active) {
       const n = new Vector3(...frame.cut.normal)
       this.cutPlane.normal.copy(n).negate()

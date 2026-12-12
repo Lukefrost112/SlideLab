@@ -1,12 +1,12 @@
 import { Reveal } from '../core/steps.ts'
 import { rampCss } from './look/ramps.ts'
-import type { RampName } from './rig/types.ts'
+import type { RampSpec } from './look/ramps.ts'
 import './three.css'
 
 export interface HeatLegendProps {
   /** Same range and ramp as the state's `heat`: the legend and the model share one scale. */
   range: [number, number]
-  ramp?: RampName
+  ramp?: RampSpec
   unit?: string
   /** A title above the bar, e.g. "Cell temperature". */
   label?: string
