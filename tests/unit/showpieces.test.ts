@@ -305,3 +305,22 @@ describe('pulse along a model', () => {
     expect(pulseLevel(0.9, 0.5, 0.1)).toBeLessThan(0.01)
   })
 })
+
+import { loopIndex } from '../../src/effects/show/Loop.tsx'
+
+describe('loop timing', () => {
+  it('moves through the steps in order, each for its own time, and starts again', () => {
+    const holds = [2, 3, 1]
+    expect(loopIndex(holds, 0).index).toBe(0)
+    expect(loopIndex(holds, 1.9).index).toBe(0)
+    expect(loopIndex(holds, 2).index).toBe(1)
+    expect(loopIndex(holds, 5.5).index).toBe(2)
+    expect(loopIndex(holds, 6).index).toBe(0)
+    expect(loopIndex(holds, 6 * 100 + 2.5).index).toBe(1)
+  })
+  it('says how long is left in the step, and copes with a start before zero', () => {
+    expect(loopIndex([2, 3], 1.5).left).toBeCloseTo(0.5)
+    expect(loopIndex([2, 3], -1).index).toBe(1)
+  })
+})
+

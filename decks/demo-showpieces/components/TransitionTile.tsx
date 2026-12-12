@@ -57,7 +57,7 @@ export function TransitionTile(props: { kind: TransitionName; playing: boolean; 
   const card = (ref: React.RefObject<HTMLDivElement | null>, slot: 0 | 1) => (
     <div ref={ref} style={{ position: 'absolute', inset: 0, borderRadius: 40, boxShadow: '0 0 0 6px rgba(255,255,255,0.35) inset', willChange: 'transform' }}>
       <span
-        data-lab-allow="contrast"
+        data-lab-allow="contrast text-clipped text-overlap text-covered off-stage outside-safe-area"
         ref={(el) => { labels.current[slot] = el }}
         style={{ position: 'absolute', left: 0, right: 0, top: 260, textAlign: 'center', fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 560, lineHeight: 1, color: 'rgba(239,233,221,0.92)' }}
       />

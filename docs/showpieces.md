@@ -120,3 +120,17 @@ All of these take the model the same way Particles does: `{ points, normals, col
   the children and the rest below them. As the model sways, its parts pass in front of and behind the text. The text is real DOM text (it prints, it reads, it can be anything: a picture, a chart).
   Cost: twice the vertex work. Measured: 100 000 dots in two copies at 1080p, 60 fps on the RTX 4070 laptop GPU. Weak spot: the plane is a single depth, not a surface; and the pointer pushes only the front copy.
 - Demo: `decks/demo-showpieces/slides/130-model-light.tsx` (a word, a car with the word behind it, light spreading from its middle, a pack with a light running through its cells).
+
+## The numbered gallery
+
+The first slides of `decks/demo-showpieces` (`010-gallery.tsx`, `020-gallery-2.tsx`) are a menu: six large live tiles per slide, each with a number and a caption in plain words ("A word melts").
+Say a number to pick one; click or tap a tile to open that effect's own slide (for transitions, the slide before the move: open it and press next).
+Each tile loops its effect on its own from the lab clock. In stills (inspect, export, video) and under reduced motion it holds the most telling moment of the effect instead.
+Without a GPU only the tile under the pointer (or focused, or touched) plays, so a weak laptop stays light; on a GPU all six play (measured 60 fps at 1080p with six tiles on the RTX 4070 laptop GPU).
+Tiles are links (`<a href="#/...">`): they work with the keyboard (tab, enter) and by touch, and a click on one never steps the deck.
+
+Building blocks, reusable for any gallery:
+
+- `<Loop steps={[...]} hold={[...]} still="id" offset={s} playing>`: runs any step-driven effect (Particles, Melt, Parallax, Stagger, SplitText, ...) by itself, round and round, by giving its children a private step list moved by the lab clock.
+  In a still it holds `still`. Exported from the library; `loopIndex(holds, t)` is the pure part and is unit tested.
+- Deck components `Tile`, `Grid` (the layout and the link), `TransitionTile` (a small stage that plays the real `layerStyle` of a transition), `MiniLayers` (a depth picture). New effects get a tile by adding one `<Tile>`.

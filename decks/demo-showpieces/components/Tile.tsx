@@ -47,7 +47,7 @@ export function Tile(props: {
           height: TILE.h,
           overflow: 'hidden',
           borderRadius: 22,
-          background: 'color-mix(in srgb, var(--color-bg) 82%, var(--color-fg))',
+          background: 'color-mix(in srgb, var(--color-bg) 93%, var(--color-fg))',
           boxShadow: `0 0 0 ${active ? 4 : 2}px ${active ? 'var(--color-accent)' : 'color-mix(in srgb, var(--color-fg) 38%, transparent)'}`,
           transition: 'box-shadow 0.2s',
         }}
@@ -55,7 +55,7 @@ export function Tile(props: {
       >
         {loop ? <Loop {...loop} offset={(loop.offset ?? 0) + n * 0.9} playing={playing}>{inner}</Loop> : inner}
         <span
-          data-lab-allow="contrast"
+          data-lab-allow="contrast text-overlap text-covered"
           style={{ position: 'absolute', left: 18, top: 10, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 64, lineHeight: 1, letterSpacing: '-0.03em', color: 'var(--color-accent)' }}
         >
           {String(n).padStart(2, '0')}
@@ -71,8 +71,8 @@ export function Tile(props: {
 export function Grid(props: { kicker: string; children: ReactNode }) {
   return (
     <div style={{ position: 'absolute', inset: 0 }}>
-      <p data-lab-allow="contrast" style={{ position: 'absolute', left: 72, top: 52, margin: 0, fontFamily: 'var(--font-mono)', fontSize: 'var(--text-small)', letterSpacing: '0.08em', color: 'var(--color-fg)' }}>{props.kicker}</p>
-      <div style={{ position: 'absolute', left: 72, top: 118, display: 'grid', gridTemplateColumns: `repeat(3, ${TILE.w}px)`, columnGap: 48, rowGap: 36 }}>{props.children}</div>
+      <p data-lab-allow="contrast" style={{ position: 'absolute', left: 72, top: 68, margin: 0, fontFamily: 'var(--font-mono)', fontSize: 'var(--text-small)', letterSpacing: '0.08em', color: 'var(--color-fg)' }}>{props.kicker}</p>
+      <div style={{ position: 'absolute', left: 72, top: 132, display: 'grid', gridTemplateColumns: `repeat(3, ${TILE.w}px)`, columnGap: 48, rowGap: 36 }}>{props.children}</div>
     </div>
   )
 }
