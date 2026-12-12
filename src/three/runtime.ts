@@ -51,6 +51,7 @@ export interface FrameStats {
   calls: number // draw calls of the last drawn frame, all passes
   triangles: number
   update: number; main: number; after: number; id: number; total: number
+  ms: number // the lab clock at the last drawn frame
   gap: number // time between the last two drawn frames
 }
 
@@ -62,7 +63,9 @@ export class SceneRuntime {
   camera: PerspectiveCamera | null = null
   /** Live use: the quality level in force. Manual-clock paths (inspect, export) are always `high`. */
   level: Level = 'high'
-  readonly stats: FrameStats = { frames: 0, skipped: 0, calls: 0, triangles: 0, update: 0, main: 0, after: 0, id: 0, total: 0, gap: 0 }
+  readonly stats: FrameStats = { frames: 0, skipped: 0, calls: 0, triangles: 0, update: 0, main: 0, after: 0, id: 0, total: 0, ms: 0, gap: 0 }
+  /** `?debug=3d`: the last frames, for measuring. */
+  readonly trace: { t: number; gap: number; update: number; main: number; after: number; id: number; calls: number; tris: number }[] = []
   private forced = true
   /** `?always=1`: draw every frame, the way it was before drawing on change (for measuring). */
   private always = typeof location !== 'undefined' && new URLSearchParams(location.search).get('always') === '1'

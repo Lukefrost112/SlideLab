@@ -67,17 +67,22 @@ export function Rig(props: RigProps) {
   const wanted = useRef(names)
   wanted.current = names
 
+  // The model is built once per mount. A function written inline in the slide is a new function on every render (every step), and
+  // building the model again would throw the move in progress away and cost seconds: so only the file counts, not the function's identity.
+  const object = useRef(props.object)
+  object.current = props.object
+  const hasObject = !!props.object
   useEffect(() => {
     let alive = true
-    if (props.object) {
-      setRoot(props.object())
+    if (object.current) {
+      setRoot(object.current())
     } else if (props.src) {
       const p = loadModel(props.src)
       trackAsset(`model ${props.src}`, p)
       p.then((o) => alive && setRoot(o), () => mounted.current?.done())
     } else throw new Error('<Rig> needs src="model.glb" or object={() => model}')
     return () => { alive = false }
-  }, [props.src, props.object])
+  }, [props.src, hasObject])
 
   useEffect(() => {
     if (!root) return

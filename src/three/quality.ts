@@ -13,17 +13,17 @@ export interface QualitySettings {
   contactEvery: number
   /** Simple standard material instead of the physical one. */
   lite: boolean
-  /** Meshes that carry a cheaper geometry (`userData.lowGeometry`) use it. */
-  lod: boolean
+  /** A mesh that carries a cheaper geometry (`userData.lod`) uses it once its thing is smaller than this many pixels on screen (0 = never). */
+  lodPx: number
   /** No animation: the settled picture of each step is drawn once and faded in. */
   still: boolean
 }
 
 export const SETTINGS: Record<Level, QualitySettings> = {
-  high: { dpr: 2, shadowMap: 2048, contactEvery: 0, lite: false, lod: false, still: false },
-  medium: { dpr: 1.25, shadowMap: 1024, contactEvery: 100, lite: false, lod: true, still: false },
-  low: { dpr: 1, shadowMap: 0, contactEvery: Infinity, lite: true, lod: true, still: false },
-  still: { dpr: 1, shadowMap: 0, contactEvery: Infinity, lite: true, lod: true, still: true },
+  high: { dpr: 2, shadowMap: 2048, contactEvery: 0, lite: false, lodPx: 0, still: false },
+  medium: { dpr: 1.25, shadowMap: 1024, contactEvery: 100, lite: false, lodPx: 48, still: false },
+  low: { dpr: 1, shadowMap: 0, contactEvery: Infinity, lite: true, lodPx: 60, still: false },
+  still: { dpr: 1, shadowMap: 0, contactEvery: Infinity, lite: true, lodPx: 60, still: true },
 }
 
 /** `?quality=low` in the address (kept while navigating); `auto` or nothing means measure. */

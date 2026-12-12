@@ -72,6 +72,7 @@ export class RigRuntime {
   readonly raycaster = new Raycaster()
   private lastMs = 0
   level: Level = 'high'
+  private lodWas = false
   /** Time spent drawing the off-screen id picture since it was last read (ms). */
   idMs = 0
   private idTarget: WebGLRenderTarget | null = null
@@ -213,13 +214,27 @@ export class RigRuntime {
         r.materials = want
         r.mesh.material = Array.isArray(r.mesh.material) ? want : want[0]!
       }
-      const low = r.mesh.userData.lowGeometry as BufferGeometry | undefined
-      if (low) {
-        if (s.lod && r.mesh.geometry !== low) { r.highGeometry ??= r.mesh.geometry; r.mesh.geometry = low }
-        else if (!s.lod && r.highGeometry && r.mesh.geometry !== r.highGeometry) r.mesh.geometry = r.highGeometry
-      }
     }
     this.lastFrame = null // every per-mesh value is applied again on the next update
+  }
+
+  /** A mesh that has a cheaper geometry for when it is small on screen (`userData.lod = { far, size }`, size in metres). */
+  private applyLod(): void {
+    const px = SETTINGS[this.level].lodPx
+    const cam = this.opts.camera
+    const focal = this.opts.gl.getSize(sizeOut).y / (2 * Math.tan((cam.fov * Math.PI) / 360))
+    for (const r of this.meshes) {
+      const lod = r.mesh.userData.lod as { far: BufferGeometry; size: number } | undefined
+      if (!lod) continue
+      r.highGeometry ??= r.mesh.geometry
+      let want = r.highGeometry
+      if (px > 0) {
+        const c = r.mesh.getWorldPosition(worldOut)
+        const size = (lod.size * focal) / Math.max(0.01, c.distanceTo(cam.position))
+        if (size < px) want = lod.far
+      }
+      if (r.mesh.geometry !== want) r.mesh.geometry = want
+    }
   }
 
   private liteOf(r: MeshRT): Material[] {
@@ -287,8 +302,7 @@ export class RigRuntime {
     this.orbit.zoom = 1
     this.to = target
     this.prog.p = 0
-    const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
-    this.tween = gsap.to(this.prog, { p: 1, duration: reduce ? 0.25 : (this.def.duration ?? 1.4), ease: 'none' })
+    this.tween = gsap.to(this.prog, { p: 1, duration: this.def.duration ?? 1.4, ease: 'none' })
   }
 
   /** Bring the camera back to where the state puts it. */
@@ -446,6 +460,9 @@ export class RigRuntime {
     this.shown = cam
     if (!this.opts.driveCamera) return
     poseCamera(this.opts.camera, cam)
+    this.opts.camera.updateMatrixWorld()
+    if (SETTINGS[this.level].lodPx > 0 || this.lodWas) this.applyLod()
+    this.lodWas = SETTINGS[this.level].lodPx > 0
   }
 
   // ---- reading ----
@@ -680,6 +697,9 @@ export class RigRuntime {
 
 
 /** Put a camera where a camera frame says. */
+const sizeOut = new Vector2()
+const worldOut = new Vector3()
+
 function poseCamera(c: PerspectiveCamera, cam: CameraFrame): void {
   c.position.set(...cameraPosition(cam))
   c.up.set(0, 1, 0)

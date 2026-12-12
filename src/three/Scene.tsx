@@ -211,12 +211,14 @@ function Bridge(props: { src: string; runtime: SceneRuntime; onLevel: (l: Level)
       const t3 = performance.now()
       runtime.drawn(size)
       stats.frames++
+      stats.ms = ms
       stats.calls = state.gl.info.render.calls
       stats.triangles = state.gl.info.render.triangles
       stats.update = t1 - t0; stats.main = t2 - t1; stats.after = t3 - t2; stats.total = t3 - t0
       stats.id = 0
       for (const r of runtime.rigs) { stats.id += r.idMs; r.idMs = 0 }
       if (lastDrawn >= 0) stats.gap = t0 - lastDrawn
+      if (debug) { runtime.trace.push({ t: t0, gap: stats.gap, update: stats.update, main: stats.main, after: stats.after, id: stats.id, calls: stats.calls, tris: stats.triangles }); if (runtime.trace.length > 600) runtime.trace.shift() }
       lastDrawn = t0
       if (live) governor.tick(t0, runtime.moving())
       if (debug) {

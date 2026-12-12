@@ -197,6 +197,13 @@ function moduleGeometry(L: PackLayout) {
     winding: sleeve(r - CUP_WALL, 0.0016, canH - 2 * CUP_WALL, 20).translate(0, CUP_WALL, 0),
     wrap: sleeve(r + 0.00006, r, canH - 0.0016, 20).translate(0, 0.0008, 0),
     cap: cylinder(0.0039, 0.0012 + 0.0002, 0.0002, 16),
+    // The same cell for when it is only a few pixels wide: fewer sides and no rounded edges. About a fifth of the triangles.
+    far: {
+      can: lathe([[0, 0], [r, 0], [r, canH], [0.0042, canH], [0.0042, canH - CUP_WALL], [r - CUP_WALL, canH - CUP_WALL], [r - CUP_WALL, CUP_WALL], [0, CUP_WALL]], 12),
+      winding: sleeve(r - CUP_WALL, 0.0016, canH - 2 * CUP_WALL, 12).translate(0, CUP_WALL, 0),
+      wrap: sleeve(r + 0.00006, r, canH - 0.0016, 12).translate(0, 0.0008, 0),
+      cap: cylinder(0.0039, 0.0014, 0, 8),
+    },
     holderBottom: extrude(holderShape(), T.holder, 0.0006, 8),
     holderTop: extrude(holderShape(), T.holder, 0.0006, 8),
     strips: merge(...strips),
@@ -269,6 +276,8 @@ export function buildBatteryPack(params: Partial<PackParams> = {}): Object3D {
     cellMatrices.forEach((mx, i) => im.setMatrixAt(i, dy ? mx.clone().multiply(new Matrix4().makeTranslation(0, dy, 0)) : mx))
     im.instanceMatrix.needsUpdate = true
     im.name = name
+    const far = (g.far as Record<string, BufferGeometry>)[name.split('_')[0]!.toLowerCase().replace(/s$/, '')]
+    if (far) im.userData.lod = { far, size: p.cell.diameter }
     return im
   }
   const midRow = Math.floor(L.rows / 2)
