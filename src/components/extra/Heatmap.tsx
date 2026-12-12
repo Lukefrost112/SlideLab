@@ -1,10 +1,9 @@
-import { useLayoutEffect, useRef, useState } from 'react'
 import { useStep } from '../../core/steps.ts'
 import { FitBox } from '../chart/FitBox.tsx'
 import { formatNumber, clamp01 } from '../chart/scales.ts'
 import { oneOf, pickByStep, useReached, useStepIds } from '../util.ts'
-import { bestInk, binEdges, binOf, contrastRatio, heatDomain, parseRgb } from './heat.ts'
-import type { Rgb } from './heat.ts'
+import { binEdges, binOf, heatDomain } from './heat.ts'
+import { useInks } from './useInk.tsx'
 
 export interface HeatmapProps {
   rows: string[]
@@ -35,10 +34,6 @@ export interface HeatmapProps {
 }
 
 const BINS = 7
-const INKS: { css: string; rgb: Rgb }[] = [
-  { css: 'var(--color-fg)', rgb: [0, 0, 0] }, { css: 'var(--color-bg)', rgb: [255, 255, 255] }, { css: '#ffffff', rgb: [255, 255, 255] }, { css: '#000000', rgb: [0, 0, 0] },
-]
-
 export function Heatmap(props: HeatmapProps) {
   const { rows, cols, values } = props
   oneOf('Heatmap', 'scale', props.scale, ['sequential', 'diverging'] as const, 'sequential')
@@ -50,33 +45,12 @@ export function Heatmap(props: HeatmapProps) {
   return <FitBox width={props.width} height={props.height}>{(w, h) => <Body {...props} width={w} height={h} />}</FitBox>
 }
 
-/** The ink that reads on each colour step, found by looking at the colours the theme really gives. */
-function useInk(): { probe: React.RefObject<HTMLDivElement | null>; ink: string[] } {
-  const probe = useRef<HTMLDivElement>(null)
-  const [ink, setInk] = useState<string[]>(() => Array.from({ length: BINS }, () => 'var(--color-fg)'))
-  useLayoutEffect(() => {
-    const el = probe.current
-    if (!el) return
-    const read = (i: number) => parseRgb(getComputedStyle(el.children[i] as HTMLElement).backgroundColor)
-    const fg = read(BINS), bg = read(BINS + 1)
-    const inks = INKS.map((k, i) => ({ css: k.css, rgb: i === 0 ? (fg ?? k.rgb) : i === 1 ? (bg ?? k.rgb) : k.rgb }))
-    const next = Array.from({ length: BINS }, (_, b) => {
-      const fill = read(b)
-      if (!fill) return 'var(--color-fg)'
-      const theme = inks.slice(0, 2).find((k) => contrastRatio(fill, k.rgb) >= 4.6)
-      return (theme ?? inks[bestInk(fill, inks.map((k) => k.rgb))]!).css
-    })
-    setInk((old) => (old.join() === next.join() ? old : next))
-  })
-  return { probe, ink }
-}
-
 function Body(props: HeatmapProps & { width: number; height: number }) {
   const { rows, cols, values } = props
   const diverging = props.scale === 'diverging'
   const dom = heatDomain(values, { domain: props.domain, diverging, mid: props.mid })
   const ramp = diverging ? 'div' : 'seq'
-  const { probe, ink } = useInk()
+  const { probe, ink } = useInks(Array.from({ length: BINS }, (_, b) => `var(--${ramp}-${b + 1})`))
   const step = useStep()
   const ids = useStepIds()
   const W = props.width, H = props.height
@@ -100,11 +74,7 @@ function Body(props: HeatmapProps & { width: number; height: number }) {
 
   return (
     <div className="sl-hm" style={{ width: W, height: H }} role="img" aria-label={props.title ?? `Heat map of ${rows.length} rows by ${cols.length} columns`}>
-      <div className="sl-hm-probe" ref={probe} aria-hidden>
-        {Array.from({ length: BINS }, (_, b) => <i key={b} style={{ background: `var(--${ramp}-${b + 1})` }} />)}
-        <i style={{ background: 'var(--color-fg)' }} />
-        <i style={{ background: 'var(--color-bg)' }} />
-      </div>
+      {probe}
       {props.rowTitle && <div className="sl-hm-title" style={{ left: 0, top: topH - 40, width: rowLabelW - 16 }}>{props.rowTitle}</div>}
       {props.colTitle && <div className="sl-hm-title" style={{ left: rowLabelW, top: 0 }}>{props.colTitle}</div>}
       {cols.map((c, j) => <div key={c} className="sl-hm-col" style={{ left: rowLabelW + j * cellW, top: topH - 44, width: cellW }}>{c}</div>)}
