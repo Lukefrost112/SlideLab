@@ -1,9 +1,9 @@
 import { buildBatteryPack, defineSlide, FlowPath, HeatLegend, PartLabel, Rig, Scene, Slide } from 'slidelab'
 import { Thermo } from '../components/thermo.tsx'
 import { SCORE } from '../components/score.ts'
-import { COOLANT, CELLS, LIQUID, NAMES, coolantFlat, coolantRadius, coolantRoute, pack } from '../components/pack.ts'
+import { COOLANT, CELLS, NAMES, coolantFlat, coolantRadius, coolantRoute, pack } from '../components/pack.ts'
 import { Reveal } from 'slidelab'
-import { Swap } from '../components/Swap.tsx'
+import { Headlines } from '../components/Headlines.tsx'
 import { Sample } from '../components/Sample.tsx'
 
 const Text = (p: { h: string; sub: string }) => (
@@ -24,8 +24,8 @@ export default defineSlide({
     { id: 'plate', notes: 'The part that matters for heat is the cooling plate. It sits under the cells, and liquid runs through it.' },
     { id: 'cut', notes: 'Cut the pack open. The cells stand in rows, with the plate below them.' },
     { id: 'field', notes: 'Colour the cells by temperature. The middle runs hottest, because heat from there has the longest way out. This picture is sample data.' },
-    { id: 'flow', notes: 'A pump moves liquid through channels in the plate, under the cells.' },
-    { id: 'warms', notes: 'The liquid enters cool and leaves warmer, because it picked up heat on the way. It has its own colour scale, because 3 degrees is too little to read on the cell scale. Both temperatures are sample data.' },
+    { id: 'flow', notes: 'A pump moves liquid through channels in the plate, under the cells. Its colour shows its temperature, on a scale of its own, because the change is only 3 degrees. Both temperatures are sample data.' },
+    { id: 'warms', notes: 'The liquid enters cool and leaves warmer, because it picked up heat on the way: 25 degrees in, 28 out. Three degrees is too little to read on the cell scale, so the liquid has a scale of its own.' },
     { id: 'law', notes: 'The heat it carries off each second is the mass of liquid per second, times how much heat each kilogram holds per degree, times the warming. With these sample numbers, about one kilowatt.' },
   ],
   pdf: ['exploded', 'field', 'warms', 'law'],
@@ -49,12 +49,11 @@ export default defineSlide({
           <PartLabel part="tray" at="exploded" until="plate" side="right">Tray</PartLabel>
           <PartLabel part="coolantPlate" at="exploded" until="field" side="right">Cooling plate</PartLabel>
           <PartLabel part="modules" at="cut" until="field" side="right">Cell module</PartLabel>
-          <FlowPath path={coolantRoute} follow="coolantPlate" at="flow" until="warms" ramp={LIQUID} range={[0, 1]} bend={0.012} radius={coolantRadius} flat={coolantFlat} count={260} />
-          <FlowPath path={coolantRoute} follow="coolantPlate" at="warms" ramp={COOLANT.ramp} range={COOLANT.range} bend={0.012} radius={coolantRadius} flat={coolantFlat} count={260} />
+          <FlowPath path={coolantRoute} follow="coolantPlate" at="flow" ramp={COOLANT.ramp} range={COOLANT.range} bend={0.012} radius={coolantRadius} flat={coolantFlat} count={260} />
         </Scene>
 
         <div className="sc-abs" style={{ left: 232, top: 96, width: 1500 }}>
-          <Swap
+          <Headlines
             items={[
               { at: 'assembled', node: <Text h="A box of cells." sub="Thousands of cells, wired together and sealed in one case." /> },
               { at: 'exploded', node: <Text h="Take it apart." sub="Cells make current. Strips carry it. A plate takes the heat away." /> },
@@ -62,7 +61,7 @@ export default defineSlide({
               { at: 'cut', node: <Text h="Cut it open." sub="Cells stand in rows, with the plate below them." /> },
               { at: 'field', node: <Text h="The middle runs hottest." sub="Heat from the middle has the longest way out." /> },
               { at: 'flow', node: <Text h="A pump moves liquid." sub="It runs back and forth through the plate, under the cells." /> },
-              { at: 'warms', node: <Text h="It warms as it goes." sub="Cooler at the inlet, warmer at the outlet." /> },
+              { at: 'warms', node: <Text h="It warms by 3 degrees." sub="Cooler at the inlet, warmer at the outlet. Its own colour scale." /> },
               { at: 'law', node: <Text h="Q = ṁ · c · ΔT" sub="Heat per second, in watts, = liquid per second, in kg/s, × what 1 kg holds per degree × the warming." /> },
             ]}
           />
@@ -71,15 +70,15 @@ export default defineSlide({
         {/* Right strip: one legend at a time, each with its own numbers. */}
         <div className="sc-abs" style={{ left: 1560, top: 330, width: 290, display: 'grid' }}>
           <div style={{ gridArea: '1 / 1' }}><HeatLegend range={CELLS.range} ramp={CELLS.ramp} unit={CELLS.unit} label="Cells" ticks={5} height={340} at="field" until="flow" /></div>
-          <div style={{ gridArea: '1 / 1' }}><HeatLegend range={COOLANT.range} ramp={COOLANT.ramp} unit={COOLANT.unit} label="Liquid, own scale" ticks={4} height={340} at="warms" /></div>
+          <div style={{ gridArea: '1 / 1' }}><HeatLegend range={COOLANT.range} ramp={COOLANT.ramp} unit={COOLANT.unit} label="Liquid, own scale" ticks={4} height={340} at="flow" /></div>
         </div>
-        <div className="sc-abs" style={{ left: 1560, top: 760, width: 300 }}>
+        <div className="sc-abs" style={{ left: 1560, top: 800, width: 300 }}>
           <Reveal at="law">
             <p className="sc-small sc-num" style={{ fontWeight: 700 }}>0.1 kg/s × 3 500 J/(kg·K) × 3 K ≈ 1 kW</p>
           </Reveal>
         </div>
         <Sample at="field" until="flow">Sample data. Cells about 26 to 55 °C</Sample>
-        <Sample at="warms">Sample data. Liquid 25 to 28 °C</Sample>
+        <Sample at="flow">Sample data. Liquid 25 to 28 °C</Sample>
       </Slide>
     )
   },

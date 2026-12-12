@@ -10,8 +10,6 @@ export const C = coolantLanes(L)
 export const CELLS = { range: [20, 60] as [number, number], ramp: rampStops(20, 60), unit: '°C' }
 /** The coolant warms by only 3 degrees, too little to read on the ramp above. It gets its own, labelled scale (the deck ramp stretched over 25 to 28). */
 export const COOLANT = { range: [25, 28] as [number, number], ramp: rampStops(8, 44), unit: '°C' }
-/** Plain liquid, before it carries a temperature: one calm blue from the ramp. */
-export const LIQUID = [rampStops(10, 10)[0]!, rampStops(10, 10)[1]!]
 
 /** Sample data. Hottest cell about 55, coolest about 26: warmer toward the outlet end, hot spots in the middle modules. */
 const field: HeatField = {
@@ -40,7 +38,7 @@ export const FRAMES: Record<string, NonNullable<SceneProps['frame']>> = {
   plate: { left: 0.12, right: 0.2, top: 0.27, bottom: 0.05 },
   cut: { left: 0.12, right: 0.2, top: 0.27, bottom: 0.05 },
   field: { left: 0.12, right: 0.21, top: 0.27, bottom: 0.11 },
-  flow: { left: 0.12, right: 0.03, top: 0.27, bottom: 0.11 },
+  flow: { left: 0.12, right: 0.21, top: 0.27, bottom: 0.11 },
   warms: { left: 0.12, right: 0.21, top: 0.27, bottom: 0.11 },
   law: { left: 0.12, right: 0.21, top: 0.35, bottom: 0.11 },
 }
@@ -60,14 +58,14 @@ export const pack = defineRig({
       explode: { axis: 'y', gap: 0.11, stagger: 0.5, follow: { servicePlug: 'tray', coolantPorts: 'coolantPlate' } },
     },
     plate: { frame: FRAMES.plate, focus: 'coolantPlate', camera: { fit: 'all', from: 'low', yaw: -50, margin: 1.0 } },
-    cutaway: { frame: FRAMES.cut, camera: { fit: 'all', from: 'front', yaw: 14, pitch: 28, margin: 1.0 }, cut: { normal: [0, 0, 1], at: L.rowCentre(1), cap: 'solid' } },
+    cutaway: { frame: FRAMES.cut, camera: { fit: 'all', from: 'front', yaw: 2, pitch: 28, margin: 1.0 }, cut: { normal: [0, 0, 1], at: L.rowCentre(1), cap: 'solid' } },
     field: { frame: FRAMES.field,
-      hide: outside, focus: 'cells', camera: { fit: ['tray', 'modules'], from: 'top', yaw: 50, margin: 1.05 },
+      hide: outside, focus: 'cells', camera: { fit: ['tray', 'modules'], from: 'top', yaw: 62, margin: 1.05 },
       heat: { field, range: CELLS.range, ramp: CELLS.ramp },
     },
     flow: { frame: FRAMES.flow, ...coolantView, camera: { fit: ['coolantPlate'], from: 'top', yaw: 0, margin: 1.05 } },
-    warms: { frame: FRAMES.warms, ...coolantView, camera: { fit: ['coolantPlate'], from: 'top', yaw: -34, margin: 1.05 } },
-    law: { frame: FRAMES.law, ...coolantView, camera: { fit: ['coolantPlate'], from: 'top', yaw: 14, margin: 1.05 } },
+    warms: { frame: FRAMES.warms, ...coolantView, camera: { fit: ['coolantPlate'], from: 'hero', yaw: 10, margin: 1.05 } },
+    law: { frame: FRAMES.law, ...coolantView, camera: { fit: ['coolantPlate'], from: 'top', yaw: 30, margin: 1.05 } },
   },
 })
 
