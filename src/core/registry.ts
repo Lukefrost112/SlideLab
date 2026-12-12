@@ -19,6 +19,7 @@ function build(): Deck[] {
         notes: s.def.notes,
         poster: s.def.poster ?? src.def.defaults?.poster ?? 2000,
         pdf: s.def.pdf ?? 'last',
+        master: s.def.master,
         component: s.def.component,
       }
       deck.slides.push(slide)

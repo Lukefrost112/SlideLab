@@ -12,7 +12,7 @@ export function SlideHost(props: { slide: Slide; stepIndex: number; epoch: numbe
   return (
     <PreviewContext.Provider value={props.preview === true}>
       <StepProvider steps={slide.steps} index={stepIndex}>
-        <div className="slide" {...marks}>
+        <div className="slide" data-tone={slide.master ? slide.master.tone : undefined} {...marks}>
           {createElement(slide.component)}
         </div>
       </StepProvider>

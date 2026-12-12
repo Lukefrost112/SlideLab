@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
+import { findDeck } from '../core/registry.ts'
 
 export const STAGE_W = 1920
 export const STAGE_H = 1080
@@ -7,7 +8,7 @@ export const STAGE_H = 1080
 /** The fixed 1920x1080 slide area, scaled with CSS. Slides never see the scale. */
 export function Stage(props: { deck: string; scale: number; children: ReactNode }) {
   return (
-    <div className="stage" data-deck={props.deck} style={{ transform: `scale(${props.scale})` }}>
+    <div className="stage" data-deck={props.deck} data-theme={findDeck(props.deck)?.def.theme ?? 'signal'} style={{ transform: `scale(${props.scale})` }}>
       {props.children}
     </div>
   )

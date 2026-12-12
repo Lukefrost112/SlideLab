@@ -1,4 +1,4 @@
-import type { JSX } from 'react'
+import type { ComponentType, JSX } from 'react'
 
 // ---- authoring: what deck and slide files export ----
 
@@ -6,8 +6,26 @@ export type StepDef = string | { id: string; notes?: string }
 export interface Step { id: string; notes?: string }
 export type PdfPages = 'last' | 'all' | string[] | false
 
+export type ThemeName = 'signal' | 'instrument' | 'poster'
+export type Tone = 'light' | 'dark' | 'accent'
+
+/** What a deck-wide master (header, footer, page number) receives for the slide on screen. */
+export interface MasterProps {
+  deck: string
+  deckTitle: string
+  title: string
+  number: number // 1-based position of the slide in the deck
+  total: number
+  section?: string
+  tone?: Tone // set when the slide has its own tone, so the master can follow it
+}
+/** A slide's say over the master: `false` hides it; an object changes what it shows. */
+export type SlideMaster = false | { section?: string; tone?: Tone }
+
 export interface DeckDef {
   title: string
+  theme?: ThemeName // default 'signal'
+  master?: ComponentType<MasterProps> // default: the theme's own master
   lang?: string
   hidden?: boolean // kept out of the deck list; still reachable by URL (used by test decks)
   defaults?: { poster?: number }
@@ -20,6 +38,7 @@ export interface SlideDef {
   notes?: string
   poster?: number
   pdf?: PdfPages
+  master?: SlideMaster
   component: () => JSX.Element
 }
 
@@ -35,6 +54,7 @@ export interface Slide {
   notes?: string
   poster: number
   pdf: PdfPages
+  master?: SlideMaster
   component: () => JSX.Element
 }
 

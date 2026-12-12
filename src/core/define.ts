@@ -1,4 +1,7 @@
-import type { DeckDef, SlideDef, Step, StepDef } from './types.ts'
+import type { DeckDef, SlideDef, Step, StepDef, ThemeName, Tone } from './types.ts'
+
+export const THEME_NAMES: ThemeName[] = ['signal', 'instrument', 'poster']
+export const TONES: Tone[] = ['light', 'dark', 'accent']
 
 export function normalizeSteps(defs: StepDef[] | undefined): Step[] {
   if (!defs || defs.length === 0) return [{ id: 'main' }]
@@ -13,10 +16,15 @@ export function normalizeSteps(defs: StepDef[] | undefined): Step[] {
 }
 
 export function defineDeck(def: DeckDef): DeckDef {
+  if (def.theme !== undefined && !THEME_NAMES.includes(def.theme)) {
+    throw new Error(`defineDeck: theme "${String(def.theme)}" is not one of: ${THEME_NAMES.join(', ')}`)
+  }
   return def
 }
 
 export function defineSlide(def: SlideDef): SlideDef {
   normalizeSteps(def.steps) // fail at import time, not at the first click
+  const tone = def.master ? def.master.tone : undefined
+  if (tone !== undefined && !TONES.includes(tone)) throw new Error(`defineSlide: master tone "${String(tone)}" is not one of: ${TONES.join(', ')}`)
   return def
 }

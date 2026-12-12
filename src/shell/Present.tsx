@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { findDeck, findSlide } from '../core/registry.ts'
+import { MasterLayer } from '../components/Master.tsx'
 import { navigate } from './router.ts'
 import { FitStage } from './Stage.tsx'
 import { SlideHost } from './SlideHost.tsx'
@@ -54,6 +55,7 @@ export function Present(props: { deck: string; slide: string; step?: string; epo
     <div onClick={onClick}>
       <FitStage deck={props.deck} still={props.still}>
         <SlideHost key={props.epoch} slide={slide} stepIndex={stepIndex} epoch={props.epoch} />
+        <MasterLayer deck={props.deck} slide={props.slide} />
       </FitStage>
     </div>
   )
