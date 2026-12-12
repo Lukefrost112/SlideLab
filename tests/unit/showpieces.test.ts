@@ -289,3 +289,19 @@ describe('vertical and depth transitions', () => {
     expect(layerStyle('dive', 1).opacity).toBe(0)
   })
 })
+
+import { pulseFront, pulseLevel } from '../../src/effects/show/sample.ts'
+
+describe('pulse along a model', () => {
+  it('enters before the model, crosses it and leaves after it, then starts again', () => {
+    expect(pulseFront(0.5, 0)).toBeCloseTo(-0.35)
+    expect(pulseFront(0.5, 1)).toBeCloseTo(0.5)
+    expect(pulseFront(0.5, 1.999)).toBeGreaterThan(1.3)
+    expect(pulseFront(0.5, 2)).toBeCloseTo(-0.35)
+  })
+  it('lights dots at the front, with a long tail behind it and a short edge ahead of it', () => {
+    expect(pulseLevel(0.5, 0.5, 0.1)).toBe(1)
+    expect(pulseLevel(0.3, 0.5, 0.1)).toBeGreaterThan(pulseLevel(0.7, 0.5, 0.1))
+    expect(pulseLevel(0.9, 0.5, 0.1)).toBeLessThan(0.01)
+  })
+})

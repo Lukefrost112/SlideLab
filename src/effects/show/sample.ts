@@ -13,6 +13,38 @@ export interface Cloud {
   col: Uint8Array
   /** How the whole cloud turns about the vertical axis, by time. */
   spin: Spin
+  /** A light that runs along the dots (a model's parts), by time. */
+  pulse?: PulseData
+}
+
+/** A band of light that sweeps along an axis (or outwards from the middle) of a model. Times come from the lab clock. */
+export interface PulseData {
+  /** Unit axis in model space; ignored when `radial`. */
+  axis: [number, number, number]
+  radial: boolean
+  /** Range of the position along the axis (or of the distance from `centre`) that the sweep covers. */
+  lo: number
+  hi: number
+  centre: [number, number, number]
+  /** Sweeps per second. */
+  speed: number
+  /** Width of the bright front as a share of the range. */
+  width: number
+  strength: number
+  rgb: [number, number, number]
+}
+
+/** Where the front of a pulse is, as a share of the range, at a time: it enters before the model and leaves after it. */
+export function pulseFront(speed: number, time: number): number {
+  const f = time * speed
+  return -0.35 + 1.7 * (f - Math.floor(f))
+}
+
+/** How bright a pulse makes a dot at a share `u` of the range when the front is at `c`: a long tail behind it, a short edge in front. */
+export function pulseLevel(u: number, c: number, width: number): number {
+  const d = u - c
+  const k = d / (width * (d < 0 ? 3.2 : 0.55))
+  return Math.exp(-k * k)
 }
 
 export interface Spin {

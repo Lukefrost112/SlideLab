@@ -107,3 +107,16 @@ The tilt eases back to rest when the pointer stops for 2.5 s or leaves, never st
 Reduced motion: camera moves become 0.15 s, no drift.
 Demo: `decks/demo-showpieces/slides/120-parallax.tsx` (a cell, five layers: stack, apart, fly in, together). Measured on the RTX 4070 laptop GPU at 1080p: 60 fps.
 Weak spot: layers are DOM, so a very large number of layers (over about 30) or large blurs would be slow on a weak laptop; keep it to a handful.
+
+## Effects tied to a 3D model
+
+All of these take the model the same way Particles does: `{ points, normals, colors }` from `sampleObject3D(object3d)` (a three.js object, read structurally, `src/three` is not touched) or any Float32Array of x y z.
+
+- **Title becomes the model**: the `Particles` shapes `{ text }` then `{ ...model }` (see the first demo slide): the same dots fly from the letters onto the surface of the model, with light and depth.
+- **Light running along the model**: `pulse: { axis: 'x' | 'y' | 'z' | 'radial', speed, width, strength, color }` on a model shape. A bright front sweeps along the model (or outwards from its middle) and
+  the dots under it light up and swell; a long tail follows it. The position along the axis is in the model's own frame, so it keeps its place as the model turns. Time comes from the lab clock; a still
+  shows the front where the clock is. Good for current through cells (`x`), heat spreading (`radial`), data along a train (`x`).
+- **Text passing behind and in front of the model**: `<ModelStage {...particlesProps}>{any element}</ModelStage>`. Two copies of the same cloud are drawn, the dots nearer than the plane (`plane`, depth in px, default 0) above
+  the children and the rest below them. As the model sways, its parts pass in front of and behind the text. The text is real DOM text (it prints, it reads, it can be anything: a picture, a chart).
+  Cost: twice the vertex work. Measured: 100 000 dots in two copies at 1080p, 60 fps on the RTX 4070 laptop GPU. Weak spot: the plane is a single depth, not a surface; and the pointer pushes only the front copy.
+- Demo: `decks/demo-showpieces/slides/130-model-light.tsx` (a word, a car with the word behind it, light spreading from its middle, a pack with a light running through its cells).

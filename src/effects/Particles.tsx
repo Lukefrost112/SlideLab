@@ -11,7 +11,7 @@ import type { Painter, PaintInfo } from './gl.ts'
 import { prefersReducedMotion } from './layerContext.ts'
 import { PointerTrail, TRAIL } from './show/pointer.ts'
 import { SWIRL, bakeFlight, yawAt } from './show/sample.ts'
-import type { Cloud } from './show/sample.ts'
+import type { Cloud, PulseData } from './show/sample.ts'
 import { buildCloud, isPicture, isText, shapeKey, validateShape } from './show/shapes.ts'
 import type { BuildEnv, ParticleShape, TextLayout } from './show/shapes.ts'
 
@@ -39,6 +39,13 @@ export interface ParticlesProps {
   depth?: number
   /** Let the pointer push dots aside while presenting. Default true. */
   play?: boolean
+  /**
+   * Draw only the dots in front of (`front`) or behind (`behind`) a plane at depth `plane`. Two copies, one of each with text between,
+   * make a model that turns in front of and behind a line of text (see `ModelStage`).
+   */
+  slice?: 'front' | 'behind'
+  /** Depth of that plane in px, 0 is the middle of the model. Default 0. */
+  plane?: number
   seed?: number
   className?: string
   style?: CSSProperties
@@ -53,7 +60,22 @@ uniform vec2 uRes; uniform vec2 uLayout;
 uniform float uMix, uTime, uSize, uSpread, uYawA, uYawB, uDir, uSizeK, uAlpha, uDepth;
 uniform int uPtrN;
 uniform vec4 uPtr[${NPTR}];
+uniform float uSlice, uPlane;
+uniform vec4 uPu[8];
+out vec3 vPul;
 out vec3 vCol; out float vAlpha; out float vLight; out float vShade; out float vHeat;
+vec4 pulseOf(vec3 q, int o) {
+  vec4 s = uPu[o + 2];
+  if (s.x <= 0.) return vec4(0.);
+  vec4 ax = uPu[o]; vec4 r = uPu[o + 1];
+  float v = ax.w > .5 ? length(q - uPu[o + 3].xyz) : dot(q, ax.xyz);
+  float u = (v - r.x) / max(r.y - r.x, 1e-3);
+  float f = uTime * r.z;
+  float c = -.35 + 1.7 * (f - floor(f));
+  float d = u - c;
+  float k = d / (r.w * (d < 0. ? 3.2 : .55));
+  return vec4(s.yzw, s.x * exp(-k * k));
+}
 vec3 yaw(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c); }
 void main() {
   vec3 A = yaw(aA, uYawA), B = yaw(aB, uYawB);
@@ -91,11 +113,15 @@ void main() {
     }
   }
   p += push;
+  if (uSlice != 0. && (uSlice > 0. ? p.z < uPlane : p.z >= uPlane)) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; return; }
+  vec4 pa = pulseOf(aA, 0); vec4 pb = pulseOf(aB, 4);
+  vPul = pa.rgb * pa.a * (1. - e) + pb.rgb * pb.a * e;
+  float pk = max(vPul.r, max(vPul.g, vPul.b));
   float persp = 2400. / (2400. - p.z * uDepth);
   vec2 xy = p.xy * persp;
   gl_Position = vec4(xy.x / (uLayout.x * .5), -xy.y / (uLayout.y * .5), 0., 1.);
   float mul = mix(cA.a, cB.a, e) * 2.;
-  gl_PointSize = max(1.5, uSize * (.6 + .8 * aR.w) * mul * persp * uSizeK * (1. + heat * .8) * (uRes.x / uLayout.x));
+  gl_PointSize = max(1.5, uSize * (.6 + .8 * aR.w) * mul * persp * uSizeK * (1. + heat * .8 + pk * .9) * (uRes.x / uLayout.x));
   vCol = mix(cA.rgb, cB.rgb, e);
   vec3 L = normalize(vec3(-.45, -.55, .7));
   vLight = .3 + 1.05 * pow(max(dot(nrm, L), 0.), .8) + .35 * pow(1. - abs(nrm.z), 2.);
@@ -106,7 +132,7 @@ void main() {
 
 const FS = `#version 300 es
 precision highp float;
-in vec3 vCol; in float vAlpha; in float vLight; in float vShade; in float vHeat;
+in vec3 vCol; in float vAlpha; in float vLight; in float vShade; in float vHeat; in vec3 vPul;
 out vec4 outColor;
 void main() {
   vec2 q = gl_PointCoord * 2. - 1.;
@@ -118,6 +144,7 @@ void main() {
   float spec = pow(max(dot(reflect(-L, n), vec3(0., 0., 1.)), 0.), 22.);
   vec3 c = vCol * (.62 + .45 * diff) * vLight * vShade + vec3(spec) * .3 * vShade;
   c = mix(c, vec3(1., .93, .78), vHeat * .45);
+  c += vPul * (.55 + .9 * diff) * smoothstep(0., .3, vShade);
   float a = (1. - smoothstep(.7, 1., sqrt(r2))) * vAlpha;
   outColor = vec4(c * a, a);
 }`
@@ -134,6 +161,15 @@ interface Live {
   trail: PointerTrail
 }
 
+function packPulse(out: Float32Array, o: number, p: PulseData | undefined): void {
+  out.fill(0, o, o + 16)
+  if (!p) return
+  out.set([p.axis[0], p.axis[1], p.axis[2], p.radial ? 1 : 0], o)
+  out.set([p.lo, p.hi, p.speed, p.width], o + 4)
+  out.set([p.strength, p.rgb[0], p.rgb[1], p.rgb[2]], o + 8)
+  out.set([p.centre[0], p.centre[1], p.centre[2], 0], o + 12)
+}
+
 class ParticlePainter implements Painter {
   private prog: WebGLProgram | null = null
   private vao: WebGLVertexArrayObject | null = null
@@ -146,7 +182,12 @@ class ParticlePainter implements Painter {
   private depth: number
   private rand: Float32Array
   private draw: number
-  constructor(canvas: HTMLCanvasElement, st: Live, size: number, spread: number, depth: number, rand: Float32Array, draw: number) {
+  private slice: number
+  private plane: number
+  private pu = new Float32Array(32)
+  constructor(canvas: HTMLCanvasElement, st: Live, size: number, spread: number, depth: number, rand: Float32Array, draw: number, slice = 0, plane = 0) {
+    this.slice = slice
+    this.plane = plane
     this.canvas = canvas
     this.st = st
     this.size = size
@@ -210,6 +251,11 @@ class ParticlePainter implements Painter {
     gl.uniform1f(u('uDir'), st.dir)
     gl.uniform1f(u('uSizeK'), st.sizeK)
     gl.uniform1f(u('uAlpha'), st.alpha)
+    gl.uniform1f(u('uSlice'), this.slice)
+    gl.uniform1f(u('uPlane'), this.plane)
+    packPulse(this.pu, 0, st.from.pulse)
+    packPulse(this.pu, 16, st.to.pulse)
+    gl.uniform4fv(u('uPu[0]'), this.pu)
     const tr = st.trail.samples(clock.ms)
     gl.uniform1i(u('uPtrN'), tr.count)
     if (tr.count > 0) gl.uniform4fv(u('uPtr[0]'), tr.data.subarray(0, tr.count * 4))
@@ -322,7 +368,7 @@ export function Particles(props: ParticlesProps): ReactElement {
       applySharp(e.sharpen.v)
       setReady((r) => r + 1)
       const draw = software ? Math.min(n, 5000) : n
-      detach = attachSurface(canvas, new ParticlePainter(canvas, live, size, spread, depth, rand, draw), { seed, scale: software ? 0.5 : 1 })
+      detach = attachSurface(canvas, new ParticlePainter(canvas, live, size, spread, depth, rand, draw, props.slice === 'front' ? 1 : props.slice === 'behind' ? -1 : 0, props.plane ?? 0), { seed, scale: software ? 0.5 : 1 })
       if (play && detach) stopPointer = live.trail.attach(canvas)
     }
     void start().finally(ready_)
@@ -337,7 +383,7 @@ export function Particles(props: ParticlesProps): ReactElement {
       eng.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [count, size, seed, spread, depth, play, preview, keys.map((k) => k + shapeKey(shapes[k]!)).join('|'), colors.join('|')])
+  }, [count, size, seed, spread, depth, play, preview, props.slice, props.plane, keys.map((k) => k + shapeKey(shapes[k]!)).join('|'), colors.join('|')])
 
   // A new step: fly from where the dots are now to the new shape.
   useLayoutEffect(() => {

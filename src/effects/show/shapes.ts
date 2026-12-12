@@ -1,7 +1,7 @@
 import { random } from '../../core/random.ts'
 import { cssColor } from '../gl.ts'
 import { NO_SPIN, fitModel, formulaPoints, inkPixels, samplePicture, sampleInk } from './sample.ts'
-import type { Cloud, Spin } from './sample.ts'
+import type { Cloud, PulseData, Spin } from './sample.ts'
 
 // Turns a shape description into a Cloud of dots. DOM only for the 2D canvas used to draw text, paths, pictures and charts.
 
@@ -68,6 +68,19 @@ export interface ModelShape {
   turn?: number
   at?: [number, number]
   color?: string
+  /** A light that runs along the model: through its cells, along its length, or outwards from the middle. */
+  pulse?: {
+    /** `x` and `y` run along the picture, `z` towards the viewer, `radial` outwards from the middle. Default `x`. */
+    axis?: 'x' | 'y' | 'z' | 'radial'
+    /** Sweeps per second. Default 0.3. */
+    speed?: number
+    /** Width of the bright front as a share of the model. Default 0.1. */
+    width?: number
+    /** 0 to 1. Default 1. */
+    strength?: number
+    /** CSS colour. Default the theme accent. */
+    color?: string
+  }
 }
 export interface ChartShape {
   /** What it shows, in words, for screen readers. */
@@ -142,6 +155,35 @@ export function validateShape(s: ParticleShape): void {
 }
 
 const pick = (q: number, pal: [number, number, number][]) => pal[(q < 0.8 ? 0 : q < 0.93 ? 1 : 2) % pal.length]!
+
+function pulseOf(cloud: Cloud, o: NonNullable<ModelShape['pulse']>, env: BuildEnv): PulseData {
+  const axis = o.axis ?? 'x'
+  const n = cloud.pos.length / 3
+  const dir: [number, number, number] = axis === 'y' ? [0, 1, 0] : axis === 'z' ? [0, 0, 1] : [1, 0, 0]
+  const lo3 = [Infinity, Infinity, Infinity]
+  const hi3 = [-Infinity, -Infinity, -Infinity]
+  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) {
+    const v = cloud.pos[i * 3 + k]!
+    if (v < lo3[k]!) lo3[k] = v
+    if (v > hi3[k]!) hi3[k] = v
+  }
+  const centre: [number, number, number] = [(lo3[0]! + hi3[0]!) / 2, (lo3[1]! + hi3[1]!) / 2, (lo3[2]! + hi3[2]!) / 2]
+  const k = axis === 'y' ? 1 : axis === 'z' ? 2 : 0
+  const radial = axis === 'radial'
+  const half = Math.hypot(hi3[0]! - lo3[0]!, hi3[1]! - lo3[1]!, hi3[2]! - lo3[2]!) / 2
+  const rgb = cssColor(o.color ?? 'var(--color-accent)', env.el)
+  return {
+    axis: dir,
+    radial,
+    lo: radial ? 0 : lo3[k]!,
+    hi: radial ? half : hi3[k]!,
+    centre,
+    speed: o.speed ?? 0.3,
+    width: o.width ?? 0.1,
+    strength: Math.max(0, Math.min(1, o.strength ?? 1)),
+    rgb,
+  }
+}
 
 function newCloud(n: number, spin: Spin = NO_SPIN): Cloud {
   const nrm = new Float32Array(n * 3)
@@ -219,6 +261,7 @@ export function buildCloud(shape: ParticleShape, env: BuildEnv): Built {
     if (shape.paint === 'model' && shape.colors) {
       for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) cloud.col[i * 4 + k] = Math.round(255 * shape.colors[(i % m) * 3 + k]!)
     }
+    if (shape.pulse) cloud.pulse = pulseOf(cloud, shape.pulse, env)
     return { cloud }
   }
   const scale = w * h > 2.2e6 ? 0.75 : 1
