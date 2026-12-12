@@ -19,20 +19,20 @@ export default defineSlide({
   master: false,
   component: () => (
     <>
-      {/* The left third of the stage is for the text; the model and its labels stay in the rest. */}
-      <Scene frame={{ left: 0.33 }}>
+      {/* The left of the stage is for the text and the right for the labels; the model stays in between. */}
+      <Scene frame={{ left: 0.3, right: 0.24 }}>
         <Rig rig={pack} object={() => buildBatteryPack()} state={{ assembled: 'assembled', exploded: 'exploded', cutaway: 'cutaway', detail: 'detail', temperatures: 'temperatures', coolant: 'coolant' }} />
-        <PartLabel part="lid" at="exploded" until="cutaway">Lid</PartLabel>
-        <PartLabel part="seal" at="exploded" until="cutaway">Seal</PartLabel>
-        <PartLabel part="modules" at="exploded" until="cutaway">Cell modules</PartLabel>
-        <PartLabel part="busbars" at="exploded" until="cutaway">Busbars</PartLabel>
-        <PartLabel part="electronics" at="exploded" until="cutaway">Control electronics</PartLabel>
-        <PartLabel part="tray" at="exploded" until="cutaway">Tray</PartLabel>
-        <PartLabel part="coolantPlate" at="exploded" until="cutaway">Cooling plate</PartLabel>
-        <PartLabel part="cans" at="detail" until="temperatures">Steel can</PartLabel>
-        <PartLabel part="windings" at="detail" until="temperatures">Electrode winding</PartLabel>
-        <PartLabel part="pads" at="detail" until="temperatures">Thermal pad</PartLabel>
-        <PartLabel part="coolantPlate" at="detail" until="temperatures">Cooling plate</PartLabel>
+        <PartLabel part="lid" at="exploded" until="cutaway" side="right">Lid</PartLabel>
+        <PartLabel part="seal" at="exploded" until="cutaway" side="right">Seal</PartLabel>
+        <PartLabel part="modules" at="exploded" until="cutaway" side="right">Cell modules</PartLabel>
+        <PartLabel part="busbars" at="exploded" until="cutaway" side="right">Busbars</PartLabel>
+        <PartLabel part="electronics" at="exploded" until="cutaway" side="right">Control electronics</PartLabel>
+        <PartLabel part="tray" at="exploded" until="cutaway" side="right">Tray</PartLabel>
+        <PartLabel part="coolantPlate" at="exploded" until="cutaway" side="right">Cooling plate</PartLabel>
+        <PartLabel part="cans" at="detail" until="temperatures" side="right">Steel can</PartLabel>
+        <PartLabel part="windings" at="detail" until="temperatures" side="right">Electrode winding</PartLabel>
+        <PartLabel part="pads" at="detail" until="temperatures" side="right">Thermal pad</PartLabel>
+        <PartLabel part="coolantPlate" at="detail" until="temperatures" side="right">Cooling plate</PartLabel>
         <FlowPath path={coolantRoute} follow="coolantPlate" at="coolant" ramp={COOLANT.ramp} range={COOLANT.range} bend={0.012} radius={coolantRadius} count={220} />
       </Scene>
       <div style={{ position: 'absolute', left: 'var(--margin)', top: 'var(--margin)', width: 520 }}>

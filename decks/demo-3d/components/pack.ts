@@ -39,7 +39,7 @@ export const pack = defineRig({
   states: {
     assembled: { camera: { fit: 'all', from: 'hero', margin: 1.1 } },
     exploded: {
-      camera: { fit: 'all', from: 'low', margin: 1.06 },
+      camera: { fit: 'all', from: 'low', margin: 1.0 },
       explode: { axis: 'y', gap: 0.11, stagger: 0.5, follow: { servicePlug: 'tray', coolantPorts: 'coolantPlate' } },
     },
     cutaway: { camera: { fit: 'all', from: 'front', margin: 1.08 }, cut: { normal: [0, 0, 1], at: L.rowCentre(0), cap: 'solid' } },

@@ -68,6 +68,7 @@ export class RigRuntime {
   private idTarget: WebGLRenderTarget | null = null
   private idMats = new Map<number, MeshBasicMaterial>()
   private anchors = new Map<string, Vec3 | null>()
+  private outlines = new Map<string, Float32Array>()
 
   constructor(opts: RigRuntimeOptions) {
     this.opts = opts
@@ -498,55 +499,85 @@ export class RigRuntime {
   }
 
   /**
-   * A point on the part that can be seen in the state the rig is heading for, as a point at rest (it travels with the part). Starts from
-   * `hint` when that spot is visible, otherwise picks the middle of the part's visible area. `null` when none of the part shows.
+   * Work out, for the state the rig is heading for, where each label can point (a spot on its part that can be seen) and where the model
+   * is on screen row by row. One small off-screen picture serves all of them. Results are kept until the state or the shape of the picture changes.
    */
+  prepare(items: { part: string; hint?: Vec3 }[]): void {
+    if (this.names.length === 0) return
+    const base = `${this.names.join('+')}|${this.lastAspect.toFixed(3)}`
+    const todo = items.filter((i) => this.byName.has(i.part) && !this.anchors.has(`${base}|${i.part}|${i.hint?.join(',') ?? ''}`))
+    if (todo.length === 0 && this.outlines.has(base)) return
+    const frame = this.to
+    this.withIdPicture(frame, (ids, w, h, cam) => {
+      const rows = new Float32Array(h * 2)
+      for (let y = 0; y < h; y++) {
+        let lo = w, hi = -1
+        for (let x = 0; x < w; x++) if (ids[y * w + x]) { if (x < lo) lo = x; hi = x }
+        rows[y * 2] = hi < 0 ? -1 : lo / w
+        rows[y * 2 + 1] = hi < 0 ? -1 : (hi + 1) / w
+      }
+      this.outlines.set(base, rows)
+      for (const it of todo) this.anchors.set(`${base}|${it.part}|${it.hint?.join(',') ?? ''}`, this.pointIn(ids, w, h, cam, it.part, it.hint))
+    })
+  }
+
+  /** The model's left and right edge between two heights (fractions of the picture, 0 at the top), as of the state being shown. */
+  outline(y0: number, y1: number): { x0: number; x1: number } | null {
+    const rows = this.outlines.get(`${this.names.join('+')}|${this.lastAspect.toFixed(3)}`)
+    if (!rows) return null
+    const h = rows.length / 2
+    let lo = Infinity, hi = -Infinity
+    for (let y = Math.max(0, Math.floor(y0 * h)); y <= Math.min(h - 1, Math.floor(y1 * h)); y++) {
+      if (rows[y * 2]! < 0) continue
+      lo = Math.min(lo, rows[y * 2]!); hi = Math.max(hi, rows[y * 2 + 1]!)
+    }
+    return hi < 0 ? null : { x0: lo, x1: hi }
+  }
+
+  /** A point on the part that can be seen in the state being headed for, as a point at rest (it travels with the part). `null` if none of the part shows or `prepare` has not been run. */
   visiblePoint(part: string, hint?: Vec3): Vec3 | null {
-    const p = this.byName.get(part)
-    if (!p || this.names.length === 0) return null
-    const key = `${this.names.join('+')}|${this.lastAspect.toFixed(3)}|${part}|${hint?.join(',') ?? ''}`
-    const known = this.anchors.get(key)
-    if (known !== undefined) return known
+    return this.anchors.get(`${this.names.join('+')}|${this.lastAspect.toFixed(3)}|${part}|${hint?.join(',') ?? ''}`) ?? null
+  }
+
+  /** Starts from `hint` when that spot is visible, otherwise picks the middle of the part's visible area. Must run while the scene is posed (inside withIdPicture). */
+  private pointIn(ids: Uint16Array, w: number, h: number, cam: PerspectiveCamera, part: string, hint?: Vec3): Vec3 | null {
+    const p = this.byName.get(part)!
     const frame = this.to
     const v = frame.parts[part]
-    let result: Vec3 | null = null
-    if (v && v.show > 0.5 && v.ghost < 0.5) {
-      result = this.withIdPicture(frame, (ids, w, h, cam) => {
-        const mine = new Set<number>()
-        this.meshes.forEach((r, i) => { if (r.contrib.includes(p)) mine.add(i + 1) })
-        const at = (x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : ids[y * w + x]!)
-        const hit = (x: number, y: number): Vec3 | null => {
-          const id = at(x, y)
-          if (!mine.has(id)) return null
-          this.raycaster.setFromCamera(new Vector2(((x + 0.5) / w) * 2 - 1, 1 - ((y + 0.5) / h) * 2), cam)
-          const hits = this.raycaster.intersectObject(this.meshes[id - 1]!.mesh, false)
-          const q = hits[0]?.point
-          return q ? [q.x - v.offset[0], q.y - v.offset[1], q.z - v.offset[2]] : null
-        }
-        if (hint) {
-          const s = new Vector3(hint[0] + v.offset[0], hint[1] + v.offset[1], hint[2] + v.offset[2]).project(cam)
-          const x = Math.round(((s.x + 1) / 2) * w - 0.5), y = Math.round(((1 - s.y) / 2) * h - 0.5)
-          // The hint counts when its spot is the part and the part is the first thing in front of it.
-          if (mine.has(at(x, y)) && mine.has(at(x - 2, y)) && mine.has(at(x + 2, y)) && mine.has(at(x, y - 2)) && mine.has(at(x, y + 2))) return hint
-        }
-        let sx = 0, sy = 0, n = 0
-        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (mine.has(ids[y * w + x]!)) { sx += x; sy += y; n++ }
-        if (n === 0) return null
-        const cx = sx / n, cy = sy / n
-        // The pixel nearest the centre of the visible area whose neighbourhood is all this part: a point well inside it, not on an edge.
-        let best = -1, bd = Infinity
-        for (let y = 3; y < h - 3; y++) for (let x = 3; x < w - 3; x++) {
-          if (!mine.has(ids[y * w + x]!)) continue
-          if (!mine.has(at(x - 3, y)) || !mine.has(at(x + 3, y)) || !mine.has(at(x, y - 3)) || !mine.has(at(x, y + 3))) continue
-          const d = (x - cx) ** 2 + (y - cy) ** 2
-          if (d < bd) { bd = d; best = y * w + x }
-        }
-        if (best < 0) return null
-        return hit(best % w, Math.floor(best / w))
-      })
+    if (!v || v.show < 0.5 || v.ghost > 0.5) return null
+    const mine = new Set<number>()
+    this.meshes.forEach((r, i) => { if (r.contrib.includes(p)) mine.add(i + 1) })
+    const at = (x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : ids[y * w + x]!)
+    const hit = (x: number, y: number): Vec3 | null => {
+      const id = at(x, y)
+      if (!mine.has(id)) return null
+      this.raycaster.setFromCamera(new Vector2(((x + 0.5) / w) * 2 - 1, 1 - ((y + 0.5) / h) * 2), cam)
+      const q = this.raycaster.intersectObject(this.meshes[id - 1]!.mesh, false)[0]?.point
+      return q ? [q.x - v.offset[0], q.y - v.offset[1], q.z - v.offset[2]] : null
     }
-    this.anchors.set(key, result)
-    return result
+    if (hint) {
+      const s = new Vector3(hint[0] + v.offset[0], hint[1] + v.offset[1], hint[2] + v.offset[2]).project(cam)
+      const x = Math.round(((s.x + 1) / 2) * w - 0.5), y = Math.round(((1 - s.y) / 2) * h - 0.5)
+      // The hint counts when its spot is the part and the part is the first thing in front of it.
+      if (mine.has(at(x, y)) && mine.has(at(x - 2, y)) && mine.has(at(x + 2, y)) && mine.has(at(x, y - 2)) && mine.has(at(x, y + 2))) return hint
+    }
+    let sx = 0, sy = 0, n = 0
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (mine.has(ids[y * w + x]!)) { sx += x; sy += y; n++ }
+    if (n === 0) return null
+    const cx = sx / n, cy = sy / n
+    // The pixel nearest the centre of the visible area that has the most room round it: a point well inside, not on an edge. Thin parts get a smaller clearance.
+    let best = -1
+    for (const r of [3, 2, 1, 0]) {
+      let bd = Infinity
+      for (let y = r; y < h - r; y++) for (let x = r; x < w - r; x++) {
+        if (!mine.has(ids[y * w + x]!)) continue
+        if (r > 0 && !(mine.has(at(x - r, y)) && mine.has(at(x + r, y)) && mine.has(at(x, y - r)) && mine.has(at(x, y + r)))) continue
+        const d = (x - cx) ** 2 + (y - cy) ** 2
+        if (d < bd) { bd = d; best = y * w + x }
+      }
+      if (best >= 0) break
+    }
+    return best < 0 ? null : hit(best % w, Math.floor(best / w))
   }
 
   /** The share of a part's on-screen box that shows the part itself, from 0 (hidden behind other things) to 1, in the state being shown. */

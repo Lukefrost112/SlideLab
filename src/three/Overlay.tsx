@@ -69,6 +69,15 @@ function place(
   }
   if (!Number.isFinite(x0)) { x0 = W * 0.3; x1 = W * 0.7 }
 
+  // Work out visible anchors and the model's outline for the state being shown, once per state, before any label is placed.
+  const wanted = runtime.labels.snapshot().filter((sp) => sp.alpha.current > 0.01).map((sp) => ({ rig: sp.rig ?? runtime.rig, part: sp.part, hint: sp.point }))
+  for (const rig of runtime.rigs) {
+    try { rig.prepare(wanted.filter((q) => q.rig === rig).map((q) => ({ part: q.part, hint: q.hint }))) } catch (e) { console.error('prepare failed', e) }
+  }
+  const outline = (y0: number, y1: number) => {
+    const o = runtime.rig?.outline(y0 / H, y1 / H)
+    return o ? { x0: o.x0 * W, x1: o.x1 * W } : null
+  }
   const items: LabelIn[] = []
   const state = new Map<string, { spec: LabelSpec; alpha: number; ax: number; ay: number }>()
   for (const spec of runtime.labels.snapshot()) {
@@ -94,7 +103,7 @@ function place(
     state.set(spec.id, { spec, alpha, ax: a.x, ay: a.y })
     items.push({ id: spec.id, ax: a.x, ay: a.y, w: node.offsetWidth, h: node.offsetHeight, side: spec.side })
   }
-  for (const out of layoutLabels(items, { x0, x1 }, { w: W, h: H, x0: (runtime.frame?.left ?? 0) * W, x1: W * (1 - (runtime.frame?.right ?? 0)) })) {
+  for (const out of layoutLabels(items, { x0, x1 }, { w: W, h: H, x0: (runtime.frame?.left ?? 0) * W, x1: W }, undefined, outline)) {
     const node = labels.get(out.id)!
     const s = state.get(out.id)!
     node.style.transform = `translate(${Math.round(out.x)}px, ${Math.round(out.y)}px)`

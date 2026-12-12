@@ -21,7 +21,7 @@ const MAX_RATIO = 2 // drawing-buffer pixels per stage pixel, at most
 export interface SceneProps {
   children: ReactNode
   camera?: { position: [number, number, number]; fov?: number }
-  /** Parts of the stage kept free for text (fractions of its width/height). The model and its labels stay in the rest, so text and model never overlap. e.g. `{ left: 0.36 }` */
+  /** Parts of the stage kept free for text (fractions of its width/height). The model stays in the rest, so text and model never overlap. Labels may use the right inset (that is where a column of labels goes) but never the left one. e.g. `{ left: 0.36, right: 0.2 }` */
   frame?: FrameInsets
   style?: React.CSSProperties
   labsrc?: string // added by the dev transform: where this scene is used
