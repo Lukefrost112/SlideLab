@@ -22,5 +22,9 @@ export function resolveSlide(decks: DeckListing[], spec: Spec): { deck: DeckList
     throw new LabError(`No slide "${spec.slide}". Slides: ${all.join(', ') || '(none)'}`)
   }
   if (found.length > 1) throw new LabError(`"${spec.slide}" is in several decks (${found.map((f) => f.deck.id).join(', ')}). Say which: <deck>/${spec.slide}`)
-  return found[0]!
+  const hit = found[0]!
+  if (spec.step && spec.step !== 'all' && !hit.slide.steps.includes(spec.step)) {
+    throw new LabError(`No step "${spec.step}" in ${hit.deck.id}/${hit.slide.id}. Steps: ${hit.slide.steps.join(', ')}`)
+  }
+  return hit
 }

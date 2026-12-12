@@ -36,6 +36,8 @@ export interface Slide {
   deck: string
   file: string // display path: "decks/<deck>/slides/..." in the repo, "<root folder>/<deck>/..." elsewhere
   absFile: string
+  /** Why the slide cannot be shown (syntax error, no default export, duplicate step id...). Such a slide has one step, "main", and draws an error panel. */
+  error?: string
   title: string
   steps: Step[]
   notes?: string
@@ -49,17 +51,31 @@ export interface Deck {
   id: string
   root: string // name of the deck root folder it lives in
   rootPath: string // absolute path of that folder
+  file: string // display path of deck.ts
+  absFile: string
+  /** Why deck.ts (or theme.css) is unusable; the deck then has its folder name as title. Its slides still load on their own. */
+  error?: string
   def: DeckDef
   slides: Slide[]
 }
 
-/** What the virtual module (made by the Vite plugin) hands the registry. */
-export interface DeckSource {
+/**
+ * What the virtual module (made by the Vite plugin) hands the registry. Nothing in it is imported statically: a file is
+ * loaded through `load()` so that one that fails cannot take the others down. A file the plugin already knows to be
+ * broken (syntax error, unresolvable import) has `error` instead of `load`.
+ */
+export interface FileSource {
   id: string
+  file: string
+  absFile: string
+  error?: string
+  load?: () => Promise<{ default?: unknown }>
+}
+export interface DeckSource extends FileSource {
   root: string
   rootPath: string
-  def: DeckDef
-  slides: { id: string; file: string; absFile: string; def: SlideDef }[]
+  themeError?: string // theme.css is not usable; the plugin left it out
+  slides: FileSource[]
 }
 
 // ---- inspect: what the page reports and what the CLI writes ----
@@ -140,10 +156,13 @@ export interface SlideListing {
   steps: string[]
   poster: number
   pdf: PdfPages
+  error?: string // see Slide.error
 }
 export interface DeckListing {
   id: string
   title: string
+  file?: string // deck.ts
+  error?: string // see Deck.error
   hidden: boolean
   pdf?: { maxMB?: number; fileName?: string }
   root: string // deck root folder name

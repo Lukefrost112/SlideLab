@@ -17,6 +17,7 @@ import { compare, decodePng } from '../lab/pixels.ts'
 import { repoRoot } from '../lab/roots.ts'
 import { freePort } from '../lab/server.ts'
 import type { DeckListing, SlideReport } from '../src/core/types.ts'
+import { brokenSlideChecks, canvasChecks, writeRuntimeFixtures } from './runtime.ts'
 
 const run = promisify(execFile)
 const failures: string[] = []
@@ -80,6 +81,7 @@ export default defineSlide({
 })
 `,
 )
+writeRuntimeFixtures(extRoot)
 process.env.SLIDELAB_DECKS = extRoot
 
 for (const d of ['.lab/inspect', '.lab/tmp', '.lab/server.json']) rmSync(resolve(repoRoot, d), { recursive: true, force: true })
@@ -246,6 +248,10 @@ async function main() {
   await page.keyboard.press('ArrowRight')
   await page.waitForFunction(() => location.hash.endsWith('/second'))
   check(errors.length === 0, 'arrow keys step through the built site', errors.join(' '))
+  // 9. The live shell: 3D under the stage scale, and decks with slides that do not load or throw (tests/runtime.ts).
+  const runtime = { url, browser, check, lab, extRoot }
+  await canvasChecks(runtime)
+  await brokenSlideChecks(runtime)
   await browser.close()
 }
 
