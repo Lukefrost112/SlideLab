@@ -5,7 +5,7 @@ There is no editing UI for people, on purpose.
 
 ## The loop
 
-1. Read your task. (`npx lab comments`, the list of what people asked for on the slides, is planned and does not exist yet.)
+1. Read your task, and `npx lab comments`: what people asked for on the slides, with file and line. Answer each with `npx lab comments done <id> "what you did"`, or `reply` to ask.
 2. Edit **one slide file**: `decks/<deck>/slides/NNN-name.tsx`.
 3. `npx lab inspect <slide>` : look at the PNG **and** read `issues` in the JSON. Do every step of the slide.
 4. Fix, repeat until `issues` has no `error` and the picture is good.
@@ -35,4 +35,5 @@ Never say a slide is done without having opened its inspect PNG.
 | Building blocks, with examples | `docs/components.md` |
 | Themes, colours, masters | `docs/themes.md` |
 | Transitions, morphs, text and shader effects | `docs/effects.md` |
+| Comments on slides, for people and agents | `docs/commenting.md` |
 | What is built, what is next | `docs/ROADMAP.md` |

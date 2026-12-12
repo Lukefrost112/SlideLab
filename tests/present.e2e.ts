@@ -320,7 +320,8 @@ async function togetherChecks() {
   const now = onDisk()
   check(now.some((c) => c.text === 'from page A') && now.some((c) => c.text === 'from page B'), 'two people saving at the same moment: both comments are on disk', JSON.stringify(now.map((c) => c.text)))
   const replied = onDisk().find((c) => c.id === target.id)!
-  check(replied.replies.length === 2, 'two agents replying at the same moment: both replies are kept', JSON.stringify(replied.replies.map((r) => r.text)))
+  const added = replied.replies.slice(target.replies.length).map((r) => r.text).sort() // the comment picked may have older replies
+  check(added.join() === 'agent question one,agent question two', 'two agents replying at the same moment: both replies are kept', JSON.stringify(replied.replies.map((r) => r.text)))
   // Each page shows the other's comment live.
   await a.keyboard.press('Shift+C')
   await a.locator('.lab-cm-tab:has-text("Whole deck")').click()
