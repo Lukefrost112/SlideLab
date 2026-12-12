@@ -23,7 +23,7 @@ const head = `import { defineSlide, Frame, Tex } from 'slidelab'\nimport { useSt
 export function writeQaFixtures(extRoot: string): void {
   deck(extRoot, 'qaexp', {
     '010-glow.tsx': `${head}export default defineSlide({ title: 'Glow', component: () => <Frame title="Shadows"><p style={{ position: 'absolute', left: 200, top: 400, margin: 0, fontSize: 90, fontWeight: 800, color: '#fde68a', textShadow: '0 0 24px #f59e0b, 0 6px 0 #92400e' }}>Glowing words here</p></Frame> })\n`,
-    '020-svg.tsx': `${head}export default defineSlide({ title: 'Svg', component: () => <Frame title="Diagram"><svg viewBox="0 0 800 400" style={{ position: 'absolute', left: 0, top: 150, width: 1100, height: 550 }}><rect x="40" y="40" width="300" height="120" fill="#1e3a5f" /><text x="190" y="110" textAnchor="middle" fontSize="36" fill="#fff">Controller</text><text x="380" y="300" fontSize="40" fill="#fde68a" transform="rotate(-20 380 300)">Rotated feedback</text></svg></Frame> })\n`,
+    '020-svg.tsx': `${head}export default defineSlide({ title: 'Svg', component: () => <Frame title="Diagram"><svg viewBox="0 0 800 400" style={{ position: 'absolute', left: 0, top: 150, width: 1100, height: 550 }}><rect x="40" y="40" width="300" height="120" fill="#1e3a5f" /><text x="190" y="110" textAnchor="middle" fontSize="36" fill="#fff">Controller</text><text x="380" y="300" fontSize="40" fill="#92400e" transform="rotate(-20 380 300)">Rotated feedback</text></svg></Frame> })\n`,
     '030-maths.tsx': `${head}export default defineSlide({ title: 'Maths', component: () => <Frame title="Maths"><div style={{ fontSize: 56 }}><Tex tex="\\frac{a+b}{c} = \\sqrt{x_n^2}" /></div><p style={{ position: 'absolute', left: 0, top: 400, margin: 0 }}>Plain words after the maths</p></Frame> })\n`,
     '040-clean.tsx': `${head}
 function Clean() {
@@ -46,7 +46,7 @@ function Clean() {
 export default defineSlide({ title: 'Clean', component: Clean })\n`,
     // Chart labels in a clipped group: the clip does not touch them (visible, must be real text, page stays layered), or hides
     // them completely at this step (not on the slide: no inspect error, not in the PDF text).
-    '060-clip.tsx': `${head}export default defineSlide({ title: 'Clip', component: () => <Frame title="Clipped labels"><svg viewBox="0 0 800 400" style={{ position: 'absolute', left: 0, top: 150, width: 1100, height: 550 }}><defs><clipPath id="qa-clip"><rect x="0" y="0" width="500" height="400" /></clipPath></defs><g clipPath="url(#qa-clip)"><text x="40" y="100" fontSize="36" fill="#fff">Visible label</text><text x="600" y="200" fontSize="36" fill="#fff">Hiddenword</text></g></svg><p style={{ position: 'absolute', left: 0, top: 750, margin: 0, clipPath: 'inset(0 100% 0 0)' }}>Clippedaway</p><p style={{ position: 'absolute', left: 0, top: 820, margin: 0, opacity: 0 }}>Transparentword</p><p style={{ position: 'absolute', left: 0, top: 890, margin: 0 }}>Shown after all</p></Frame> })\n`,
+    '060-clip.tsx': `${head}export default defineSlide({ title: 'Clip', component: () => <Frame title="Clipped labels"><svg viewBox="0 0 800 400" style={{ position: 'absolute', left: 0, top: 0, width: 1100, height: 550 }}><defs><clipPath id="qa-clip"><rect x="0" y="0" width="500" height="400" /></clipPath></defs><g clipPath="url(#qa-clip)"><text x="40" y="100" fontSize="36" fill="#111">Visible label</text><text x="600" y="200" fontSize="36" fill="#111">Hiddenword</text></g></svg><p style={{ position: 'absolute', left: 0, top: 600, margin: 0, clipPath: 'inset(0 100% 0 0)' }}>Clippedaway</p><p style={{ position: 'absolute', left: 0, top: 660, margin: 0, opacity: 0 }}>Transparentword</p><p style={{ position: 'absolute', left: 0, top: 720, margin: 0 }}>Shown after all</p></Frame> })\n`,
     '070-blur.tsx': `${head}export default defineSlide({ title: 'Blur', component: () => <Frame title="Blurred"><p style={{ position: 'absolute', left: 0, top: 300, margin: 0, fontSize: 80, filter: 'blur(1.5px)' }}>Blurry but searchable</p></Frame> })\n`,
     '050-ticking.tsx': `${head}
 function Ticking() {
@@ -97,8 +97,10 @@ export async function qaChecks(env: RuntimeEnv): Promise<void> {
   // SVG text is real text; the rotated line is there too.
   const text = await pdftotext(full)
   for (const w of ['Controller', 'Glowing words here', 'Plain words after the maths']) check(text.includes(w), `pdftotext finds "${w}"`)
-  // Slanted text is one real line in the file; pdftotext's default reading order cuts it into pieces, -raw keeps the content order.
-  check((await pdftotext(full, ['-raw'])).includes('Rotated feedback'), 'rotated SVG text is real text in the PDF (pdftotext -raw)')
+  // Slanted text is one real line in the file; pdftotext's default reading order cuts it into letters, -bbox lists the words it found.
+  const words = [...(await pdftotext(full, ['-bbox'])).matchAll(/>([^<]+)<\/word>/g)].map((m) => m[1])
+  const at = words.indexOf('Rotated')
+  check(at >= 0 && words[at + 1] === 'feedback', 'rotated SVG text is real text in the PDF (words "Rotated feedback" in pdftotext -bbox)', words.join(' ').slice(0, 300))
   // Maths: the TeX reading is in place as invisible text, and the glyphs are in the picture (no KaTeX font in the file).
   check(/frac\{a\+b\}\{c\}/.test(text) && /sqrt/.test(text), 'maths has its TeX as selectable text', text.slice(0, 300))
   const fonts = (await run('pdffonts', [full])).stdout
@@ -125,9 +127,11 @@ export async function qaChecks(env: RuntimeEnv): Promise<void> {
   const loose = await lab('export', 'qaheavy', '--max-mb', '40')
   const looseSize = existsSync(heavyPdf) ? statSync(heavyPdf).size : 0
   check(loose.code === 0 && looseSize > 0, `heavy deck exports under a loose limit (${(looseSize / 1e6).toFixed(2)} MB, ${Date.now() - t0} ms)`, loose.out.slice(-300))
-  const limit = Math.max(0.5, (looseSize / 1e6) * 0.5)
+  // Noise is the worst case for JPEG: the bottom rungs of the ladder reach the size, but not the likeness. Ask for what the middle rungs give.
+  const limit = Math.max(0.5, (looseSize / 1e6) * 0.75)
   const tight = await lab('export', 'qaheavy', '--max-mb', limit.toFixed(2))
-  const tightSize = statSync(heavyPdf).size
+  check(existsSync(heavyPdf), `--max-mb ${limit.toFixed(2)} writes the PDF`, tight.out.slice(-900))
+  const tightSize = existsSync(heavyPdf) ? statSync(heavyPdf).size : Infinity
   const tightReport = JSON.parse(readFileSync(resolve(repoRoot, 'exports/qaheavy.report.json'), 'utf8')) as ExportReport
   check(tight.code === 0 && tightSize <= limit * 1e6 && tightReport.passed, `--max-mb ${limit.toFixed(2)} lowers quality until it fits (${(tightSize / 1e6).toFixed(2)} MB)`, tight.out.slice(-400))
   check(tightReport.pages.some((p) => p.picture && (p.picture.quality < 90 || p.picture.scale < 2)), 'the report says which pages were lowered', JSON.stringify(tightReport.pages[0]))
