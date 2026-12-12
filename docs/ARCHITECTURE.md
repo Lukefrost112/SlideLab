@@ -173,3 +173,21 @@ One JSON file per comment in `decks/<deck>/comments/`: id, author, createdAt, st
 
 `npx lab help` lists every command. A running dev server of the same folder is reused; otherwise a temporary one is started and stopped.
 `--gpu off` renders 3D in software, for computers without a usable GPU.
+
+## 13. Demo website
+
+`npm run site` (same as `node lab/cli.ts site [--decks a,b] [--out dir]`) makes one static folder, default `dist/site`:
+
+```
+index.html, site.css, site.js, img/, fonts/    the landing page (source: site/)
+demo/                                          the decks, built like `lab build`
+exports/<deck>.pdf                             only for built decks that have one in exports/
+```
+
+Default decks: `showcase` when it exists, `demo-components`, `demo-effects`. Every address is relative, so the folder works from any sub-path.
+The landing page and `demo/index.html` carry `<meta name="robots" content="noindex">` (the site is unlisted). Fonts are copied from the installed `@fontsource` packages (`FONT_FILES` in `lab/site.ts`).
+
+- **Live deck**: `HERO` in `lab/site.ts` names the deck and slide that run in an iframe in the page. Change it there and replace `site/img/hero.webp` (the picture shown until the deck is started). One iframe at a time; computers with a mouse start it by themselves, touch screens show a start button.
+- **Stepping from outside**: a deck in a frame accepts `{ type: 'slidelab:step', dir: 1 | -1 }` from its parent and posts `{ type: 'slidelab:state', deck, slide, step, at, of }` to it after every change (`src/shell/embed.ts`). Nothing else can be asked of it. Tap or click on the slide still steps forward.
+- **Pictures** in `site/img/` are real `lab inspect` pictures, resized to 1280 px wide (WebP). Redo them when the slides they show change.
+- **Check**: `npm run test:site` builds the site, serves it from `/abc/` and drives it with a phone, tablet and desktop browser: no failed request or console error, the deck opens and steps, no sideways scrolling. `SITE_SHOTS=<dir>` also saves screenshots. Path and deck logic: `tests/unit/site.test.ts`, `tests/unit/embed.test.ts`.

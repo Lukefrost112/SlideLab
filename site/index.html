@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="description" content="SlideLab: slides written by agents as code, presented by people in a browser. This page runs a real deck." />
+    <title>SlideLab: slides written by agents, presented by people</title>
+    <link rel="preload" href="fonts/archivo-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="site.css" />
+    <script type="application/json" id="site-config">__SITE_CONFIG__</script>
+    <script src="site.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#live">Skip to the live deck</a>
+
+    <header class="top">
+      <a class="mark" href="#top" id="top">SlideLab</a>
+      <nav aria-label="Page">
+        <a href="#agent">How it works</a>
+        <a href="#start">Start</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="h-hero">
+        <h1 id="h-hero"><span>Slides written by agents,</span> <span>presented by people.</span></h1>
+        <p class="lede">
+          A slide is a small piece of code. An agent writes it, looks at a picture of it, reads a list of what is wrong, and fixes it.
+          The deck below is running live in this page. Click it, or use the buttons.
+        </p>
+
+        <div class="live" id="live">
+          <div class="live-bar" aria-hidden="true">
+            <span>Live deck</span>
+            <span id="live-where">&nbsp;</span>
+          </div>
+          <div class="frame" id="frame">
+            <img class="poster" id="poster" src="img/hero.webp" width="1280" height="720" alt="The first slide of the live deck: large type on a dark ground and an orange circle." />
+            <button class="go" id="go" type="button" hidden><span class="tri" aria-hidden="true"></span>Start the live deck</button>
+          </div>
+          <div class="controls" id="controls">
+            <button class="step" id="prev" type="button" aria-label="Previous step" disabled><span aria-hidden="true">&larr;</span> Previous</button>
+            <p class="count" id="count" aria-live="polite"><span id="count-at">1</span> / <span id="count-of">&ndash;</span></p>
+            <button class="step" id="next" type="button" aria-label="Next step">Next <span aria-hidden="true">&rarr;</span></button>
+            <a class="full" id="full" href="__HERO_URL__">Present full screen <span aria-hidden="true">&nearr;</span></a>
+            <a class="pdf" id="pdf" href="#" hidden>PDF</a>
+          </div>
+        </div>
+        <p class="hint">
+          <span class="hint-key">Computer: arrow keys, space, or click the slide.</span>
+          <span class="hint-touch">Phone: tap the slide, or use the buttons. Turn the phone sideways for a bigger picture.</span>
+        </p>
+      </section>
+
+      <section class="agent" id="agent" aria-labelledby="h-agent">
+        <div class="wrap">
+          <p class="eyebrow">How an agent works</p>
+          <h2 id="h-agent">Write. Look. Read. Fix.</h2>
+          <ol class="loop">
+            <li><b>Write</b> One file per slide, for example <code>decks/my-talk/slides/010-range.tsx</code>.</li>
+            <li><b>Look</b> <code>npx lab inspect my-talk/range</code> takes a picture of every step.</li>
+            <li><b>Read</b> The same run lists each problem, with the file and line that caused it.</li>
+            <li><b>Fix</b> Change the file and run it again. Stop when the list has no errors.</li>
+          </ol>
+
+          <div class="passes">
+            <article class="pass" aria-labelledby="p1">
+              <h3 id="p1"><span class="n">1</span> First try</h3>
+              <figure class="shot">
+                <img src="img/pass1.webp" width="1280" height="720" loading="lazy" alt="The slide as drawn: a heading, the number 80 percent, and a line of pale grey text at the bottom that is almost invisible." />
+                <figcaption>What <code>inspect</code> saw. The last line is nearly invisible.</figcaption>
+              </figure>
+              <pre class="code" tabindex="0" aria-label="Slide source"><code>import { defineSlide, Frame, Stat, Text } from 'slidelab'
+
+export default defineSlide({
+  title: 'Cell range',
+  component: () =&gt; (
+    &lt;Frame title="A warm cell goes further"&gt;
+      &lt;Stat value={80} unit="%" label="of the rated range, at 0 °C" /&gt;
+<mark class="hot">      &lt;Text style={{ color: '#d4d4d4', fontSize: 18 }}&gt;Sample figures, rounded.&lt;/Text&gt;</mark>
+    &lt;/Frame&gt;
+  ),
+})</code></pre>
+              <pre class="out" tabindex="0" aria-label="Problem list"><code>$ npx lab inspect my-talk/range
+image: .lab/inspect/my-talk/range@main.png
+issues: <span class="hot">2 error</span>, 0 warn, 0 info
+  <span class="hot">error</span> font-too-small: e5 text "Sample figures, rounded." at decks/my-talk/slides/010-range.tsx:8:7 is 18px (minimum 24px)
+        fix: Use a larger text token.
+  <span class="hot">error</span> contrast: e5 text "Sample figures, rounded." at decks/my-talk/slides/010-range.tsx:8:7 has contrast 1.3:1 against what is behind it (needs 3)
+        fix: Change the text colour or the background behind it.</code></pre>
+            </article>
+
+            <article class="pass" aria-labelledby="p2">
+              <h3 id="p2"><span class="n">2</span> One line changed</h3>
+              <figure class="shot">
+                <img src="img/pass2.webp" width="1280" height="720" loading="lazy" alt="The same slide after the fix: the note under the number is now readable grey text." />
+                <figcaption>Same slide, run again. The note can be read.</figcaption>
+              </figure>
+              <pre class="code" tabindex="0" aria-label="Slide source after the fix"><code>import { defineSlide, Frame, Stat, Text } from 'slidelab'
+
+export default defineSlide({
+  title: 'Cell range',
+  component: () =&gt; (
+    &lt;Frame title="A warm cell goes further"&gt;
+      &lt;Stat value={80} unit="%" label="of the rated range, at 0 °C" /&gt;
+<mark class="cool">      &lt;Text size="small" muted&gt;Sample figures, rounded.&lt;/Text&gt;</mark>
+    &lt;/Frame&gt;
+  ),
+})</code></pre>
+              <pre class="out" tabindex="0" aria-label="Problem list after the fix"><code>$ npx lab inspect my-talk/range
+image: .lab/inspect/my-talk/range@main.png
+issues: <span class="cool">0 error</span>, 0 warn, 0 info  <span class="cool">(clean)</span></code></pre>
+            </article>
+          </div>
+
+          <p class="after">Then <code>npx lab export my-talk</code> makes the PDF. It prints every page, turns the PDF back into pictures and compares them with the screen. Text stays real text.</p>
+        </div>
+      </section>
+
+      <section class="begin" id="start" aria-labelledby="h-start">
+        <div class="wrap">
+          <p class="eyebrow">How to start</p>
+          <h2 id="h-start">Four commands.</h2>
+          <p>Needs Node 22.18 or newer.</p>
+          <pre class="out light" tabindex="0" aria-label="Commands"><code>npm install
+npx playwright install chromium   # once, for inspect and export
+npm run dev                       # open the printed address
+npx lab new deck my-talk          # a deck of your own</code></pre>
+          <p>Inspect and export also need <code>poppler</code> and a few browser libraries.</p>
+          <ul class="plain">
+            <li>Debian, Ubuntu: <code>npx playwright install-deps chromium &amp;&amp; sudo apt install poppler-utils</code></li>
+            <li>Arch: <code>sudo pacman -S --needed at-spi2-core libxcomposite libxdamage poppler</code></li>
+          </ul>
+
+          <div class="cols">
+            <div>
+              <h3>While presenting</h3>
+              <table class="keys">
+                <caption class="sr">Keys</caption>
+                <tbody>
+                  <tr><th scope="row"><kbd>&rarr;</kbd> <kbd>&darr;</kbd> <kbd>Space</kbd> <kbd>Enter</kbd> or click</th><td>Next step</td></tr>
+                  <tr><th scope="row"><kbd>&larr;</kbd> <kbd>&uarr;</kbd> <kbd>Backspace</kbd></th><td>Previous step</td></tr>
+                  <tr><th scope="row"><kbd>f</kbd></th><td>Full screen</td></tr>
+                  <tr><th scope="row"><kbd>o</kbd></th><td>All slides</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div>
+              <h3>Not there yet</h3>
+              <p>
+                Early version, still changing. <b>In progress:</b> exploded views, cutaways and part labels for 3D models.
+                <b>Planned:</b> comments that people leave on a slide for an agent to act on, a presenter window with notes, laser and pen, and video export.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap">
+        <p>SlideLab. A slide is a function of the step and the time, so the picture, the PDF and the live slide agree.</p>
+      </div>
+    </footer>
+  </body>
+</html>
