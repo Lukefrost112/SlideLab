@@ -57,7 +57,7 @@
 .sl-heat { display: flex; flex-direction: column; gap: 28px; width: 100%; }
 .sl-heat-row { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 12px; }
 .sl-heat-cell { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
-.sl-heat-swatch { height: 150px; box-sizing: border-box; border-radius: min(var(--radius), 18px); border: var(--rule-thin) solid color-mix(in srgb, var(--color-fg) 28%, transparent); }
+.sl-heat-swatch { height: 110px; box-sizing: border-box; border-radius: min(var(--radius), 18px); border: var(--rule-thin) solid color-mix(in srgb, var(--color-fg) 28%, transparent); }
 .sl-heat-cell[data-over] .sl-heat-swatch { border: var(--rule) solid var(--color-danger); box-shadow: 0 0 0 var(--rule) var(--color-danger); }
 .sl-heat-num { text-align: center; font-size: var(--text-label); color: var(--color-muted); }
 .sl-heat-cell[data-over] .sl-heat-num { color: var(--color-danger); font-weight: 700; }

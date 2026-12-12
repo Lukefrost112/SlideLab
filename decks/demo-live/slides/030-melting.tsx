@@ -26,9 +26,9 @@ export default defineSlide({
     <Frame title="Melting wax holds 40 °C">
       <Model of={melting} steps={{ bare: { wax: 0 }, wax: { wax: 0.5 }, more: { wax: 1 } }}>
         <Columns cols="1:1.9" gap={5} grow align="stretch">
-          <Stack gap={4} justify="between">
-            <Stack gap={4}>
-              <Readout output="plateau" scale={1 / 60} unit="min" none="none" size="large" label="Flat for" />
+          <Stack gap={2} justify="between">
+            <Stack gap={3}>
+              <Readout output="plateau" scale={1 / 60} unit="min" none="none" size="medium" label="Flat for" />
               <Readout output="reach" scale={1 / 60} unit="min" none="over 60" size="medium" label={`Reaches ${LIMIT} \u00b0C after`} vs="bare" />
             </Stack>
             <Slider input="wax" ticks={5} />

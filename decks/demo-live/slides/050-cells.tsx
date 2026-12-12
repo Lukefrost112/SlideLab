@@ -14,8 +14,8 @@ export default defineSlide({
   component: () => (
     <Frame title="The last cells run hottest">
       <Model of={channel} steps={{ light: { current: 100 }, heavy: { current: 200 }, limit: { current: 250 } }}>
-        <Stack gap={5} grow justify="center">
-          <Columns cols="1.25:1" gap={5} align="end">
+        <Stack gap={4} grow justify="center">
+          <Columns cols="1.1:1" gap={4} align="end">
             <Slider input="current" ticks={5} danger={[190, 250]} />
             <Columns cols={2} gap={4}>
               <Readout output="hottest" size="large" label="Hottest cell" alert={(T) => T >= LIMIT} />
