@@ -86,3 +86,21 @@
 .sl-ba-cap { position: absolute; top: 20px; max-width: 46%; pointer-events: none; }
 .sl-ba-cap-l { left: 24px; }
 .sl-ba-cap-r { right: 24px; text-align: right; }
+
+/* Network */
+.sl-nw { position: absolute; inset: 0; overflow: visible; }
+.sl-nw-wire { stroke: var(--color-fg); stroke-width: 4px; stroke-linecap: butt; fill: none; }
+.sl-nw-gnd { stroke-width: 5px; }
+.sl-nw-dot { fill: var(--color-fg); }
+.sl-nw-box { fill: var(--color-bg); stroke: var(--color-fg); stroke-width: 4px; }
+.sl-nw-source { fill: var(--color-bg); stroke: var(--color-fg); stroke-width: 4px; }
+.sl-nw-plate { stroke: var(--color-fg); stroke-width: 5px; }
+.sl-nw-arrow { stroke: var(--color-accent); stroke-width: 5px; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.sl-nw-name { font-family: var(--font-display); font-weight: var(--title-weight); font-size: calc(var(--text-body) * 0.95); fill: var(--color-fg); }
+.sl-nw-value { font-size: var(--text-small); font-weight: 600; fill: var(--color-fg); font-variant-numeric: tabular-nums; }
+.sl-nw-flow { font-size: var(--text-label); fill: var(--color-accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+.sl-nw-equiv { fill: none; stroke: var(--color-accent); stroke-width: 3px; stroke-dasharray: 12 9; }
+.sl-nw-eqtext { font-size: var(--text-label); fill: var(--color-accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+.sl-nw-total { position: absolute; white-space: nowrap; display: flex; align-items: baseline; gap: 20px; }
+.sl-nw-totlabel { font-family: var(--font-label); font-size: var(--text-small); color: var(--color-muted); text-transform: var(--label-case); letter-spacing: var(--label-tracking); font-weight: var(--label-weight); }
+.sl-nw-totvalue { font-family: var(--font-display); font-size: var(--text-heading); font-weight: var(--title-weight); letter-spacing: var(--title-tracking); line-height: 1; color: var(--color-accent); font-variant-numeric: tabular-nums; }

@@ -386,3 +386,30 @@ Not for: values that go below zero (use `Plot` with `Bars`), more than 6 parts (
 
 Errors: a negative or non-finite value (names the part and column), a series of the wrong length, a column that sums to 0 in percent mode, more than 6 parts.
 PDF: all text is in the picture layer, as for `Plot`.
+
+### Network
+Elements in series and in parallel, drawn as a circuit (box for a resistance, a source, a ground at each end) and **solved from the same tree**: the totals, the equivalent of a group, and the flow and difference at every element are computed, never typed. Works for electrical circuits (Ω, A, V) and for heat paths (K/W, W, K). The tree is unit-tested against hand calculations (series add; parallel add as 1/R; 2 + (3 || 6) = 4; Kirchhoff sums at every node).
+
+Not for: networks that are not series/parallel (a bridge, a mesh): they cannot be written as this tree, and are refused rather than drawn wrong.
+
+```tsx
+<Network unit="K/W" drive={{ through: 18, throughUnit: 'W', acrossUnit: 'K' }} totalAt="total" solveAt="flows"
+  network={{ series: [
+    { name: 'Cell', value: 0.5, at: 'inside' },
+    { name: 'Two ways out', equiv: 'equiv', parallel: [
+      { name: 'Air gap', value: 6, at: 'ways' },
+      { series: [{ name: 'Pad', value: 1, at: 'ways' }, { name: 'Cold plate', value: 2, at: 'ways' }] },
+    ] },
+  ] }} />
+```
+
+| Prop | Meaning |
+|---|---|
+| `network` | An element `{ name, value, at }`, or `{ series: [...] }` / `{ parallel: [...] }` of 2 or more, nested as deep as you like. A group may have `name` and `equiv: step` (draws a dashed box with its equivalent value) |
+| `unit` | Unit of the values: `Ω`, `K/W` |
+| `drive` | Exactly one of `through` (a flow: A, W) or `across` (a difference: V, K), with `throughUnit` / `acrossUnit`; draws the source at the left |
+| `solveAt` | Step at which "flow · difference" appears under every element (needs `drive`) |
+| `totalAt`, `totalLabel` | Step at which the total of the whole network is written below it |
+
+Errors (each says where in the tree): a value of 0 (a wire; it would short a parallel group), negative or non-finite, a group with fewer than 2 members, a group that is both series and parallel, a drive with both or neither of `through` / `across`, too many elements for the width (each needs 150 px) or the height.
+PDF: all text is in the picture layer.
