@@ -54,7 +54,7 @@ vec4 shade(vec2 uv, vec2 px) {
   float p = uP;
   vec2 c = (uv - .5) * vec2(uRes.x / uRes.y, 1.);
   float d = length(c);
-  float R = p * 1.35;
+  float R = mix(-.05, 1.4, p);
   float ring = exp(-pow((d - R) * 9., 2.));
   vec2 dir = c / (d + .08);
   vec2 off = dir * sin(d * 46. - uTime * 3.) * .012 * ring * smoothstep(0., .05, p);

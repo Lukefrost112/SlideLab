@@ -265,7 +265,7 @@ export function Particles(props: ParticlesProps): ReactElement {
     let detach: (() => void) | null = null
     // Fonts first, so that text is cut from the right letters; the dots appear (already gathered) once they are ready.
     const start = async () => {
-      await document.fonts.ready
+      await (document.fonts?.ready ?? Promise.resolve())
       if (!ref.current) return
       targets.clear()
       const f = sampleShape(shapes[live.current!.key]!, w, h, count, `${seed}`)

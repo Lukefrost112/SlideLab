@@ -8,7 +8,7 @@ import { clock } from '../core/clock.ts'
 // Surfaces are drawn on the lab clock (clock.addRenderer), at the real on-screen resolution: layout size times the
 // stage's CSS scale times the device pixel ratio, never read from the canvas's own (transformed) rectangle.
 
-export const MAX_SURFACES = 8
+export const MAX_SURFACES = 16 // one shared context serves them all; this only warns about draw cost (slides in a transition count together)
 
 export interface ThemeColors {
   bg: [number, number, number]

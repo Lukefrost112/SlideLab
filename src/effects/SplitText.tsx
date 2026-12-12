@@ -69,7 +69,7 @@ export function SplitText(props: SplitTextProps) {
     const el = host.current!
     el.textContent = ''
     units.current = build(el, text, by, effect)
-    const fonts = document.fonts.ready.then(() => {
+    const fonts = (document.fonts?.ready ?? Promise.resolve()).then(() => {
       if (host.current !== el) return
       for (const u of units.current) u.width = u.el.offsetWidth
       if (by === 'lines') group(units.current)
