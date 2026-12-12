@@ -58,6 +58,7 @@ export default defineSlide({
             <linearGradient id="sc-heatline" gradientUnits="userSpaceOnUse" x1="0" y1={ty(RAMP[0]![0])} x2="0" y2={ty(RAMP.at(-1)![0])}>{stops}</linearGradient>
             <clipPath id="sc-reveal"><rect x={X0 - 20} y={0} width={tx(T_MAX * m.reveal) - X0 + 20 + 14} height={1080} /></clipPath>
           </defs>
+          <line x1={X0 - 20} x2={X1 + 20} y1={ty(35)} y2={ty(35)} stroke="var(--color-fg)" strokeWidth={3} strokeDasharray="4 12" opacity={0.6} />
           <line x1={X0 - 20} x2={X1 + 20} y1={BASE + 2} y2={BASE + 2} stroke="var(--color-fg)" strokeWidth={4} />
           <g clipPath="url(#sc-reveal)" fill="none" strokeLinejoin="round" strokeLinecap="round">
             <g opacity={m.melt} strokeDasharray="1 24">
@@ -82,6 +83,7 @@ export default defineSlide({
             ]}
           />
         </div>
+        <p className="sc-p sc-abs" style={{ left: X0 + 4, top: ty(35) - 52, fontSize: 30, fontWeight: 700 }}>Melts at 35 °C</p>
         <div className="sc-abs" style={{ left: tx(20) - 40, top: ty(35) + 24 }}>
           <Reveal at="melting" from={{ y: 20 }}>
             <p className="sc-h sc-num" style={{ fontSize: 150, whiteSpace: 'nowrap' }}>35 °C</p>
