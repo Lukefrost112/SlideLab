@@ -1,12 +1,14 @@
 import { decks, findDeck } from '../core/registry.ts'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { prefersReducedMotion, systemAsksForLess, toggleMotion } from '../core/motion.ts'
 import { MasterLayer } from '../components/Master.tsx'
 import { Stage } from './Stage.tsx'
 import { SlideHost } from './SlideHost.tsx'
 
 export function DeckList() {
-  const shown = decks.filter((d) => !d.def.hidden)
+  // Demo decks are hidden beside real ones. Where there is nothing else (the demo website), they are what people came for.
+  const visible = decks.filter((d) => !d.def.hidden)
+  const shown = visible.length > 0 ? visible : decks
   return (
     <main className="page">
       <h1>SlideLab</h1>
@@ -27,6 +29,19 @@ export function DeckList() {
 }
 
 const THUMB = 0.2
+const PAGE_PADDING = 32
+
+/** Thumbnails are 384 px wide, or as wide as the phone allows. */
+function useThumbScale(): number {
+  const fit = () => Math.min(THUMB, (innerWidth - PAGE_PADDING) / 1920)
+  const [scale, setScale] = useState(fit)
+  useEffect(() => {
+    const on = () => setScale(fit())
+    addEventListener('resize', on)
+    return () => removeEventListener('resize', on)
+  }, [])
+  return scale
+}
 
 /** Only for people whose system asks for less motion (or who chose it here): say what this deck will do, and let them change it. */
 function MotionNote() {
@@ -41,6 +56,7 @@ function MotionNote() {
 }
 
 export function Overview(props: { deck: string }) {
+  const thumb = useThumbScale()
   const deck = findDeck(props.deck)
   if (!deck) return <p className="message">No deck "{props.deck}".</p>
   return (
@@ -55,8 +71,8 @@ export function Overview(props: { deck: string }) {
         {deck.slides.map((s, i) => (
           <li key={s.id}>
             <a href={`#/${deck.id}/${s.id}/${s.steps[0]!.id}`}>
-              <div className="thumb" style={{ width: 1920 * THUMB, height: 1080 * THUMB }}>
-                <Stage deck={deck.id} scale={THUMB}>
+              <div className="thumb" style={{ width: 1920 * thumb, height: 1080 * thumb }}>
+                <Stage deck={deck.id} scale={thumb}>
                   <SlideHost slide={s} stepIndex={s.steps.length - 1} epoch={0} preview />
                   <MasterLayer deck={deck.id} slide={s.id} />
                 </Stage>

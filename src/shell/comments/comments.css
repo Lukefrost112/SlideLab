@@ -98,3 +98,11 @@
 .lab-cm-warn { margin: 8px; padding: 8px 10px; border-radius: 8px; background: rgba(255, 190, 60, 0.16); color: #ffe2a8; }
 
 .lab-cm-faint { background: transparent; }
+
+/* On a phone the slide buttons (TouchNav) sit along the bottom or the sides: they stay on top and nothing of ours hides them. */
+@media (pointer: coarse) {
+  .touch-nav { z-index: 9100; }
+  .lab-cm-bar { bottom: 92px; }
+  .lab-cm-panel { width: min(360px, 100vw); padding-bottom: 96px; }
+  .lab-cm-card { max-width: calc(100vw - 16px); }
+}
