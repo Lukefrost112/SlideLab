@@ -8,7 +8,7 @@ import { buildDecks } from './build.ts'
 import { LabError } from './errors.ts'
 import { startPresentServer } from './present-server.ts'
 
-/** A QR code for a terminal: two rows of modules in one line of text, with a quiet border. Dark text on a light terminal inverts, so draw light on dark. */
+/** A QR code for a terminal: two rows of modules in one line of text, with a quiet border of 4 modules. Made for a dark terminal (light modules are drawn as blocks); on a light terminal the code is inverted, which many phones read anyway, and the address and the code are printed too. */
 export function terminalQr(text: string): string {
   const qr = qrcode(0, 'M')
   qr.addData(text)
@@ -16,9 +16,9 @@ export function terminalQr(text: string): string {
   const n = qr.getModuleCount()
   const dark = (r: number, c: number) => r >= 0 && c >= 0 && r < n && c < n && qr.isDark(r, c)
   const lines: string[] = []
-  for (let r = -2; r < n + 2; r += 2) {
+  for (let r = -4; r < n + 4; r += 2) {
     let line = ''
-    for (let c = -2; c < n + 2; c++) {
+    for (let c = -4; c < n + 4; c++) {
       const top = dark(r, c)
       const bottom = dark(r + 1, c)
       // light modules are drawn as filled blocks (the quiet zone is light too), dark ones as empty space

@@ -292,3 +292,14 @@ describe('WebSocket frames', () => {
     expect(out).toMatch(/400/)
   })
 })
+
+describe('the QR picture in the terminal', () => {
+  it('is a block of equal-width lines with a light border', async () => {
+    const { terminalQr } = await import('../../lab/present-cli.ts')
+    const lines = terminalQr('http://192.168.137.1:4173/pair?code=482913').split('\n')
+    expect(lines.length).toBeGreaterThan(15)
+    expect(new Set(lines.map((l) => l.length)).size).toBe(1)
+    expect(lines[0]).toMatch(/^█+$/) // quiet zone: light
+    expect(lines.join('')).toMatch(/[▀▄ ]/)
+  })
+})
