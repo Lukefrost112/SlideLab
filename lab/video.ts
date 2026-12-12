@@ -214,7 +214,7 @@ export async function renderVideo(o: VideoOptions): Promise<VideoReport> {
           lastLog = now
           const elapsed = (now - t0) / 1000
           const part = plannedSeconds > 0 ? Math.min(0.99, (donePlanned + Math.min(k / fps, p.atLeast ?? p.hold)) / plannedSeconds) : i / plan.length
-          log(`  ${p.slide}@${p.step}  step ${i + 1}/${plan.length}  video ${fmt(frame / fps)}  ${captured} pictures taken, ${((captured / elapsed) | 0)}/s  about ${fmt(Math.max(0, elapsed / part - elapsed))} left`)
+          log(`  ${p.slide}@${p.step}  step ${i + 1}/${plan.length}  video ${fmt(frame / fps)}  ${captured} pictures taken, ${((captured / elapsed) | 0)}/s${frame > 0 ? `  about ${fmt(Math.max(0, elapsed / part - elapsed))} left` : ''}`)
         }
       }
       donePlanned += p.atLeast ?? p.hold
