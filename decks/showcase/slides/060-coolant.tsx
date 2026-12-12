@@ -18,7 +18,7 @@ export default defineSlide({
   component: () => (
     <Slide tone={SCORE.coolant.tone} bleed>
       <Thermo slide="coolant" />
-      <PackStage left={720} top={64} width={1136} height={620} states={{ flow: 'flow through the plate', warms: 'flow coloured by temperature, 25 to 31 °C', law: 'flow coloured by temperature' }} note="Flow path with moving dashes; colour from blue at the inlet to warmer at the outlet" />
+      <PackStage left={720} top={64} width={1136} height={620} states={{ flow: 'flow through the plate', warms: 'flow coloured by temperature, 25 to 28 °C', law: 'flow coloured by temperature' }} note="Flow path with moving dashes; colour from blue at the inlet to warmer at the outlet" />
       <div className="sc-abs" style={{ left: 232, top: 112, width: 470 }}>
         <Swap
           items={[

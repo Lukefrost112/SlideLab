@@ -20,7 +20,7 @@ export const SCORE = score({
   heat: { title: 'Where heat comes from', section: 'Heat', tone: 'light', temps: [['law', 30], ['current', 30], ['resistance', 30], ['double', 52]] },
   pack: { title: 'The pack', section: 'Pack', tone: 'dark', temps: [['assembled', 28], ['exploded', 28], ['plate', 24]] },
   inside: { title: 'Inside a module', section: 'Pack', tone: 'dark', temps: [['cut', 30], ['field', 44]] },
-  coolant: { title: 'The coolant at work', section: 'Cooling', tone: 'dark', temps: [['flow', 25], ['warms', 31], ['law', 31]] },
+  coolant: { title: 'The coolant at work', section: 'Cooling', tone: 'dark', temps: [['flow', 25], ['warms', 28], ['law', 28]] },
   ways: { title: 'Three ways to cool', section: 'Cooling', tone: 'light', band: [20, 40], temps: [['air', 48], ['liquid', 34], ['pcm', 38]] },
   phase: { title: 'Phase change', section: 'Cooling', tone: 'light', temps: [['solid', 28], ['melting', 35], ['liquid', 44]] },
   charge: { title: 'The heat of a fast charge', section: 'Fast charge', tone: 'accent', temps: [['sources', 58], ['sinks', 36]] },

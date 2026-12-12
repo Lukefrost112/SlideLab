@@ -15,7 +15,7 @@ export default defineSlide({
   ],
   component: () => (
     <Slide tone={SCORE.charge.tone} bleed>
-      <HeatHaze color="#b3261a" intensity={0.26} from="bottom" />
+      <HeatHaze color={tempColor(72)} intensity={0.26} from="bottom" />
       <Thermo slide="charge" />
       <h1 className="sc-h sc-abs" style={{ left: 232, top: 100, fontSize: 118, width: 1500 }}>Most of the heat leaves with the coolant.</h1>
       <div className="sc-abs sc-sankey" style={{ left: 232, top: 396, width: 1584, height: 548 }}>

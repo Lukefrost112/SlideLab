@@ -17,7 +17,7 @@ const PX = 15 // pixels per degree
 const tx = (min: number) => X0 + (min / T_MAX) * (X1 - X0)
 const ty = (t: number) => BASE - (t - 20) * PX
 const WITH: [number, number][] = [[0, 24], [20, 35], [42, 35], [60, 45]]
-const WITHOUT: [number, number][] = [[0, 24], [20, 35], [60, 54]]
+const WITHOUT: [number, number][] = [[0, 24], [60, 57]]
 const path = (pts: [number, number][]) => pts.map(([m, t], i) => `${i ? 'L' : 'M'}${tx(m).toFixed(1)} ${ty(t).toFixed(1)}`).join('')
 // every stop of the thermal ramp, placed at its own temperature on this chart's scale
 const stops = RAMP.map(([t, c]) => <stop key={t} offset={(ty(t) - ty(RAMP[0]![0])) / (ty(RAMP.at(-1)![0]) - ty(RAMP[0]![0]))} stopColor={c} />)
@@ -40,7 +40,7 @@ export default defineSlide({
         <WindowFrame left={X0 - 20} top={ty(40)} width={X1 - X0 + 40} height={ty(20) - ty(40)} thick={4} />
         <h1 className="sc-h sc-abs" style={{ left: 232, top: 96, fontSize: 100, whiteSpace: 'nowrap' }}>While it melts, it stays put.</h1>
 
-        <div className="sc-abs" style={{ left: 232, top: 330, width: 364, height: 364, background: '#0c0e11', display: 'grid', placeItems: 'center', overflow: 'hidden' }}>
+        <div className="sc-abs" style={{ left: 232, top: 330, width: 364, height: 364, background: 'var(--ink)', display: 'grid', placeItems: 'center', overflow: 'hidden' }}>
           <Lattice cols={7} rows={7} gap={52} radius={11} loose={m.loose} colour={tempColor(dotTemp)} />
         </div>
         <div className="sc-abs" style={{ left: 232, top: 722, width: 400 }}>
@@ -87,7 +87,7 @@ export default defineSlide({
             <p className="sc-h sc-num" style={{ fontSize: 150, whiteSpace: 'nowrap' }}>35 °C</p>
           </Reveal>
         </div>
-        <p className="sc-p sc-abs" style={{ left: X1 + 40, top: ty(54) - 24, width: 260, fontSize: 38, fontWeight: 700, opacity: m.melt * (m.reveal > 0.95 ? 1 : 0) }}>Without the material</p>
+        <p className="sc-p sc-abs" style={{ left: X1 + 40, top: ty(57) - 24, width: 260, fontSize: 38, fontWeight: 700, opacity: m.melt * (m.reveal > 0.95 ? 1 : 0) }}>Without the material</p>
         <p className="sc-p sc-abs" style={{ left: X1 + 40, top: ty(45) - 24, width: 260, fontSize: 38, fontWeight: 700, opacity: m.reveal > 0.95 ? 1 : 0 }}>With the material</p>
         <Sample>Sample data. Melting point rounded</Sample>
       </Slide>

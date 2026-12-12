@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assignColumns, sankeyLayout } from '../../src/components/chart/sankey.ts'
+import { assignColumns, nodeValueStep, sankeyLayout } from '../../src/components/chart/sankey.ts'
 
 const nodes = [{ id: 'fuel' }, { id: 'engine' }, { id: 'work' }, { id: 'heat' }, { id: 'drive' }, { id: 'friction' }]
 const links = [
@@ -37,5 +37,14 @@ describe('sankey layout', () => {
   it('names the unknown node and detects cycles', () => {
     expect(() => sankeyLayout(nodes, [{ from: 'fuel', to: 'nope', value: 1 }], { width: 100, height: 100 })).toThrow(/"nope"/)
     expect(() => sankeyLayout([{ id: 'a' }, { id: 'b' }], [{ from: 'a', to: 'b', value: 1 }, { from: 'b', to: 'a', value: 1 }], { width: 100, height: 100 })).toThrow(/cycle/)
+  })
+})
+
+describe('nodeValueStep', () => {
+  it('keeps whole values whole and gives fractions one decimal step', () => {
+    expect(nodeValueStep(8)).toBe(1)
+    expect(nodeValueStep(100)).toBe(1)
+    expect(nodeValueStep(8.5)).toBeCloseTo(0.1)
+    expect(nodeValueStep(85.5)).toBeCloseTo(1)
   })
 })

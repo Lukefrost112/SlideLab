@@ -94,3 +94,8 @@ export function sankeyLayout(nodesIn: SankeyNodeIn[], linksIn: SankeyLinkIn[], o
   }
   return { nodes, links, scale: k }
 }
+
+/** The number under a node's name: whole values stay whole ("8"), others get one significant decimal step. */
+export function nodeValueStep(value: number): number {
+  return Number.isInteger(value) ? 1 : 0.1 * Math.pow(10, Math.floor(Math.log10(Math.max(value, 1))))
+}

@@ -2,7 +2,7 @@ import { useId } from 'react'
 import { useReached } from '../util.ts'
 import { FitBox } from './FitBox.tsx'
 import { paint } from './Plot.tsx'
-import { sankeyLayout } from './sankey.ts'
+import { nodeValueStep, sankeyLayout } from './sankey.ts'
 import type { SankeyLink } from './sankey.ts'
 import { spreadLabels, clamp01, formatNumber } from './scales.ts'
 
@@ -62,7 +62,7 @@ function SankeySvg(props: SankeyProps & { width: number; height: number }) {
               <rect className="sl-sk-node" x={n.x} y={n.y} width={n.w} height={Math.max(2, n.h)} fill={colorOf(n.id)} />
               <text className="sl-direct sl-halo" x={x} y={y - 16} dominantBaseline="central">{n.label}</text>
               <text className="sl-sk-value sl-num sl-halo" x={x} y={y + 18} dominantBaseline="central">
-                {formatNumber(n.value, Number.isInteger(n.value) ? 1 : 0.1 * Math.pow(10, Math.floor(Math.log10(Math.max(n.value, 1)))))}
+                {formatNumber(n.value, nodeValueStep(n.value))}
                 {props.unit ? ` ${props.unit}` : ''}
               </text>
             </g>
