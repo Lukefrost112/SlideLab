@@ -1,0 +1,15 @@
+/* Warm ink and paper, one vermilion. Nothing here is slate, sky or pink. */
+.stage[data-deck='demo-effects'] {
+  --color-bg: #121010;
+  --color-surface: #1c1917;
+  --color-fg: #f3eee4;
+  --color-muted: #b9ae9d;
+  --color-accent: #ff5b35;
+  --color-accent-2: #e9c46a;
+  --color-danger: #ff5b35;
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --text-title: 132px;
+  --text-heading: 72px;
+  --text-body: 40px;
+  --text-small: 28px;
+}

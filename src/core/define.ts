@@ -1,4 +1,12 @@
-import type { DeckDef, SlideDef, Step, StepDef } from './types.ts'
+import type { DeckDef, SlideDef, Step, StepDef, TransitionName } from './types.ts'
+
+export const TRANSITION_NAMES = ['none', 'fade', 'push', 'cover', 'wipe', 'iris', 'zoom-through', 'dissolve', 'morph', 'shader:halftone', 'shader:blinds'] as const
+
+function checkTransition(t: TransitionName | undefined, where: string): void {
+  if (t !== undefined && !(TRANSITION_NAMES as readonly string[]).includes(t)) {
+    throw new Error(`${where}: unknown transition "${t}". Allowed: ${TRANSITION_NAMES.join(', ')}`)
+  }
+}
 
 export function normalizeSteps(defs: StepDef[] | undefined): Step[] {
   if (!defs || defs.length === 0) return [{ id: 'main' }]
@@ -13,10 +21,12 @@ export function normalizeSteps(defs: StepDef[] | undefined): Step[] {
 }
 
 export function defineDeck(def: DeckDef): DeckDef {
+  checkTransition(def.defaults?.transition, 'defineDeck defaults.transition')
   return def
 }
 
 export function defineSlide(def: SlideDef): SlideDef {
   normalizeSteps(def.steps) // fail at import time, not at the first click
+  checkTransition(def.transition, `defineSlide "${def.title}"`)
   return def
 }

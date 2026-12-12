@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { findDeck, findSlide } from '../core/registry.ts'
 import { navigate } from './router.ts'
 import { FitStage } from './Stage.tsx'
-import { SlideHost } from './SlideHost.tsx'
+import { SlideSwitcher } from './SlideSwitcher.tsx'
 
 export function stepIndexOf(slideSteps: { id: string }[], id?: string): number {
   const i = slideSteps.findIndex((s) => s.id === id)
@@ -53,7 +53,7 @@ export function Present(props: { deck: string; slide: string; step?: string; epo
   return (
     <div onClick={onClick}>
       <FitStage deck={props.deck} still={props.still}>
-        <SlideHost key={props.epoch} slide={slide} stepIndex={stepIndex} epoch={props.epoch} />
+        <SlideSwitcher deck={props.deck} slide={slide} stepIndex={stepIndex} epoch={props.epoch} still={props.still} />
       </FitStage>
     </div>
   )
