@@ -43,9 +43,10 @@ export default defineSlide({
         <Heading at="temperatures" until="coolant" kicker="Cell temperature" title="The middle runs hottest" />
         <Heading at="coolant" kicker="Cooling plate" title="Coolant takes the heat out from underneath" />
       </div>
-      <div style={{ position: 'absolute', left: 'var(--margin)', bottom: 'var(--margin)' }}>
-        <HeatLegend range={TEMPERATURE.range} ramp={TEMPERATURE.ramp} unit={TEMPERATURE.unit} label="Cell temperature" at="temperatures" until="coolant" />
-        <HeatLegend range={COOLANT.range} ramp={COOLANT.ramp} unit="°C" label="Coolant temperature" at="coolant" />
+      {/* Both legends share one place: a hidden one still takes room, so they are stacked in one grid cell. */}
+      <div style={{ position: 'absolute', left: 'var(--margin)', bottom: 'var(--margin)', display: 'grid' }}>
+        <div style={{ gridArea: '1 / 1' }}><HeatLegend range={TEMPERATURE.range} ramp={TEMPERATURE.ramp} unit={TEMPERATURE.unit} label="Cell temperature" height={300} at="temperatures" until="coolant" /></div>
+        <div style={{ gridArea: '1 / 1' }}><HeatLegend range={COOLANT.range} ramp={COOLANT.ramp} unit="°C" label="Coolant temperature" height={300} at="coolant" /></div>
       </div>
     </>
   ),

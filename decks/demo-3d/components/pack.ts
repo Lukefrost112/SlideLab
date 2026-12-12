@@ -11,12 +11,12 @@ export const COOLANT = { range: [22, 38] as [number, number], ramp: 'thermal' as
 
 /** Cell temperatures: warmer toward the outlet end, hot spots in the middle modules, cooler near the plate. */
 const field: HeatField = {
-  base: 28,
+  base: 30,
   axis: { dir: [1, 0, 0], from: -0.8, to: 0.8, low: 0, high: 6 },
   spots: [
-    { at: [-0.1, L.y.cellsTop, L.rowCentre(0)], radius: 0.22, value: 9 },
-    { at: [0.28, L.y.cellsTop, L.rowCentre(1)], radius: 0.2, value: 11 },
-    { at: [-0.45, L.y.cellsTop, L.rowCentre(1)], radius: 0.16, value: 5 },
+    { at: [-0.1, L.y.cellsTop, L.rowCentre(0)], radius: 0.24, value: 17 },
+    { at: [0.28, L.y.cellsTop, L.rowCentre(1)], radius: 0.22, value: 22 },
+    { at: [-0.45, L.y.cellsTop, L.rowCentre(1)], radius: 0.16, value: 9 },
   ],
 }
 
