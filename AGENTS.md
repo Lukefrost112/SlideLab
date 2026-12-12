@@ -36,4 +36,6 @@ Never say a slide is done without having opened its inspect PNG.
 | Themes, colours, masters | `docs/themes.md` |
 | Transitions, morphs, text and shader effects | `docs/effects.md` |
 | Comments on slides, for people and agents | `docs/commenting.md` |
+| Presenting and recording | `docs/presenting.md` |
+| Sliders that drive a model, thermal formulas | `docs/live.md` |
 | What is built, what is next | `docs/ROADMAP.md` |

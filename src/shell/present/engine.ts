@@ -288,18 +288,23 @@ export class ToolEngine {
     } else if (this.tool === 'laser') {
       const now = performance.now()
       this.trail = this.trail.filter((p) => now - p.t < TAIL_MS)
-      ctx.lineCap = 'round'
-      for (let i = 1; i < this.trail.length; i++) {
-        const a = px(this.trail[i - 1]!)
-        const b = px(this.trail[i]!)
-        const age = 1 - (now - this.trail[i]!.t) / TAIL_MS
-        ctx.strokeStyle = color
-        ctx.globalAlpha = Math.max(0, age) * 0.7
-        ctx.lineWidth = 3 + 9 * age
+      // One tapered shape filled once. Separate see-through pieces would add up to dots where they overlap.
+      const pts = this.trail.map((p) => ({ ...px(p), w: 1.5 + 4.5 * (1 - (now - p.t) / TAIL_MS) })).filter((p, i, all) => i === 0 || Math.hypot(p.x - all[i - 1]!.x, p.y - all[i - 1]!.y) > 0.5)
+      const tail = pts[0]
+      const tip = pts.at(-1)
+      if (tail && tip && pts.length > 1) {
+        const side = (dir: 1 | -1) => pts.map((p, i) => {
+          const from = pts[Math.max(0, i - 1)]!
+          const to = pts[Math.min(pts.length - 1, i + 1)]!
+          const len = Math.hypot(to.x - from.x, to.y - from.y) || 1
+          return { x: p.x - (dir * p.w * (to.y - from.y)) / len, y: p.y + (dir * p.w * (to.x - from.x)) / len }
+        })
         ctx.beginPath()
-        ctx.moveTo(a.x, a.y)
-        ctx.lineTo(b.x, b.y)
-        ctx.stroke()
+        for (const p of [...side(1), ...side(-1).reverse()]) ctx.lineTo(p.x, p.y)
+        ctx.closePath()
+        ctx.globalAlpha = 0.6
+        ctx.fillStyle = color
+        ctx.fill()
       }
       ctx.globalAlpha = 1
       if (this.head) {

@@ -396,7 +396,8 @@ async function presentChecks() {
   await shot(p, 'presenter')
   await a.keyboard.press('ArrowRight')
   await until('presenter follows the audience', async () => (await hashOf(p)).endsWith('/second'))
-  check(/Say hello|No notes/.test((await p.locator('.pr-notes').textContent()) ?? '') === false || true, 'notes follow')
+  await until('notes follow', async () => { const t = (await p.locator('.pr-notes').textContent()) ?? ''; return !t.includes('Say hello first.') && t.includes('Slide level reminder.') })
+  check(true, 'the notes follow the step')
   await p.keyboard.press('ArrowRight')
   await until('audience follows the presenter', async () => (await hashOf(a)).includes('/other/'))
   check(true, 'either window can drive: the presenter moved the audience to the next slide')
@@ -520,6 +521,15 @@ async function presentChecks() {
   const o = await mk('#/cmdeck')
   await o.waitForSelector('[data-resume]')
   check(((await o.locator('[data-resume]').textContent()) ?? '').includes('slide 2'), 'the overview offers to continue where the deck was left')
+  // Somebody looks ahead in a second tab of the same deck: the show must not move.
+  const other = await mk('#/cmdeck/numbers/first')
+  await other.waitForSelector('[data-lab-slide]')
+  const before = await hashOf(a)
+  await other.keyboard.press('ArrowRight')
+  await until('the second tab moved', async () => (await hashOf(other)).endsWith('/second'))
+  await other.waitForTimeout(400)
+  check((await hashOf(a)) === before, 'a second tab of the deck does not move the audience window', `${before} > ${await hashOf(a)}`)
+  await other.close()
 
   // 6. Losing a window never stops the show.
   await p.close()

@@ -25,7 +25,7 @@ Pen strokes belong to the slide and step they were drawn on: they are gone on th
 
 ## Presenter window
 
-Press `p` in the audience window (or open `?presenter` with the same `#/deck/slide/step`). It shows this step and the next one as real slides (3D scenes are a cheap placeholder there, no second WebGL scene), the notes of the step and of the slide in large type, the time spent, the time of day, the time on this slide against an equal share of the planned talk length (type minutes in "Talk"), and a jump box. Pen, laser and the rest can be used on its picture and appear in the audience window.
+Press `p` in the audience window (or open `?presenter` with the same `#/deck/slide/step`). It shows this step and the next one as real slides (3D scenes are a cheap placeholder there, no second WebGL scene), the notes of the step and of the slide in large type, the time spent, the time of day, the time on this slide against an equal share of the planned talk length (type minutes in "Talk"), and a jump box. Pen, laser and the rest can be used on its picture and appear in the audience window. Only the presenter window steers the audience window: a second ordinary tab of the same deck never moves the show (close it all the same, because the presenter window follows every tab).
 
 The two windows follow each other through a `BroadcastChannel` and keep their own address, so reloading either returns to the same place and then follows again. Closing one never stops the other. The clock starts with the first move (or "Start"), does not count gaps longer than 20 s (a sleeping laptop), and waits for a click after a reload. The overview shows "Continue where you left off" after a crash or a closed window (`slidelab.resume.<deck>`).
 
