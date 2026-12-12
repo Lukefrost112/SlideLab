@@ -186,7 +186,7 @@ export function buildBatteryPack(params: Partial<PackParams> = {}): Object3D {
   root.name = 'BatteryPack'
 
   // ---- cooling plate under the tray floor, with its two ports at the -x end ----
-  const portZ = 0.18
+  const portZ = 0.35
   const portR = 0.0055
   const plateW = L.outerX - 0.03
   const plateD = L.outerZ - 0.03

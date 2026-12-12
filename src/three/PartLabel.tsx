@@ -15,6 +15,8 @@ export interface PartLabelProps {
   side?: 'left' | 'right'
   /** Where on the part the leader ends: -1 .. 1 on each axis of the part's box. Default [0, 1, 0], the middle of the top. */
   anchor?: Vec3
+  /** Or a point in the model's coordinates, at rest. It travels with the part. Use this when the part's box does not touch the thing you mean. */
+  point?: Vec3
 }
 
 /** Real DOM text with a leader line to a part. Placed beside the model so labels do not cover each other or it; hidden when the part is. */
@@ -25,9 +27,9 @@ export function PartLabel(props: PartLabelProps) {
   const alpha = useStepValue(visibility(props, step), { duration: 0.5 })
   const text = props.children
   useEffect(() => {
-    return runtime.labels.add({ id, part: props.part, text, side: props.side, anchor: props.anchor, alpha, rig: null })
+    return runtime.labels.add({ id, part: props.part, text, side: props.side, anchor: props.anchor, point: props.point, alpha, rig: null })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [runtime, id, props.part, text, props.side, props.anchor?.join(',')])
+  }, [runtime, id, props.part, text, props.side, props.anchor?.join(','), props.point?.join(',')])
   return null
 }
 

@@ -267,7 +267,11 @@ export class RigRuntime {
     this.lastFrame = frame
     this.lastOrbit = orbitKey
     if (changed || spinning) this.studio?.invalidate()
-    this.studio?.prepare([this.guides, ...this.meshes.flatMap((m) => (m.edges ? [m.edges] : []))])
+    this.studio?.prepare(() => {
+      const out: Object3D[] = [this.guides, ...this.meshes.flatMap((m) => (m.edges ? [m.edges] : []))]
+      this.opts.scene.traverse((o) => { if (o.userData.noShadow) out.push(o) })
+      return out
+    })
   }
 
   private applyParts(frame: Frame, ms: number): void {
@@ -377,10 +381,11 @@ export class RigRuntime {
   // ---- reading ----
 
   /** World-space centre of a part right now (rest centre plus its move). */
-  anchor(part: string, at: Vec3 = [0, 1, 0]): Vector3 | null {
+  anchor(part: string, at: Vec3 = [0, 1, 0], point?: Vec3): Vector3 | null {
     const p = this.byName.get(part)
     const v = (this.lastFrame ?? this.to).parts[part]
     if (!p || !v) return null
+    if (point) return new Vector3(point[0] + v.offset[0], point[1] + v.offset[1], point[2] + v.offset[2])
     const b = p.info.bounds
     return new Vector3(
       (b.min[0] + b.max[0]) / 2 + (at[0] * (b.max[0] - b.min[0])) / 2 + v.offset[0],

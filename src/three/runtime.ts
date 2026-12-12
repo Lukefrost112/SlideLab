@@ -12,6 +12,7 @@ export interface LabelSpec {
   part: string
   text: string
   side?: 'left' | 'right'
+  point?: Vec3 // or a point in the model's own coordinates (at rest); it moves with the part
   anchor?: Vec3 // where on the part the leader ends, in the part's box: -1 .. 1 on each axis (default: top face centre)
   alpha: MotionRef<number>
   rig: RigRuntime | null

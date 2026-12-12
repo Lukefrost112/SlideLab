@@ -78,7 +78,7 @@ function place(
     let alpha = spec.alpha.current
     let a: { x: number; y: number; z: number } | null = null
     if (rig) {
-      const world = rig.anchor(spec.part, spec.anchor ?? [0, 1, 0])
+      const world = rig.anchor(spec.part, spec.anchor ?? [0, 1, 0], spec.point)
       const v = rig.values(spec.part)
       if (world && v) {
         alpha *= v.show

@@ -5,6 +5,10 @@ export { Rig } from './Rig.tsx'
 export type { RigProps, StateRef } from './Rig.tsx'
 export { PartLabel } from './PartLabel.tsx'
 export type { PartLabelProps } from './PartLabel.tsx'
+export { FlowPath } from './FlowPath.tsx'
+export type { FlowPathProps } from './FlowPath.tsx'
+export { HeatLegend } from './HeatLegend.tsx'
+export type { HeatLegendProps } from './HeatLegend.tsx'
 export { defineRig } from './rig/resolve.ts'
 export type {
   RigDef, StateDef, CameraShot, CameraFit, ExplodeSpec, CutSpec, HeatSpec, HeatField, JointDef, PartMap, RampName, Vec3 as RigVec3,

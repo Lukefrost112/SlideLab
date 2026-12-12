@@ -64,11 +64,11 @@ export class Studio {
   }
 
   /** Draw what has to be drawn before the picture itself. */
-  prepare(hidden: Object3D[]): void {
+  prepare(hidden: () => Object3D[]): void {
     if (!this.dirty) return
     this.dirty = false
     if (this.light.castShadow) this.gl.shadowMap.needsUpdate = true
-    this.contact?.render(this.scene, hidden)
+    this.contact?.render(this.scene, hidden())
   }
 
   dispose(): void {

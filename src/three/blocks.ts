@@ -254,7 +254,7 @@ export function tube(points: Vec3[], radius: number, opts: { bend?: number; radi
 }
 
 /** Corner points to a dense polyline with circular bends of the given radius. */
-function roundedPath(pts: Vector3[], bend: number): Vector3[] {
+export function roundedPath(pts: Vector3[], bend: number): Vector3[] {
   const out: Vector3[] = [pts[0]!.clone()]
   for (let i = 1; i < pts.length - 1; i++) {
     const a = pts[i - 1]!, b = pts[i]!, c = pts[i + 1]!

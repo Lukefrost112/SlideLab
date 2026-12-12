@@ -92,8 +92,20 @@ export function resolveState(input: ResolveInput): Frame {
       focus = list(def.focus)
       check(focus, known, `${where} focus`)
       focus = focus.includes('*') ? parts.map((p) => p.name) : focus
-      const keep = new Set(focus.flatMap((f) => [f, ...descendants(parts, f)]))
-      for (const p of parts) if (!keep.has(p.name) && !isAncestor(parts, p.name, focus)) values[p.name]!.ghost = 1
+      // What stays: the focused parts, what is nested in them, their family (all modules of "modules"), and what holds them (a module holds its cells).
+      const keep = new Set<string>()
+      const add = (n: string) => {
+        if (keep.has(n)) return
+        keep.add(n)
+        const p = byName.get(n)!
+        for (const q of parts) if (q.family === n || (p.family && q.name === p.family)) add(q.name)
+      }
+      for (const f of focus) {
+        add(f)
+        for (const d of descendants(parts, f)) add(d)
+        for (let a = byName.get(f)?.parent ?? null; a; a = byName.get(a)?.parent ?? null) add(a)
+      }
+      for (const p of parts) if (!keep.has(p.name)) values[p.name]!.ghost = 1
       for (const f of focus) { values[f]!.ghost = 0; values[f]!.show = 1 }
     }
   }
@@ -167,9 +179,6 @@ function descendants(parts: PartInfo[], name: string): string[] {
   const out: string[] = []
   for (const p of parts) for (let a = p.parent; a; a = parts.find((x) => x.name === a)?.parent ?? null) if (a === name) { out.push(p.name); break }
   return out
-}
-function isAncestor(parts: PartInfo[], name: string, of: string[]): boolean {
-  return of.some((o) => descendants(parts, name).includes(o))
 }
 
 export function emptyField(): Required<HeatField> {
