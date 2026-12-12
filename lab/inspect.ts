@@ -1,10 +1,10 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import type { Browser } from 'playwright'
-import type { DeckListing, SlideReport } from '../src/core/types.ts'
+import type { Browser, Page } from 'playwright'
+import type { DeckListing, ProbeElement, SlideReport } from '../src/core/types.ts'
 import { hideText, openSession, showText } from './driver.ts'
 import type { Session } from './driver.ts'
-import { compare, decodePng, measureContrast } from './pixels.ts'
+import { compare, decodePng, inkPixels, measureContrast } from './pixels.ts'
 import type { Image } from './pixels.ts'
 import { repoRoot } from './roots.ts'
 import { evaluate } from './rules.ts'
@@ -49,9 +49,13 @@ export async function inspect(o: InspectOptions): Promise<SlideReport[]> {
       const elements = a.probe.elements
       for (const e of elements) {
         if (e.kind !== 'text' && e.kind !== 'link') continue
+        // Lines that show no ink at all: covered by something, or invisible.
+        const lines = e.rects.filter((r) => r.w >= 20 && r.x < 1900 && r.y < 1060 && r.x + r.w > 0 && r.y + r.h > 0)
+        const hidden = e.alpha < 0.05 || e.gradientText ? 0 : lines.filter((r) => inkPixels(a.image, a.backdrop, r) === 0).length
+        if (hidden > 0) e.hidden = { lines: hidden, of: lines.length }
         if (e.gradientText || !e.color) continue
         const rgb = (e.color.match(/\d+/g) ?? []).map(Number) as [number, number, number]
-        e.contrast = Math.round(measureContrast(a.backdrop, e.rects, rgb, e.alpha) * 10) / 10
+        e.contrast = Math.round(measureContrast(a.backdrop, e.rects, rgb, e.alpha, a.image) * 10) / 10
       }
       const issues = evaluate({
         probe: a.probe,
@@ -59,6 +63,7 @@ export async function inspect(o: InspectOptions): Promise<SlideReport[]> {
         failedRequests: session.failedRequests,
         blockedOutside: session.blockedOutside,
         nonDeterministic: nonDeterministic && nonDeterministic.differing > 50 ? nonDeterministic : undefined,
+        realTime: a.later && a.later.differing > 50 ? a.later : undefined,
         unchanged: unchanged && unchanged.differing < 20 ? { previous: steps[i - 1]! } : undefined,
       })
       const rel = `.lab/inspect/${deck.id}/${slide.id}@${steps[i]}`
@@ -72,7 +77,10 @@ export async function inspect(o: InspectOptions): Promise<SlideReport[]> {
         absFile: slide.absFile,
         image: `${rel}.png`,
         notes: slide.notes,
-        elements: elements.map(({ parent, rects, allow, alpha, gradientText, clipped, missingAlt, ...info }) => info),
+        elements: elements.map(({ parent, rects, ink, frame, stack, stroked, rotated, distorted, order, hidden, fonts, allow, alpha, gradientText, clipped, missingAlt, ...info }) => ({
+          ...info,
+          ...(fonts && fonts.some((f) => f.glyphs > 0) ? { rendered: fonts.filter((f) => f.glyphs > 0).map((f) => f.family) } : {}),
+        })),
         scenes: a.probe.scenes,
         issues,
         console: a.console,
@@ -108,7 +116,38 @@ async function visit(s: Session, deck: string, slide: string, step: string) {
   await hideText(s.page)
   const backdrop = decodePng(await s.png())
   await showText(s.page)
-  return { readyMs, console: messages, probe, png, image: decodePng(png), backdrop }
+  await addFonts(s.page, probe.elements)
+  // A slide that follows real time (setInterval, Date.now, an animation outside the lab clock) is not a still:
+  // look again after a real pause, with the lab clock standing still.
+  await s.page.waitForTimeout(600)
+  const image = decodePng(png)
+  const later = compare(image, decodePng(await s.png()))
+  return { readyMs, console: messages, probe, png, image, backdrop, later }
+}
+
+/** Ask Chromium which fonts it really used for each text element (the CSS says what was asked for, not what came out). */
+async function addFonts(page: Page, elements: ProbeElement[]): Promise<void> {
+  const named = (e: ProbeElement) => (e.kind === 'text' || e.kind === 'link') && !!e.stack?.some((f) => f && !/^(serif|sans-serif|monospace|cursive|fantasy|system-ui|ui-[a-z-]+|-apple-system|blinkmacsystemfont|emoji|math|fangsong|inherit|initial)$/i.test(f))
+  const todo = elements.filter(named)
+  if (todo.length === 0) return
+  const cdp = await page.context().newCDPSession(page)
+  try {
+    await cdp.send('DOM.enable')
+    await cdp.send('CSS.enable')
+    const { root } = await cdp.send('DOM.getDocument', { depth: 0 })
+    for (const e of todo) {
+      try {
+        const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: `[data-lab-ref="${e.ref}"]` })
+        if (!nodeId) continue
+        const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId })
+        e.fonts = fonts.map((f) => ({ family: f.familyName, custom: f.isCustomFont, glyphs: f.glyphCount }))
+      } catch {
+        // an element that went away between probe and now: no font information, no verdict
+      }
+    }
+  } finally {
+    await cdp.detach().catch(() => undefined)
+  }
 }
 
 function write(rel: string, data: Buffer): void {

@@ -228,32 +228,52 @@ export function contrastRatio(l1: number, l2: number): number {
 
 /**
  * Contrast of text colour against the real pixels behind it (a screenshot taken with the text hidden).
- * Takes the 10th percentile over the text's line boxes, so a bad corner counts but one stray pixel does not.
+ * With `shot` (the same slide with its text) only the glyphs' own pixels are sampled: the ones the text changed. So a
+ * rotated line is not judged against the corner of its bounding box, nor outline text against the hole in its letters.
+ * Without enough such pixels (invisible text changes nothing) the whole line boxes are used.
+ * Takes the 10th percentile, so a bad corner counts but one stray pixel does not.
  */
-export function measureContrast(backdrop: Image, rects: Box[], rgb: [number, number, number], alpha: number): number {
-  const ratios: number[] = []
-  for (const r of rects) {
-    const x0 = Math.max(0, Math.floor(r.x))
-    const y0 = Math.max(0, Math.floor(r.y))
-    const x1 = Math.min(backdrop.w, Math.ceil(r.x + r.w))
-    const y1 = Math.min(backdrop.h, Math.ceil(r.y + r.h))
-    const step = Math.max(1, Math.floor(Math.sqrt(((x1 - x0) * (y1 - y0)) / 400)))
-    for (let y = y0; y < y1; y += step) {
-      for (let x = x0; x < x1; x += step) {
-        const i = (y * backdrop.w + x) * 4
-        const [br, bg, bb] = [backdrop.data[i]!, backdrop.data[i + 1]!, backdrop.data[i + 2]!]
-        const fg = luminance(
-          rgb[0] * alpha + br * (1 - alpha),
-          rgb[1] * alpha + bg * (1 - alpha),
-          rgb[2] * alpha + bb * (1 - alpha),
-        )
-        ratios.push(contrastRatio(fg, luminance(br, bg, bb)))
+export function measureContrast(backdrop: Image, rects: Box[], rgb: [number, number, number], alpha: number, shot?: Image): number {
+  const sample = (onlyInk: boolean): number[] => {
+    const ratios: number[] = []
+    for (const r of rects) {
+      const x0 = Math.max(0, Math.floor(r.x))
+      const y0 = Math.max(0, Math.floor(r.y))
+      const x1 = Math.min(backdrop.w, Math.ceil(r.x + r.w))
+      const y1 = Math.min(backdrop.h, Math.ceil(r.y + r.h))
+      const step = onlyInk ? 1 : Math.max(1, Math.floor(Math.sqrt(((x1 - x0) * (y1 - y0)) / 400)))
+      for (let y = y0; y < y1; y += step) {
+        for (let x = x0; x < x1; x += step) {
+          const i = (y * backdrop.w + x) * 4
+          if (onlyInk && !changed(shot!, backdrop, i)) continue
+          const [br, bg, bb] = [backdrop.data[i]!, backdrop.data[i + 1]!, backdrop.data[i + 2]!]
+          const fg = luminance(rgb[0] * alpha + br * (1 - alpha), rgb[1] * alpha + bg * (1 - alpha), rgb[2] * alpha + bb * (1 - alpha))
+          ratios.push(contrastRatio(fg, luminance(br, bg, bb)))
+        }
       }
     }
+    return ratios
   }
+  let ratios = shot ? sample(true) : []
+  if (ratios.length < 20) ratios = sample(false)
   if (ratios.length === 0) return Infinity
   ratios.sort((p, q) => p - q)
   return ratios[Math.floor(ratios.length * 0.1)]!
+}
+
+const INK_STEP = 3 // a pixel the text changed by at least this much in some channel is ink (JPEG-free, so 0 is the noise floor)
+
+function changed(a: Image, b: Image, i: number): boolean {
+  return Math.abs(a.data[i]! - b.data[i]!) >= INK_STEP || Math.abs(a.data[i + 1]! - b.data[i + 1]!) >= INK_STEP || Math.abs(a.data[i + 2]! - b.data[i + 2]!) >= INK_STEP
+}
+
+/** How many pixels of `rect` the text changed (screenshot with the text against the one without). */
+export function inkPixels(shot: Image, backdrop: Image, rect: Box): number {
+  let n = 0
+  for (let y = Math.max(0, Math.floor(rect.y)); y < Math.min(shot.h, Math.ceil(rect.y + rect.h)); y++) {
+    for (let x = Math.max(0, Math.floor(rect.x)); x < Math.min(shot.w, Math.ceil(rect.x + rect.w)); x++) if (changed(shot, backdrop, (y * shot.w + x) * 4)) n++
+  }
+  return n
 }
 
 /** Average f x f blocks. Comparing blurred images ignores sub-pixel differences between rasterisers. */
