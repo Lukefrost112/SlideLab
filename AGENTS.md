@@ -1,0 +1,32 @@
+# SlideLab: start here (for AI agents)
+
+SlideLab is a web slide framework. Agents write slides as code; people present, point and comment.
+There is no editing UI for people, on purpose.
+
+## The loop
+
+1. `npx lab comments` : what people asked for. Nothing open? Work on your task.
+2. Edit **one slide file**: `decks/<deck>/slides/NNN-name.tsx`.
+3. `npx lab inspect <slide>` : look at the PNG **and** read `issues` in the JSON. Do every step of the slide.
+4. Fix, repeat until `issues` has no `error` and the picture is good.
+5. `npx lab export <deck>` when the slide is done; the PDF is the thing that gets submitted.
+
+Never say a slide is done without having opened its inspect PNG.
+
+## Rules that are not negotiable
+
+- **Time comes from the lab clock only.** No `Date.now()`, `performance.now()`, `Math.random()`, `setTimeout`,
+  `requestAnimationFrame` or `useFrame` delta accumulation in slides, components or effects. Export, inspect and
+  video all *seek* the clock; code with its own idea of time exports half-finished. See `docs/ARCHITECTURE.md`.
+- **Every step must settle.** After its transitions end, a step is a still picture that makes sense on paper.
+- **Shared things are components.** Used on two slides = move it to `decks/<deck>/components/` (deck-specific)
+  or `src/components/` (any deck). Do not copy markup between slides.
+- **Colours, sizes and fonts come from theme tokens**, not literals.
+- **One agent per slide file.** Run `npx lab claim <slide>` first when others are working.
+
+## Docs
+
+| Need | Read |
+|---|---|
+| How it works, file layout, contracts | `docs/ARCHITECTURE.md` |
+| What is built, what is next | `docs/ROADMAP.md` |
