@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
+import { StageScaleContext } from '../core/preview.ts'
 
 export const STAGE_W = 1920
 export const STAGE_H = 1080
@@ -8,7 +9,7 @@ export const STAGE_H = 1080
 export function Stage(props: { deck: string; scale: number; children: ReactNode }) {
   return (
     <div className="stage" data-deck={props.deck} style={{ transform: `scale(${props.scale})` }}>
-      {props.children}
+      <StageScaleContext.Provider value={props.scale}>{props.children}</StageScaleContext.Provider>
     </div>
   )
 }

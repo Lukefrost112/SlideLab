@@ -1,5 +1,6 @@
 #!/usr/bin/env -S node --disable-warning=ExperimentalWarning
 import { resolve } from 'node:path'
+import { problemLine } from '../src/core/problems.ts'
 import type { DeckListing, SlideReport } from '../src/core/types.ts'
 import { flag, numberFlag, parseArgs } from './args.ts'
 import type { Args } from './args.ts'
@@ -43,7 +44,12 @@ async function list(): Promise<void> {
   await withServer(async (url) => {
     for (const d of await fetchDecks(url)) {
       console.log(`${d.id}  "${d.title}"  [${d.root}]${d.hidden ? '  hidden' : ''}`)
+      if (d.error) console.log(`  BROKEN deck file  ${problemLine(d.file ?? 'deck.ts', d.error)}`)
       for (const s of d.slides) {
+        if (s.error) {
+          console.log(`  ${s.id}  BROKEN  ${problemLine(s.file, s.error)}`)
+          continue
+        }
         const c = readClaim(d.id, s.id)
         const steps = s.steps.length > 1 ? `  steps: ${s.steps.join(', ')}` : ''
         console.log(`  ${s.id}  ${s.title}${steps}${s.pdf !== 'last' ? `  pdf: ${JSON.stringify(s.pdf)}` : ''}${c ? `  (claimed by ${c.agent})` : ''}`)
@@ -85,6 +91,16 @@ async function inspectCmd(args: Args): Promise<number> {
   }
 }
 
+/** A PDF is the thing that gets submitted: never make one that quietly lacks a slide. */
+function refuseIfBroken(decks: DeckListing[], id: string): void {
+  const deck = decks.find((d) => d.id === id)
+  if (!deck) return // exportDeck says which decks exist
+  const bad = deck.slides.filter((s) => s.error)
+  if (!deck.error && bad.length === 0) return
+  const lines = [...(deck.error ? [problemLine(deck.file ?? 'deck.ts', deck.error)] : []), ...bad.map((s) => problemLine(s.file, s.error!))]
+  throw new LabError(`Not exporting "${id}": ${lines.length === 1 ? 'a file does not load' : `${lines.length} files do not load`}.\n  ${lines.join('\n  ')}\nFix ${lines.length === 1 ? 'it' : 'them'} first (npx lab list shows what is broken).`)
+}
+
 async function exportCmd(args: Args): Promise<number> {
   const deck = args.positional[1]
   if (!deck) throw new LabError('Usage: npx lab export <deck> [--slides a,b] [--max-mb 10]')
@@ -97,6 +113,7 @@ async function exportCmd(args: Args): Promise<number> {
   try {
     return await withServer(async (url) => {
       const decks = await fetchDecks(url)
+      refuseIfBroken(decks, deck)
       const report = await exportDeck({
         baseUrl: url,
         browser,
@@ -123,7 +140,12 @@ async function build(args: Args): Promise<void> {
   const out = resolve(flag(args, 'out') ?? `dist/${ids.join('-')}`)
   process.env.SLIDELAB_ONLY = ids.join(',')
   const { build: viteBuild } = await import('vite')
-  await viteBuild({ root: repoRoot, base: './', logLevel: 'warn', build: { outDir: out, emptyOutDir: true } })
+  try {
+    await viteBuild({ root: repoRoot, base: './', logLevel: 'warn', build: { outDir: out, emptyOutDir: true } })
+  } catch {
+    // A site is not made around a file that does not load (unlike the dev server, which shows it as a panel). Vite has printed which file and why.
+    throw new LabError('The build failed: a deck file does not load (see above). `npx lab list` shows each broken file.')
+  }
   console.log(`built ${ids.join(', ')} -> ${out}\nOpen index.html through any static web server; it works from a sub-path.`)
 }
 
