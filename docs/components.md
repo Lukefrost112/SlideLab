@@ -587,3 +587,25 @@ Not for: more than 190 characters (refused; split it), a sentence with no key ph
 Size comes from the length of the sentence and the room it is given (176 px down to 76 px); the picture is checked by `lab inspect` like any text.
 Errors: an odd number of stars, an empty key phrase, no key phrase, more than 190 characters, a box too small for the sentence.
 PDF: text in the picture layer.
+
+### Question
+A question alone at full size; then it moves up and the options appear; then the right one fills and the others go quiet, with a line of explanation. For a pause in a talk where the room is asked to think first.
+
+Not for: free-text questions (use `KeyIdea` or `Title`), more than 5 options (refused).
+
+```tsx
+<Question question="Which part of the heat path costs the most degrees?"
+  options={['The jelly roll', 'The can', 'The thermal pad', 'The cold plate']} answer={2}
+  optionsAt="options" answerAt="answer" explain="The pad: 15 K of the 40 K." />
+```
+
+| Prop | Meaning |
+|---|---|
+| `question` | The question; its size is chosen to fill the slide while it stands alone |
+| `options` | 2 to 5 answers, lettered A to E; two columns from 4 options on |
+| `answer` | Index of the right option |
+| `optionsAt`, `answerAt` | Steps at which the options appear and the answer is shown |
+| `explain` | Text under the options, shown with the answer |
+
+Errors: fewer than 2 or more than 5 options, an answer index outside the options, an empty question, a question too long for the slide.
+PDF: the last step (answer shown).
