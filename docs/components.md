@@ -542,3 +542,29 @@ Not for: more than 640 of the smallest thing in the whole (refused), things that
 
 Errors: a first level with a count, a count below 2 or not a whole number, repeated names, more than 5 levels or too many of the smallest thing, a focus naming a level that does not exist.
 PDF: the boxes and the header are in the picture layer; the view is the one of the last step.
+
+### WorkedExample
+A formula whose symbols get their numbers one after the other, then the result with its unit. Built on `Tex`: each quantity is a coloured term, labelled under the formula; until its step it shows as its symbol, from its step on as its number with its unit. The result is **computed from the values** by a function you pass, never typed, so the slide cannot disagree with its own numbers (unit-tested: 0.045 kg x 900 J/(kg K) x 30 K = 1215 J).
+
+Not for: derivations with several lines of algebra (use `Tex` with `lines`).
+
+```tsx
+<WorkedExample size="huge" formula={String.raw`Q &= {{m}} \cdot {{c}} \cdot {{dT}}`}
+  quantities={{
+    m: { symbol: 'm', value: 0.045, unit: String.raw`\text{kg}`, at: 'mass', label: 'mass of the cell' },
+    c: { symbol: 'c', value: 900, unit: String.raw`\text{J/(kg·K)}`, at: 'heat' },
+    dT: { symbol: String.raw`\Delta T`, value: 30, unit: String.raw`\text{K}`, at: 'rise' },
+  }}
+  result={{ compute: (v) => v.m! * v.c! * v.dT!, unit: String.raw`\text{J}`, at: 'result', label: 'heat taken up' }} />
+```
+
+| Prop | Meaning |
+|---|---|
+| `formula` | One aligned line (`Q &= ...`) with `{{id}}` where each quantity goes |
+| `quantities` | `{ id: { symbol, value, unit?, at, label?, color? } }`; symbol and unit are TeX; colours default to the series colours |
+| `result` | `{ compute(values), unit?, at, label? }`: written on a second line (`&= 1215 J`) at its step |
+| `size` | As `Tex` (`huge`, `large`, `body` or a number) |
+
+Numbers are written to 3 significant digits, and as `a x 10^b` when very large or small.
+Errors: a `{{id}}` with no quantity (lists the quantities), a quantity that is not in the formula, a value that is not finite, a result that is not finite (a division by zero).
+PDF: as `Tex`.
