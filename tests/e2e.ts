@@ -17,6 +17,7 @@ import { compare, decodePng } from '../lab/pixels.ts'
 import { repoRoot } from '../lab/roots.ts'
 import { freePort } from '../lab/server.ts'
 import type { DeckListing, SlideReport } from '../src/core/types.ts'
+import { qaChecks, writeQaFixtures } from './qa.ts'
 import { brokenSlideChecks, canvasChecks, writeRuntimeFixtures } from './runtime.ts'
 
 const run = promisify(execFile)
@@ -82,6 +83,7 @@ export default defineSlide({
 `,
 )
 writeRuntimeFixtures(extRoot)
+writeQaFixtures(extRoot)
 process.env.SLIDELAB_DECKS = extRoot
 
 for (const d of ['.lab/inspect', '.lab/tmp', '.lab/server.json']) rmSync(resolve(repoRoot, d), { recursive: true, force: true })
@@ -184,7 +186,9 @@ async function main() {
   // Fonts must be real fonts. Variable fonts are exported by Chromium as Type 3 glyph procedures: not selectable text in some viewers, and poppler warns.
   const fonts = (await run('pdffonts', [pdfPath])).stdout.split('\n').slice(2).filter((l) => l.trim() !== '')
   check(fonts.length > 0 && !fonts.some((l) => /\bType 3\b/.test(l)), 'no Type 3 fonts in the PDF', fonts.filter((l) => /\bType 3\b/.test(l)).slice(0, 3).join(' | '))
-  for (const family of ['Inter', 'JetBrainsMono', 'KaTeX_Main']) {
+  // Maths is drawn in the picture, with its TeX as invisible text: no KaTeX font in the file.
+  check(!fonts.some((l) => l.includes('KaTeX')), 'the PDF has no KaTeX font (maths is in the picture)')
+  for (const family of ['Inter', 'JetBrainsMono']) {
     check(fonts.some((l) => l.includes(family) && /TrueType|Type 1/.test(l)), `the PDF embeds ${family} as TrueType/Type 1`, fonts.map((l) => l.split(/\s{2,}/)[0]).join(' '))
   }
   const poppler = await run('pdftoppm', ['-r', '20', '-png', pdfPath, join(outside, 'page')])
@@ -252,6 +256,7 @@ async function main() {
   const runtime = { url, browser, check, lab, extRoot }
   await canvasChecks(runtime)
   await brokenSlideChecks(runtime)
+  await qaChecks(runtime)
   await browser.close()
 }
 

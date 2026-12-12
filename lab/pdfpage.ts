@@ -20,7 +20,7 @@ export async function assemblePage(textPdf: Uint8Array, jpeg: Uint8Array, mode: 
   const contents = page.node.Contents() as PDFArray
   contents.insert(0, stream('q')) // wrap what Chromium wrote so its transforms cannot leak into ours
   contents.push(stream('Q'))
-  const picture = stream(`q ${width} 0 0 ${height} 0 0 cm /${key} Do Q`)
+  const picture = stream(`q ${width} 0 0 ${height} 0 0 cm ${key} Do Q`)
   if (mode === 'layered') contents.insert(0, picture)
   else contents.push(picture)
   if (maths.length > 0) {
@@ -34,7 +34,7 @@ export async function assemblePage(textPdf: Uint8Array, jpeg: Uint8Array, mode: 
       const hscale = Math.max(10, Math.min(400, ((m.w * PT) / (natural || 1)) * 100)) // stretch the text over the formula's width, for selection
       const x = m.x * PT
       const y = height - (m.y + m.h * 0.75) * PT
-      return `q BT /${fontKey} ${size.toFixed(2)} Tf 3 Tr ${hscale.toFixed(1)} Tz ${x.toFixed(2)} ${y.toFixed(2)} Td ${font.encodeText(text).toString()} Tj ET Q`
+      return `q BT ${fontKey} ${size.toFixed(2)} Tf 3 Tr ${hscale.toFixed(1)} Tz ${x.toFixed(2)} ${y.toFixed(2)} Td ${font.encodeText(text).toString()} Tj ET Q`
     })
     contents.push(stream(ops.join('\n')))
   }

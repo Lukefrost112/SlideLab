@@ -113,7 +113,7 @@ async function visit(s: Session, deck: string, slide: string, step: string) {
   const messages = s.takeConsole()
   const probe = await s.probe()
   const png = await s.png()
-  await hideText(s.page)
+  await hideText(s.page, { noShadows: true })
   const backdrop = decodePng(await s.png())
   await showText(s.page)
   await addFonts(s.page, probe.elements)
@@ -127,7 +127,7 @@ async function visit(s: Session, deck: string, slide: string, step: string) {
 
 /** Ask Chromium which fonts it really used for each text element (the CSS says what was asked for, not what came out). */
 async function addFonts(page: Page, elements: ProbeElement[]): Promise<void> {
-  const named = (e: ProbeElement) => (e.kind === 'text' || e.kind === 'link') && !!e.stack?.some((f) => f && !/^(serif|sans-serif|monospace|cursive|fantasy|system-ui|ui-[a-z-]+|-apple-system|blinkmacsystemfont|emoji|math|fangsong|inherit|initial)$/i.test(f))
+  const named = (e: ProbeElement) => (e.kind === 'text' || e.kind === 'link') && !!e.stack?.some((f) => f && !/^(serif|sans-serif|monospace|cursive|fantasy|system-ui|ui-[a-z-]+|-apple-system|blinkmacsystemfont|emoji|math|fangsong|inherit|initial|arial|helvetica|times new roman|courier new)$/i.test(f))
   const todo = elements.filter(named)
   if (todo.length === 0) return
   const cdp = await page.context().newCDPSession(page)

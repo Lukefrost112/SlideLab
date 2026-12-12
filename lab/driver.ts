@@ -113,6 +113,8 @@ export interface HideOptions {
   keepPicture?: boolean
   /** Leave KaTeX maths visible: in the PDF the picture carries the maths glyphs. */
   keepMaths?: boolean
+  /** Also remove text shadows. The PDF picture keeps them; a contrast backdrop does not, since a glow is not a background. */
+  noShadows?: boolean
 }
 
 /**
@@ -132,11 +134,11 @@ export async function hideText(page: Page, o: HideOptions = {}): Promise<void> {
     const kept = [o.keepMaths ? '.slide .katex, .slide .katex *' : '', o.keepPicture ? '.slide [data-pdf="picture"], .slide [data-pdf="picture"] *' : ''].filter(Boolean).join(', ')
     const style = document.createElement('style')
     style.id = 'lab-hide-text'
-    style.textContent = `${kept ? `${kept} { -webkit-text-fill-color: currentcolor !important; }\n      ` : ''}.slide *${scope} { -webkit-text-fill-color: transparent !important; -webkit-text-stroke-color: transparent !important; }
+    style.textContent = `${kept ? `${kept} { -webkit-text-fill-color: currentcolor !important; }\n      ` : ''}.slide *${scope} { -webkit-text-fill-color: transparent !important; -webkit-text-stroke-color: transparent !important;${o.noShadows ? ' text-shadow: none !important;' : ''} }
       .slide svg text${scope}, .slide svg tspan${scope}, .slide svg textPath${scope} { fill-opacity: 0 !important; stroke-opacity: 0 !important; }
       .slide [data-lab-cliptext]${scope} { background: none !important; }`
     document.head.append(style)
-  }, { keepPicture: o.keepPicture ?? false, keepMaths: o.keepMaths ?? false })
+  }, { keepPicture: o.keepPicture ?? false, keepMaths: o.keepMaths ?? false, noShadows: o.noShadows ?? false })
 }
 
 export async function showText(page: Page): Promise<void> {

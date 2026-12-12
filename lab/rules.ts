@@ -146,7 +146,9 @@ function overlaps(elements: ProbeElement[], flag: Flag): void {
       flag('text-overlap', 'error', others[0]!, '')
       continue
     }
-    flag('text-overlap', 'error', a, `${label(a)} overlaps ${ok.map(label).join(', ')} (${a.src})`, 'Move one of them or give them separate space.', ok.map((b) => b.ref))
+    // Slanted text only has a bounding box here, which is bigger than the text: look at the picture before believing it.
+    const slanted = a.rotated || ok.some((b) => b.rotated)
+    flag('text-overlap', slanted ? 'warn' : 'error', a, `${label(a)} ${slanted ? 'may overlap (rotated text, bounding boxes touch)' : 'overlaps'} ${ok.map(label).join(', ')} (${a.src})`, 'Move one of them or give them separate space.', ok.map((b) => b.ref))
   }
 }
 
@@ -195,7 +197,7 @@ function spills(all: ProbeElement[], flag: Flag): void {
   }
 }
 
-const GENERIC = /^(serif|sans-serif|monospace|cursive|fantasy|system-ui|ui-[a-z-]+|-apple-system|blinkmacsystemfont|emoji|math|fangsong|inherit|initial)$/i
+const GENERIC = /^(serif|sans-serif|monospace|cursive|fantasy|system-ui|ui-[a-z-]+|-apple-system|blinkmacsystemfont|emoji|math|fangsong|inherit|initial|arial|helvetica|times new roman|courier new)$/i
 const same = (a: string, b: string) => {
   const x = a.toLowerCase().replace(/[^a-z0-9]/g, '')
   const y = b.toLowerCase().replace(/[^a-z0-9]/g, '')
