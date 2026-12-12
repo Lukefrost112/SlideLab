@@ -45,13 +45,18 @@ export class PointerTrail {
       this.lastMs = now
     }
     const onLeave = () => { this.here = null }
+    const onUp = (e: PointerEvent) => { if (e.pointerType === 'touch') this.here = null }
     addEventListener('pointermove', onMove, { passive: true })
     addEventListener('pointerdown', onMove, { passive: true })
+    addEventListener('pointerup', onUp, { passive: true })
+    addEventListener('pointercancel', onUp, { passive: true })
     addEventListener('pointerleave', onLeave)
     document.addEventListener('pointerleave', onLeave)
     return () => {
       removeEventListener('pointermove', onMove)
       removeEventListener('pointerdown', onMove)
+      removeEventListener('pointerup', onUp)
+      removeEventListener('pointercancel', onUp)
       removeEventListener('pointerleave', onLeave)
       document.removeEventListener('pointerleave', onLeave)
     }

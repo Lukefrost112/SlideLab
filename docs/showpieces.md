@@ -94,3 +94,16 @@ Text and layout in the same direction: `<SplitText effect="drop">` lets each wor
 `<Stagger effect="drop">` lets children fall from above, `<Stagger effect="deep">` brings them forward out of the depth.
 
 Small edits outside `src/effects/show/`: `src/core/types.ts` and `src/core/define.ts` (the new names), `src/shell/SlideSwitcher.tsx` (a layer may set its own paint order: one line, needed by `lift`), `transitions.ts`, `SplitText.tsx`, `Stagger.tsx`.
+
+## Parallax (real depth)
+
+`<Parallax camera={{ step: { x, y, z, rx, ry } }}>` holds flat `<ParallaxLayer z={...}>` layers in a real 3D scene (CSS perspective, so text stays text and prints).
+`z` is the distance behind the slide plane in px; a layer keeps its designed size wherever it is, so you lay out the slide as usual and then pull layers apart.
+`z`, `x`, `y` and `opacity` of a layer can be a number or a record by step id (they move with the lab clock, interruptible).
+The camera by step: `x`,`y` sideways and up, `z` dolly towards the scene, `rx`,`ry` tilt in degrees. Near layers move more than far ones: that is the depth.
+`pivot` (px behind the plane) is the point the camera turns around; `perspective` is the eye distance (default 2200, smaller is stronger).
+`drift` (px) is a slow ambient sway on the lab clock so a still moment is never dead; `play` (degrees, default 3) lets the pointer or a finger tilt the camera while presenting.
+The tilt eases back to rest when the pointer stops for 2.5 s or leaves, never steps the deck and is not present in inspect, export or video (manual clock).
+Reduced motion: camera moves become 0.15 s, no drift.
+Demo: `decks/demo-showpieces/slides/120-parallax.tsx` (a cell, five layers: stack, apart, fly in, together). Measured on the RTX 4070 laptop GPU at 1080p: 60 fps.
+Weak spot: layers are DOM, so a very large number of layers (over about 30) or large blurs would be slow on a weak laptop; keep it to a handful.
