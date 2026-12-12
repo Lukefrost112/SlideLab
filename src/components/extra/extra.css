@@ -163,3 +163,8 @@
 .sl-hi-box { fill: none; stroke: var(--color-fg); vector-effect: non-scaling-stroke; }
 .sl-hi-cell { fill: var(--color-accent); }
 .sl-hi-cap { fill: var(--color-fg); }
+
+/* KeyIdea */
+.sl-ki { display: flex; align-items: center; flex: none; }
+.sl-ki-text { margin: 0; font-family: var(--font-display); font-weight: var(--title-weight); letter-spacing: var(--title-tracking); line-height: 1.04; text-wrap: balance; }
+.sl-ki-key { background-image: linear-gradient(var(--color-accent), var(--color-accent)); background-repeat: no-repeat; background-position: 0 96%; }

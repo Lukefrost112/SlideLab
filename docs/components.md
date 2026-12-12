@@ -568,3 +568,22 @@ Not for: derivations with several lines of algebra (use `Tex` with `lines`).
 Numbers are written to 3 significant digits, and as `a x 10^b` when very large or small.
 Errors: a `{{id}}` with no quantity (lists the quantities), a quantity that is not in the formula, a value that is not finite, a result that is not finite (a division by zero).
 PDF: as `Tex`.
+
+### KeyIdea
+One sentence at the biggest size that fits, with the words that matter set apart (accent colour and an underline that draws in). For the one thing the audience must leave with.
+
+Not for: more than 190 characters (refused; split it), a sentence with no key phrase (use `Title`).
+
+```tsx
+<KeyIdea text="A pack stays safe only if heat is *carried away* faster than it is *made*." keyAt="key" />
+```
+
+| Prop | Meaning |
+|---|---|
+| `text` | The sentence; key phrases go between stars |
+| `keyAt` | Step at which the key phrases are set apart; before it the sentence is plain. Default: from the start |
+| `align` | `left` (default) or `center` |
+
+Size comes from the length of the sentence and the room it is given (176 px down to 76 px); the picture is checked by `lab inspect` like any text.
+Errors: an odd number of stars, an empty key phrase, no key phrase, more than 190 characters, a box too small for the sentence.
+PDF: text in the picture layer.
