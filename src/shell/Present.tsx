@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { toggleMotion } from '../core/motion.ts'
 import { findDeck, findSlide } from '../core/registry.ts'
 import { MasterLayer } from '../components/Master.tsx'
 import { deckPosition, inFrame, isStepMessage } from './embed.ts'
@@ -39,6 +40,7 @@ export function Present(props: { deck: string; slide: string; step?: string; epo
       if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) go(1)
       else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) go(-1)
       else if (e.key === 'f') void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())
+      else if (e.key === 'm') toggleMotion()
       else if (e.key === 'o') navigate({ kind: 'deck', deck: props.deck })
       else return
       e.preventDefault()

@@ -32,6 +32,7 @@ Some sample decks are hidden from the start page. Open them by address: `#/demo-
 | → ↓ Space Enter, or click | Next step |
 | ← ↑ Backspace | Previous step |
 | `f` | Full screen |
+| `m` | Less motion, or full motion again |
 | `o` | All slides |
 
 ## What a slide looks like

@@ -1,4 +1,5 @@
 import { useMotion, useStep, useStepValue } from '../core/steps.ts'
+import { prefersReducedMotion } from '../core/motion.ts'
 import type { MotionOptions, Tweenable } from '../core/steps.ts'
 
 export const cx = (...parts: (string | false | null | undefined)[]): string => parts.filter(Boolean).join(' ')
@@ -10,11 +11,9 @@ export function oneOf<T extends string>(component: string, prop: string, value: 
   return value
 }
 
-const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
-
 /** Moves become short fades for people who asked for less motion. */
 export function motion(opts: MotionOptions = {}): MotionOptions {
-  return reduced() ? { ...opts, duration: 0.15, ease: 'none' } : opts
+  return prefersReducedMotion() ? { ...opts, duration: 0.15, ease: 'none' } : opts
 }
 
 /** Ids of this slide's steps, in order. (useStep() does not list them, but its error for an unknown id does.) */

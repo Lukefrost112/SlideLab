@@ -191,3 +191,12 @@ The landing page and `demo/index.html` carry `<meta name="robots" content="noind
 - **Stepping from outside**: a deck in a frame accepts `{ type: 'slidelab:step', dir: 1 | -1 }` from its parent and posts `{ type: 'slidelab:state', deck, slide, step, at, of }` to it after every change (`src/shell/embed.ts`). Nothing else can be asked of it. Tap or click on the slide still steps forward.
 - **Pictures** in `site/img/` are real `lab inspect` pictures, resized to 1280 px wide (WebP). Redo them when the slides they show change.
 - **Check**: `npm run test:site` builds the site, serves it from `/abc/` and drives it with a phone, tablet and desktop browser: no failed request or console error, the deck opens and steps, no sideways scrolling. `SITE_SHOTS=<dir>` also saves screenshots. Path and deck logic: `tests/unit/site.test.ts`, `tests/unit/embed.test.ts`.
+
+## 14. Motion
+
+`src/core/motion.ts` decides between full and reduced motion for transitions, effects, components and 3D. No other file asks the
+`prefers-reduced-motion` media query. Full motion is the default while presenting, also when the system asks for less: many laptops have
+system animations switched off to save power, and the same deck would then move differently on each of them. The `m` key or
+`?motion=reduced` asks for less, `?motion=system` follows the system. When the system asks for less, the overview page says so and offers the switch.
+
+Reduced means a short fade in place. It never means the same move played faster.

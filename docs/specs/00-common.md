@@ -11,7 +11,7 @@ Read `AGENTS.md` and `docs/ARCHITECTURE.md` first. Then your own spec.
 - **Cheap when unused.** Heavy code loads only for decks that use it (dynamic import inside the component is fine if it goes through `trackAsset`).
 - **Readable by agents.** Props are few, named in plain words, typed, and have good defaults: the shortest use must already look good.
   A wrong prop value throws an error that names the allowed values.
-- **Accessible.** `prefers-reduced-motion` turns moves into short fades. Keyboard works. Contrast is at least 4.5:1 for text.
+- **Accessible.** Reduced motion (`prefersReducedMotion()` in `src/core/motion.ts`) turns moves into short fades. Keyboard works. Contrast is at least 4.5:1 for text.
 
 Each track delivers:
 1. Code, with an `index.ts` in its folder that exports the public API.
