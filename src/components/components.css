@@ -7,7 +7,7 @@
 .stage { font-family: var(--font-sans); line-height: 1.3; -webkit-font-smoothing: antialiased; background-image: var(--stage-bg-image, none); background-size: 48px 48px; background-position: 24px 24px; }
 
 /* ---- master (header, footer, page number) ---- */
-.sl-master { pointer-events: none; z-index: 5; font-family: var(--font-label); font-size: var(--text-label); color: var(--color-fg); }
+.sl-master { background: none; /* a [data-tone] box is painted by the theme; the master is a transparent layer over the slide */ pointer-events: none; z-index: 5; font-family: var(--font-label); font-size: var(--text-label); color: var(--color-fg); }
 .sl-master > * { position: absolute; }
 
 .sl-m-signal-head {
