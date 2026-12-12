@@ -1,0 +1,1 @@
+import{x as e}from"./Morph-BWFL5C0r.js";import"./src-gSqqdMcq.js";var t=e({title:`Effects and transitions`,hidden:!0,master:()=>null});export{t as default};

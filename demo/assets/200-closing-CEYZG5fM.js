@@ -1,0 +1,1 @@
+import{M as e,V as t}from"./src-gSqqdMcq.js";import{S as n,_ as r}from"./Morph-BWFL5C0r.js";var i=r(),a=n({title:`Closing`,master:!1,component:()=>(0,i.jsx)(e,{title:`Questions?`,children:(0,i.jsx)(t,{size:`large`,muted:!0,children:`Sample deck, sample numbers. example.org/energy-demo`})})});export{a as default};

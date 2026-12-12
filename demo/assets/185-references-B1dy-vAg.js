@@ -1,0 +1,1 @@
+import{G as e}from"./src-gSqqdMcq.js";import{n as t}from"./references-DymkcJLn.js";import{S as n,_ as r}from"./Morph-BWFL5C0r.js";var i=r(),a=n({title:`References`,master:{section:`Pages`},component:()=>(0,i.jsx)(e,{title:`References`,children:(0,i.jsx)(t,{})})});export{a as default};

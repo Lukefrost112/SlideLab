@@ -1,0 +1,1 @@
+import{R as e}from"./src-gSqqdMcq.js";import{S as t,_ as n}from"./Morph-BWFL5C0r.js";var r=n(),i=t({title:`Section break`,master:!1,component:()=>(0,r.jsx)(e,{number:2,title:`Storing it`,subtitle:`What a kilogram of each store can give back.`})});export{i as default};

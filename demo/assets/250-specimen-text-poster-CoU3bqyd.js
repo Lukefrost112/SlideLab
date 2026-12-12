@@ -1,0 +1,1 @@
+import"./src-gSqqdMcq.js";import{n as e}from"./Specimen-7J98U3iw.js";import{S as t,_ as n}from"./Morph-BWFL5C0r.js";var r=n(),i=t({title:`Specimen text: poster`,master:!1,component:()=>(0,r.jsx)(e,{theme:`poster`,number:25})});export{i as default};

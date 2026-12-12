@@ -1,1 +1,0 @@
-import{y as e}from"./Morph--7cwblUa.js";import"./src-BXV0t7nY.js";var t=e({title:`Components demo`,hidden:!0,theme:`signal`,pdf:{maxMB:30}});export{t as default};

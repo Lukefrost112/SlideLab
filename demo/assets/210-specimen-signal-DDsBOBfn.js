@@ -1,1 +1,0 @@
-import"./src-BXV0t7nY.js";import{t as e}from"./Specimen-CcUS2nC1.js";import{b as t,v as n}from"./Morph--7cwblUa.js";var r=n(),i=t({title:`Specimen: signal`,master:!1,component:()=>(0,r.jsx)(e,{theme:`signal`,number:21})});export{i as default};
