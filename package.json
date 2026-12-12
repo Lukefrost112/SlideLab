@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "node tests/e2e.ts",
+    "test:live": "node tests/live.e2e.ts",
     "site": "node lab/cli.ts site",
     "test:site": "node lab/cli.ts site && node tests/site.e2e.ts dist/site"
   },

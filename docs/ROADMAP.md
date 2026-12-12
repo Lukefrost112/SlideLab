@@ -33,6 +33,8 @@ checks after each merge. QA runs on the merged result, not on the separate branc
 
 In this order. One starts when a worker is free; nothing here may delay a fix to something that already exists.
 
+0. **Cycles** (`docs/specs/cycles.md`): compressors, condensers, turbines, p-h diagrams. Running.
+0. **Showpieces** (`docs/specs/showpieces.md`), running.
 0. **More components** (`docs/specs/components-2.md`), running.
 1. **One continuous zoom.** Nested 3D models in one scene: vehicle, pack, module, cell, phase change material. The camera flies between scales without a cut. Needs a neutral car model and a cell close-up.
 2. **Failure and what-if scenes.** Heat spreading from one cell to its neighbours, with and without a barrier, calculated with the live models.

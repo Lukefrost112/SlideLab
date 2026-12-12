@@ -99,11 +99,11 @@ const turn = (a: number[], b: number[]) => { // degrees the view direction turns
   await page.waitForTimeout(3000)
   await page.keyboard.press('ArrowRight')
   await page.waitForTimeout(150)
-  const veils = await page.evaluate(() => document.querySelectorAll('canvas').length)
+  const veils = await page.evaluate(() => document.querySelectorAll('.stage canvas').length)
   const moving = await page.evaluate(() => window.__lab3d!.moving())
   check(veils >= 2 && !moving, 'reduced motion cross-fades in place, without a flight', `${veils} canvases, moving ${moving}`)
   await page.waitForTimeout(900)
-  check((await page.evaluate(() => document.querySelectorAll('canvas').length)) === 1, 'the old picture is removed once faded')
+  check((await page.evaluate(() => document.querySelectorAll('.stage canvas').length)) === 1, 'the old picture is removed once faded')
   await page.context().close()
 }
 

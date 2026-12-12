@@ -175,13 +175,13 @@ function PlotSvg(props: PlotProps & { width: number; height: number }) {
   if (labelled.length) {
     const wanted: number[] = []
     const which: number[] = []
-    series.forEach((k, i) => {
+    kids.forEach((k, i) => { // i is the position among all children: it is what each Line gets as `_slot`, so a Rule or Band before the lines must count
       if (kindOf(k) !== 'Line' || !(k.props as { label?: string }).label) return
       const pts = pickByStep(isRecord(seriesData(k)) ? (seriesData(k) as Record<string, unknown[]>) : { _: seriesData(k) as unknown[] }, isRecord(seriesData(k)) ? ids : ['_'], isRecord(seriesData(k)) ? step.index : 0) as Pt[]
       const last = pts.at(-1)
       if (last) { wanted.push(sy(last[1])); which.push(i) }
     })
-    const placed = spreadLabels(wanted, 36, top + 14, top + h - 8)
+    const placed = spreadLabels(wanted, 42, top + 14, top + h - 8)
     which.forEach((i, n) => { labelDy[i] = placed[n]! - wanted[n]! })
   }
 
@@ -418,7 +418,7 @@ Points.plotKind = 'Points' satisfies SeriesKind
 
 // ---- Rule, Band, Note ----
 
-export interface RuleProps { x?: XValue; y?: number; label?: string; dashed?: boolean; color?: string; at?: string }
+export interface RuleProps { x?: XValue; y?: number; label?: string; /** Which end of a horizontal rule carries the label. Default `end` (right). */ labelAt?: 'start' | 'end'; dashed?: boolean; color?: string; at?: string }
 /** A reference line across the plot: a target, a limit, a threshold. */
 export function Rule(props: RuleProps) {
   const g = usePlot('Rule')
@@ -430,7 +430,9 @@ export function Rule(props: RuleProps) {
     return (
       <g opacity={p}>
         <line className="sl-rule" x1={g.left} x2={g.left + g.w} y1={y} y2={y} stroke={colour} strokeDasharray={props.dashed === false ? undefined : '14 10'} />
-        {props.label && <text className="sl-note-text sl-halo" x={g.left + g.w - 8} y={y - 14} textAnchor="end">{props.label}</text>}
+        {props.label && (props.labelAt === 'start'
+          ? <text className="sl-note-text sl-halo" x={g.left + 12} y={y - 14}>{props.label}</text>
+          : <text className="sl-note-text sl-halo" x={g.left + g.w - 8} y={y - 14} textAnchor="end">{props.label}</text>)}
       </g>
     )
   }

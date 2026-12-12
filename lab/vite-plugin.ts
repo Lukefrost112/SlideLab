@@ -4,6 +4,7 @@ import { basename, dirname, resolve, sep } from 'node:path'
 import type { Plugin, ViteDevServer } from 'vite'
 import { oneLine } from '../src/core/problems.ts'
 import { slideIdFromFile } from '../src/core/paths.ts'
+import { handleComments } from './comments-api.ts'
 import { addLabsrc } from './labsrc.ts'
 import { themeScopeProblems } from './theme.ts'
 import { deckRoots, displayPath, repoRoot, scanDecks } from './roots.ts'
@@ -147,8 +148,19 @@ export function labPlugin(options: LabPluginOptions = {}): Plugin {
         remake(server)
       }
       server.watcher.on('add', refresh).on('unlink', refresh)
+      // Open pages hear about changes to a deck's comments, whoever made them (the page, the CLI, a git pull).
+      const timers = new Map<string, NodeJS.Timeout>()
+      const notify = (deck: string) => {
+        clearTimeout(timers.get(deck))
+        timers.set(deck, setTimeout(() => server.ws.send({ type: 'custom', event: 'lab:comments', data: { deck } }), 60))
+      }
+      const onFile = (file: string) => {
+        const m = /([^/\\]+)[/\\]comments[/\\][^/\\]+\.(json|png)$/.exec(file)
+        if (m && roots.some((r) => file.startsWith(r.path + sep))) notify(m[1]!)
+      }
+      server.watcher.on('add', onFile).on('change', onFile).on('unlink', onFile)
       server.middlewares.use('/__lab', (req, res) => {
-        handle(server, req, res).catch((e: unknown) => json(res, 500, { error: e instanceof Error ? e.message : String(e) }))
+        handle(server, req, res, notify).catch((e: unknown) => json(res, 500, { error: e instanceof Error ? e.message : String(e) }))
       })
     },
   }
@@ -197,9 +209,11 @@ function json(res: ServerResponse, status: number, body: unknown): void {
   res.end(JSON.stringify(body))
 }
 
-async function handle(server: ViteDevServer, req: IncomingMessage, res: ServerResponse): Promise<void> {
+async function handle(server: ViteDevServer, req: IncomingMessage, res: ServerResponse, notify: (deck: string) => void): Promise<void> {
   const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`)
   const route = url.pathname
+
+  if (await handleComments(req, res, route, url.searchParams, `http://${req.headers.host}`, { notify, pictures: process.env.SLIDELAB_NO_PICTURES !== '1' })) return
 
   if (route === '/api/info') return json(res, 200, { root: repoRoot, pid: process.pid })
 

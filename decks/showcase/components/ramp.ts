@@ -42,3 +42,8 @@ export function rampGradient(from: number, to: number, direction: 'to top' | 'to
   }
   return `linear-gradient(${direction}, ${stops.join(', ')})`
 }
+
+/** The ramp between two temperatures as a list of colours, cold first, for a 3D `heat` or `FlowPath` ramp. A colour at a given temperature is the one the thermometer and the charts show. */
+export function rampStops(from: number, to: number, n = 10): string[] {
+  return Array.from({ length: n }, (_, i) => tempColor(from + ((to - from) * i) / (n - 1)))
+}
