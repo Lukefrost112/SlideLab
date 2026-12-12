@@ -34,7 +34,7 @@ export interface NetworkProps {
 }
 
 const CH = 204, RAIL = 34, PAD = 18, CAP = 50
-const SOURCE_W = 250, TAIL_W = 90, TOTAL_H = 96, STAIR_H = 250
+const SOURCE_W = 250, TAIL_W = 90, TOTAL_H = 96, STAIR_H = 300
 
 const num = (v: number, max = 3) => String(Number(v.toFixed(max)))
 const SIZES = (cw: number) => ({ cw, ch: CH, rail: RAIL, pad: PAD, cap: CAP })
@@ -91,8 +91,8 @@ function Body(props: NetworkProps & { width: number; height: number }) {
         {L.leaves.map((l, i) => <Element key={i} cell={l} ox={ox} oy={oy} unit={props.unit} solved={at(l.path)} drive={drive} solveP={solveP} />)}
         {drive && <Source drive={drive} x={shift} y={M} to={ox} />}
         {drive && <Ground x={xr + 40} y={M} from={xr} />}
+        {props.staircase && drive && <Stairs net={net} drive={drive} L={L} ox={ox} y0={oy + L.h + 24} W={W} cfg={props.staircase} />}
       </svg>
-      {props.staircase && drive && <Stairs net={net} drive={drive} L={L} ox={ox} y0={oy + L.h + 24} W={W} cfg={props.staircase} />}
       {props.totalAt && <Total at={props.totalAt} label={props.totalLabel ?? 'Total'} value={`${num(R)} ${props.unit}`} x={shift + 32} y={oy + L.h + 18 + (props.staircase ? STAIR_H : 0)} />}
     </div>
   )
@@ -217,7 +217,7 @@ function Total(props: { at: string; label: string; value: string; x: number; y: 
 function Stairs(props: { net: NetNode; drive: NonNullable<NetworkProps['drive']>; L: ReturnType<typeof layoutNetwork>; ox: number; y0: number; W: number; cfg: NonNullable<NetworkProps['staircase']> }) {
   const { steps, total } = staircase(props.net, props.drive)
   const p = useReached(props.cfg.at, 0, 1, { duration: 1.6, ease: 'none' })
-  const SH = 150, top = props.y0 + 54, base = top + SH
+  const SH = 200, top = props.y0 + 54, base = top + SH
   const k = SH / total
   const lvl = props.cfg.base ?? 0, unit = props.cfg.unit ?? props.drive.acrossUnit ?? ''
   const du = props.drive.acrossUnit ?? ''
@@ -242,7 +242,7 @@ function Stairs(props: { net: NetNode; drive: NonNullable<NetworkProps['drive']>
       })}
       <g opacity={clamp01(p * 4)}>
         <text className="sl-nw-level" x={x0 - 18} y={base - total * k} textAnchor="end" dominantBaseline="central">{num(lvl + total)} {unit}</text>
-        <text className="sl-nw-level" x={x1 + 18} y={base - 0} textAnchor="start" dominantBaseline="central">{num(lvl)} {unit}</text>
+        <text className="sl-nw-level" x={x1} y={base + 34} textAnchor="end" dominantBaseline="central">{num(lvl)} {unit}</text>
       </g>
     </g>
   )

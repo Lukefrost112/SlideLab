@@ -410,6 +410,7 @@ Not for: networks that are not series/parallel (a bridge, a mesh): they cannot b
 | `drive` | Exactly one of `through` (a flow: A, W) or `across` (a difference: V, K), with `throughUnit` / `acrossUnit`; draws the source at the left |
 | `solveAt` | Step at which "flow · difference" appears under every element (needs `drive`) |
 | `totalAt`, `totalLabel` | Step at which the total of the whole network is written below it |
+| `staircase` | `{ at, base, unit }` (needs `drive`): under the network, the profile of the temperature (or voltage) along the main line, one ramp per member, in proportion: each ramp is the solved difference across that member and they add up to the whole. `base` is the level at the far end (the coolant, 25), `unit` is written on the two end levels (`°C`). Ramps grow left to right during the step |
 
 Errors (each says where in the tree): a value of 0 (a wire; it would short a parallel group), negative or non-finite, a group with fewer than 2 members, a group that is both series and parallel, a drive with both or neither of `through` / `across`, too many elements for the width (each needs 150 px) or the height.
 PDF: all text is in the picture layer.
