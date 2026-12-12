@@ -109,7 +109,8 @@ export async function renderVideo(o: VideoOptions): Promise<VideoReport> {
   if (!deck) throw new LabError(`No deck "${o.deck}". Decks: ${o.decks.map((d) => d.id).join(', ') || '(none)'}`)
   const bad = [...(deck.error ? [problemLine(deck.file ?? 'deck.ts', deck.error)] : []), ...deck.slides.filter((s) => s.error).map((s) => problemLine(s.file, s.error!))]
   if (bad.length) throw new LabError(`Not making a video of "${o.deck}": ${bad.length === 1 ? 'a file does not load' : `${bad.length} files do not load`}.\n  ${bad.join('\n  ')}\nFix ${bad.length === 1 ? 'it' : 'them'} first (npx lab list shows what is broken).`)
-  let slides = deck.slides.map((s) => ({ id: s.id, steps: s.steps }))
+  const every = deck.slides.map((s) => ({ id: s.id, steps: s.steps }))
+  let slides = every
   if (o.slides) {
     for (const id of o.slides) if (!slides.some((s) => s.id === id)) throw new LabError(`No slide "${id}" in ${o.deck}. Slides: ${slides.map((s) => s.id).join(', ')}`)
     slides = slides.filter((s) => o.slides!.includes(s.id))
@@ -117,7 +118,7 @@ export async function renderVideo(o: VideoOptions): Promise<VideoReport> {
   if (slides.length === 0) throw new LabError(`${o.deck} has no slides.`)
 
   const timings = readTimings(o.deckDir)
-  const sounds = findSounds(o.deckDir, slides)
+  const sounds = findSounds(o.deckDir, every) // sound for a slide that is left out is simply not used
   const lengths = new Map<string, number>()
   const seconds = (file: string) => {
     if (!lengths.has(file)) lengths.set(file, audioSeconds(o.ffmpeg, file))
@@ -148,7 +149,7 @@ export async function renderVideo(o: VideoOptions): Promise<VideoReport> {
     enc = startEncoder(o.ffmpeg, [
       '-hide_banner', '-loglevel', 'error', '-y',
       '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(fps), '-i', '-',
-      '-vf', 'scale=in_range=full:out_range=limited:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p',
+      '-vf', `format=rgb24,scale=${size.width}:${size.height}:out_color_matrix=bt709:out_range=limited,format=yuv420p`,
       '-c:v', 'libx264', '-preset', 'fast', '-crf', '19',
       '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
       '-movflags', '+faststart',
