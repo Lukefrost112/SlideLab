@@ -7,6 +7,7 @@ import type { StateMessage } from './embed.ts'
 import { navigate } from './router.ts'
 import { FitStage } from './Stage.tsx'
 import { SlideSwitcher } from './SlideSwitcher.tsx'
+import { TouchNav, useSwipe } from './TouchNav.tsx'
 
 export function stepIndexOf(slideSteps: { id: string }[], id?: string): number {
   const i = slideSteps.findIndex((s) => s.id === id)
@@ -29,12 +30,14 @@ export function Present(props: { deck: string; slide: string; step?: string; epo
   const slide = findSlide(props.deck, props.slide)
   const stepIndex = slide ? stepIndexOf(slide.steps, props.step) : 0
 
+  const go = (dir: 1 | -1) => {
+    const n = slide && !props.still ? neighbour(props.deck, props.slide, stepIndex, dir) : null
+    if (n) navigate({ kind: 'slide', deck: props.deck, slide: n.slide, step: n.step })
+  }
+  const swipe = useSwipe(go)
+
   useEffect(() => {
     if (props.still || !slide) return
-    const go = (dir: 1 | -1) => {
-      const n = neighbour(props.deck, props.slide, stepIndex, dir)
-      if (n) navigate({ kind: 'slide', deck: props.deck, slide: n.slide, step: n.step })
-    }
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
       if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) go(1)
@@ -68,12 +71,11 @@ export function Present(props: { deck: string; slide: string; step?: string; epo
 
   if (!slide) return <p className="message">No slide "{props.slide}" in deck "{props.deck}".</p>
   const onClick = (e: React.MouseEvent) => {
-    if (props.still || (e.target as Element).closest('a')) return
-    const n = neighbour(props.deck, props.slide, stepIndex, 1)
-    if (n) navigate({ kind: 'slide', deck: props.deck, slide: n.slide, step: n.step })
+    if (!(e.target as Element).closest('a')) go(1)
   }
   return (
-    <div onClick={onClick}>
+    <>
+    <div onClick={onClick} {...swipe}>
       <FitStage deck={props.deck} still={props.still}>
         {/* Slides in a transition are stacked by z-index; the isolated box keeps them under the master. */}
         <div style={{ position: 'absolute', inset: 0, isolation: 'isolate' }}>
@@ -82,5 +84,7 @@ export function Present(props: { deck: string; slide: string; step?: string; epo
         <MasterLayer deck={props.deck} slide={props.slide} />
       </FitStage>
     </div>
+    {!props.still && !inFrame() && <TouchNav deck={props.deck} {...deckPosition(findDeck(props.deck)!.slides, props.slide, stepIndex)} onStep={go} />}
+    </>
   )
 }

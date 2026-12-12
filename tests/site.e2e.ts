@@ -43,6 +43,50 @@ console.log(`site ${root} at ${base}  (${renderer})`)
 const sideways = (page: Page) => page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth, body: document.body.scrollWidth }))
 const counter = async (page: Page) => ({ at: Number(await page.locator('#count-at').textContent()), of: Number((await page.locator('#count-of').textContent()) ?? 0) })
 
+/** The deck itself, opened on a phone or tablet: buttons and swipes, upright and sideways, and lists that fit. */
+async function onAPhone(page: Page, tag: string, width: number, height: number): Promise<void> {
+  await page.goto(`${base}demo/`, { waitUntil: 'load' })
+  const cards = page.locator('.cards a')
+  await cards.first().waitFor({ timeout: 15000 })
+  check((await cards.count()) > 0, `${tag}: the list of decks is not empty`)
+  await cards.first().click()
+  await page.locator('.thumb').first().waitFor()
+  const wide = await page.locator('.thumb').evaluateAll((els) => Math.max(...els.map((e) => e.getBoundingClientRect().right)))
+  check(wide <= width, `${tag}: thumbnails fit the screen`, `${wide} > ${width}`)
+  await page.locator('.grid a').first().click()
+  const count = page.locator('.touch-nav [data-do=count]')
+  const is = (at: number) => page.waitForFunction((n) => document.querySelector('.touch-nav [data-do=count]')?.textContent?.startsWith(`${n} /`), at, { timeout: 10000 })
+  await is(1)
+  for (const way of ['upright', 'sideways'] as const) {
+    const [w, h] = way === 'upright' ? [width, height] : [height, width]
+    await page.setViewportSize({ width: w, height: h })
+    await page.waitForTimeout(300)
+    await page.locator('.touch-nav [data-do=next]').tap()
+    await is(2)
+    await page.locator('.touch-nav [data-do=back]').tap()
+    await is(1)
+    const cover = await page.evaluate(() => {
+      const s = document.querySelector('.stage')!.getBoundingClientRect()
+      return [...document.querySelectorAll('.touch-nav button')].filter((b) => { const r = b.getBoundingClientRect(); return r.left < s.right - 1 && r.right > s.left + 1 && r.top < s.bottom - 1 && r.bottom > s.top + 1 }).length
+    })
+    // A tablet held sideways has almost the shape of a slide, so there the buttons may lie on it.
+    if (w / h > 1.9 || w < h) check(cover === 0, `${tag}: ${way}, the buttons do not cover the slide`, `${cover} do`)
+    check(true, `${tag}: ${way}, Next and Back work`)
+    if (shots) await page.screenshot({ path: join(shots, `${tag.replace(' ', '-')}-deck-${way}.png`) })
+  }
+  await page.setViewportSize({ width, height })
+  const swipe = (from: number, to: number) => page.evaluate(([a, b]) => {
+    const el = document.querySelector('.stage')!
+    const fire = (type: string, x: number) => { const t = new Touch({ identifier: 1, target: el, clientX: x, clientY: 300 }); el.dispatchEvent(new TouchEvent(type, { bubbles: true, touches: type === 'touchend' ? [] : [t], changedTouches: [t] })) }
+    fire('touchstart', a!); fire('touchend', b!)
+  }, [from, to])
+  await swipe(300, 100)
+  await is(2)
+  await swipe(100, 300)
+  await is(1)
+  check(true, `${tag}: swipes step forward and back (${await count.textContent()})`)
+}
+
 async function run(name: string, width: number, height: number, touch: boolean): Promise<void> {
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, deviceScaleFactor: touch ? 2 : 1 })
   const page = await ctx.newPage()
@@ -125,6 +169,9 @@ async function run(name: string, width: number, height: number, touch: boolean):
   await page.goto(new URL(href!, base).href, { waitUntil: 'load' })
   await page.locator('.stage').waitFor({ timeout: 30000 })
   check(page.url().startsWith(`${base}demo/`), `${tag}: "Present full screen" opens the deck under the sub-path`, page.url())
+
+  if (touch) await onAPhone(page, tag, width, height)
+  else check(!(await page.locator('.touch-nav').isVisible()), `${tag}: no finger buttons with a mouse`)
 
   check(requests.every((u) => u.startsWith(base)), `${tag}: every request stays under the sub-path`, requests.find((u) => !u.startsWith(base)) ?? '')
   check(bad.length === 0, `${tag}: no failed request, no console error`, bad.join(' | '))
