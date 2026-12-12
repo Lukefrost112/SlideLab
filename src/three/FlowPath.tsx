@@ -8,6 +8,7 @@ import { rampColor } from './look/ramps.ts'
 import type { Vec3 } from './rig/types.ts'
 import type { RampSpec } from './look/ramps.ts'
 import { useSceneRuntime } from './runtime.ts'
+import { SETTINGS } from './quality.ts'
 import type { Updater } from './runtime.ts'
 
 export interface FlowPathProps {
@@ -88,7 +89,10 @@ export function FlowPath(props: FlowPathProps) {
     const update: Updater = (ms: number) => {
       const rig = props.follow ? runtime.rig : null
       const part = props.follow ? rig?.values(props.follow) : undefined
-      const a = Math.min(1, alpha.current) * (props.follow && part ? part.show : 1)
+      // Still pictures have no fade: the flow is there or it is not, and what is drawn is the settled state.
+      const raw = Math.min(1, alpha.current)
+      const a = (SETTINGS[runtime.level].still ? (raw > 0.5 ? 1 : 0) : raw) * (props.follow && part ? part.show : 1)
+      shownOn = raw > 0.5
       group.visible = a > 0.01
       if (!group.visible) return
       if (rig && part) group.position.set(...part.offset)
@@ -105,7 +109,8 @@ export function FlowPath(props: FlowPathProps) {
       particles.instanceMatrix.needsUpdate = true
       if (particles.instanceColor) particles.instanceColor.needsUpdate = true
     }
-    update.active = () => alpha.current > 0.01 || group.visible
+    let shownOn = false
+    update.active = () => SETTINGS[runtime.level].still ? (alpha.current > 0.5) !== shownOn : alpha.current > 0.01 || group.visible
     runtime.forceDraw()
     runtime.updaters.add(update)
     return () => {

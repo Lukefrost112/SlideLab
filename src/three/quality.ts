@@ -43,9 +43,13 @@ export function debugOn(search: string = typeof location === 'undefined' ? '' : 
 }
 
 /** A cheap first guess from the renderer name and the device, before anything is measured. */
-export function guessLevel(renderer: string, ua: string, cores: number): Level {
+export function guessLevel(renderer: string, ua: string, cores: number, touchPoints = 0): Level {
   if (/swiftshader|llvmpipe|software|softpipe/i.test(renderer)) return 'still' // animation is pointless where one picture takes a second
-  if (/android|iphone|ipad|mobile/i.test(ua)) return 'medium'
+  // A phone starts on `low` (no shadow map, simple materials, cheaper cells) so that the first move is already smooth; it never steps back up
+  // by itself. Tablets, which have more room, start on `medium`. `?quality=medium` overrides.
+  const tablet = /ipad/i.test(ua) || (/macintosh/i.test(ua) && touchPoints > 1) || (/android/i.test(ua) && !/mobile/i.test(ua))
+  if (tablet) return 'medium'
+  if (/android|iphone|ipod|mobile/i.test(ua)) return 'low'
   if (/intel|mali|adreno|powervr|apple gpu|videocore/i.test(renderer) && cores <= 4) return 'medium'
   return 'high'
 }

@@ -354,7 +354,7 @@ export class RigRuntime {
   /** The frame for the current progress. */
   private current(): Frame {
     if (this.prog.p >= 1) return this.to
-    return blendFrames(this.from, this.to, this.prog.p, { bounds: this.rest, cameraSlope: this.slope })
+    return blendFrames(this.from, this.to, this.prog.p, { bounds: this.rest, cameraSlope: this.slope, aspect: this.lastAspect || this.aspect() })
   }
 
   // ---- drawing ----
