@@ -1,4 +1,4 @@
-import { defineSlide, Slide, useStepValue, useMotion, Reveal } from 'slidelab'
+import { defineSlide, Slide, useStepValue, useMotion } from 'slidelab'
 import { Thermo } from '../components/thermo.tsx'
 import { SCORE } from '../components/score.ts'
 import { RAMP, tempColor } from '../components/ramp.ts'
@@ -83,11 +83,9 @@ export default defineSlide({
             ]}
           />
         </div>
-        <p className="sc-p sc-abs" style={{ left: X0 + 4, top: ty(35) - 52, fontSize: 30, fontWeight: 700 }}>Melts at 35 °C</p>
+        <p className="sc-p sc-abs" style={{ left: X0 + 4, top: ty(35) - 52, fontSize: 30, fontWeight: 700 }}>Melting point</p>
         <div className="sc-abs" style={{ left: tx(20) - 40, top: ty(35) + 24 }}>
-          <Reveal at="melting" from={{ y: 20 }}>
-            <p className="sc-h sc-num" style={{ fontSize: 150, whiteSpace: 'nowrap' }}>35 °C</p>
-          </Reveal>
+          <p className="sc-h sc-num" style={{ fontSize: 150, whiteSpace: 'nowrap' }}>35 °C</p>
         </div>
         <p className="sc-p sc-abs" style={{ left: X1 + 40, top: ty(57) - 24, width: 260, fontSize: 38, fontWeight: 700, opacity: m.melt * (m.reveal > 0.95 ? 1 : 0) }}>Without the material</p>
         <p className="sc-p sc-abs" style={{ left: X1 + 40, top: ty(45) - 24, width: 260, fontSize: 38, fontWeight: 700, opacity: m.reveal > 0.95 ? 1 : 0 }}>With the material</p>
