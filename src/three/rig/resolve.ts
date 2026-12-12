@@ -1,6 +1,6 @@
 import { MAX_SPOTS } from './types.ts'
 import type {
-  Axis, FrameInsets, HeatField, Bounds, CameraFit, CameraFrame, CameraShot, CutFrame, ExplodeSpec, Frame, HeatFrame, NameList, PartInfo, PartValues, RigDef, StateDef, Stack, Vec3,
+  Axis, CameraPath, CameraVia, FrameInsets, HeatField, Bounds, CameraFit, CameraFrame, CameraShot, CutFrame, ExplodeSpec, Frame, HeatFrame, NameList, PartInfo, PartValues, RigDef, StateDef, Stack, Vec3,
 } from './types.ts'
 
 // Pure: (rig, state names, part bounds) -> the flat numbers every part and the camera should have. Tweening is in tween.ts.
@@ -182,8 +182,18 @@ export function resolveState(input: ResolveInput): Frame {
   const camRef = last('camera') ?? (focus.length > 0 ? ({ fit: focus } satisfies CameraFit) : rig.cameras.hero ? 'hero' : Object.keys(rig.cameras)[0]!)
   const frame: FrameInsets | undefined = input.frame || last('frame') ? { ...input.frame, ...last('frame') } : undefined
   const camera = resolveCamera(camRef, { ...input, frame }, values)
+  const viaSpec = last('via')
+  const via = viaSpec ? normaliseVia(viaSpec) : undefined
 
-  return { parts: values, camera, cut, heat, guides: ex && ex.guides !== false ? 1 : 0, stagger: Math.min(0.8, Math.max(0, ex?.stagger ?? 0)), ...(stack ? { stack } : {}), ...(frame ? { frame } : {}), ...(Object.keys(params).length ? { params } : {}) }
+  return { parts: values, camera, cut, heat, guides: ex && ex.guides !== false ? 1 : 0, stagger: Math.min(0.8, Math.max(0, ex?.stagger ?? 0)), ...(stack ? { stack } : {}), ...(frame ? { frame } : {}), ...(Object.keys(params).length ? { params } : {}), ...(via ? { via } : {}) }
+}
+
+const DEG = Math.PI / 180
+function normaliseVia(v: CameraPath): CameraVia {
+  const o = typeof v === 'string' ? { kind: v } : v
+  if (!['lift', 'dive', 'under'].includes(o.kind)) throw new Error(`via must be lift, dive or under, not "${String(o.kind)}"`)
+  const dflt = { lift: 34, dive: 30, under: 28 }[o.kind]
+  return { kind: o.kind, amount: (o.amount ?? dflt) * DEG, turn: (('turn' in o ? o.turn : undefined) ?? 360) * DEG }
 }
 
 function add3(a: Vec3, b: Vec3): void {

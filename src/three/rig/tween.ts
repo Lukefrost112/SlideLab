@@ -1,6 +1,6 @@
 import { basis, cameraPosition, emptyField, farAlong, neutralPart, normalise } from './resolve.ts'
 import { MAX_SPOTS } from './types.ts'
-import type { Bounds, CameraFrame, CutFrame, Frame, FrameInsets, HeatField, HeatFrame, PartValues, Stack, Vec3 } from './types.ts'
+import type { Bounds, CameraFrame, CameraVia, CutFrame, Frame, FrameInsets, HeatField, HeatFrame, PartValues, Stack, Vec3 } from './types.ts'
 
 // Pure: any frame to any frame. progress 0 gives `from` exactly and 1 gives `to` exactly, so a step always ends in the same picture.
 
@@ -69,6 +69,7 @@ export function blendFrames(from: Frame, to: Frame, progress: number, o: BlendOp
   if (stack) separate(parts, stack, from, to)
   let camera = blendCamera(from.camera, to.camera, cameraEase(p, o.cameraSlope))
   if (o.aspect && stack) camera = keepClear(camera, parts, stack, from, to, p, o)
+  if (to.via) camera = viaCamera(camera, from.camera, to.camera, to.via, cameraEase(p, o.cameraSlope))
   return {
     parts,
     camera,
@@ -79,6 +80,30 @@ export function blendFrames(from: Frame, to: Frame, progress: number, o: BlendOp
     ...(stack ? { stack } : {}),
     ...blendParams(from.params, to.params, params),
   }
+}
+
+/**
+ * The camera's way into a state when it is not a straight blend (see `CameraPath`). `c` is the plain blend at eased progress `t`; what is
+ * added is zero at t = 0 and t = 1, so both ends are exact.
+ */
+export function viaCamera(c: CameraFrame, a: CameraFrame, b: CameraFrame, via: CameraVia, t: number): CameraFrame {
+  const maxPitch = 1.5
+  if (via.kind === 'lift') {
+    const bump = Math.sin(Math.PI * t)
+    return { ...c, pitch: Math.min(maxPitch, c.pitch + via.amount * bump), dist: c.dist * (1 + 0.25 * bump) }
+  }
+  if (via.kind === 'dive') {
+    const bump = 6.75 * t * (1 - t) * (1 - t) // peaks at a third of the way, then the camera drops onto the target
+    return { ...c, pitch: Math.min(maxPitch, c.pitch + via.amount * bump), dist: c.dist * (1 + 0.5 * bump) }
+  }
+  // under: the way round is the short one plus whole turns, as many as it takes to turn at least `turn`; the pitch goes below the horizon.
+  const bump = Math.sin(Math.PI * t)
+  const dyaw = turnBetween(a.yaw, b.yaw)
+  const dir = dyaw < 0 ? -1 : 1
+  const spins = Math.max(0, Math.round((via.turn - Math.abs(dyaw)) / (2 * Math.PI)))
+  const sweep = dyaw + dir * 2 * Math.PI * spins
+  const line = mix(a.pitch, b.pitch, t)
+  return { ...c, yaw: a.yaw + sweep * t, pitch: line * (1 - bump) - via.amount * bump, dist: c.dist * (1 + 0.15 * bump) }
 }
 
 const smooth = (t: number) => { const c = clamp01(t); return c * c * (3 - 2 * c) }
@@ -216,7 +241,8 @@ export function moveSeconds(from: Frame, to: Frame, bounds: Bounds): number {
   const t = 2.2 + 0.7 * Math.min(1, c.angle / (Math.PI / 2)) + 0.25 * Math.min(1, c.zoom / 0.7) + 0.5 * Math.min(1, travel / 0.5)
   // A dive across scales (a whole pack down to one cell: the distance changes ten times over) is given more time, up to 4.4 s.
   const dive = Math.min(1, Math.max(0, c.zoom - 0.7) / 2)
-  return Math.min(3.2 + 1.2 * dive, Math.max(2.2, t))
+  const extra = to.via ? { lift: 0.5, dive: 0.6, under: 1.1 }[to.via.kind] : 0 // a lift, a dive or an orbit takes longer than a straight move
+  return Math.min(3.2 + 1.2 * dive + extra, Math.max(2.2, t + extra))
 }
 
 /** How far the camera turns (radians, the angle between the two directions it looks from) and zooms (natural log of the distance ratio). */
