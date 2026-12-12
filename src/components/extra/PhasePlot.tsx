@@ -52,8 +52,8 @@ export function PhasePlot(props: PhasePlotProps) {
   }
   const all = r.steps.flatMap((s) => s.points)
   const xs = all.map((p) => p[0]), ys = all.map((p) => p[1])
-  const xd = props.x.domain ?? niceDomain(Math.min(0, ...xs), Math.max(...xs), 5)
-  const yd = props.y.domain ?? niceDomain(Math.min(0, ...ys), Math.max(...ys), 5)
+  const xd = props.x.domain ?? niceDomain(Math.min(0, ...xs), Math.max(...xs) * 1.1, 5)
+  const yd = props.y.domain ?? niceDomain(Math.min(0, ...ys), Math.max(...ys) * 1.12, 5)
   const xa = { ...props.x, domain: xd, grid: props.x.grid ?? false, scale: 'linear' as const }
   const ya = { ...props.y, domain: yd, grid: props.y.grid ?? true, scale: 'linear' as const }
   return (
@@ -188,8 +188,8 @@ function Net(props: { steps: Resolved[]; at: string; area: NonNullable<PhasePlot
   return (
     <g opacity={clamp01(p)}>
       <path d={d} fill="var(--color-accent)" fillOpacity={0.3} />
-      <text className="sl-ph-net" x={cx} y={cy - 18} textAnchor="middle" dominantBaseline="central">{props.area.name}</text>
-      <text className="sl-ph-net sl-ph-net-value" x={cx} y={cy + 24} textAnchor="middle" dominantBaseline="central">{signed(value)} {props.area.unit}</text>
+      <text className="sl-ph-net" x={cx} y={cy - 34} textAnchor="middle" dominantBaseline="central">{props.area.name}</text>
+      <text className="sl-ph-net sl-ph-net-value" x={cx} y={cy + 28} textAnchor="middle" dominantBaseline="central">{signed(value)} {props.area.unit}</text>
     </g>
   )
 }

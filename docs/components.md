@@ -436,3 +436,26 @@ Not for: log or time axes (the area under a curve only means something on linear
 
 Errors (they name the states and the numbers): an unknown state, processes out of order, an isobaric process whose pressures differ, an isochoric one whose volumes differ, an isothermal one whose x * y differ by more than 0.5 %, an adiabatic one without gamma above 1 or whose end states do not satisfy y * x^gamma, a power-law process at 0 or below, a process that goes nowhere, `net` on an open path.
 PDF: curves, areas and words are in the picture layer.
+
+### Zones
+One axis cut into named ranges (too cold / ideal / too hot / runaway), with a marker that travels by step. Each range has a name in the bar, a note, and a picture slot above it (any element: an `svg`, an image, a `Reveal`). The range the marker is in lifts and goes bold. The marker moves with an ease and no overshoot.
+
+Not for: ranges that overlap or leave gaps (refused: every value must belong to one range), or more than 6 ranges.
+
+```tsx
+<Zones unit="°C" marker={{ rest: 25, warm: 48 }} zones={[
+  { from: -10, to: 15, label: 'Too cold', note: 'Slow', picture: <ColdCell /> },
+  { from: 15, to: 35, label: 'Ideal' },
+  { from: 35, to: 60, label: 'Too hot' },
+]} />
+```
+
+| Prop | Meaning |
+|---|---|
+| `zones` | 2 to 6 of `{ from, to, label, note?, picture?, color? }`, low to high, each starting where the one before ended. Colours default to the theme's diverging scale, cool to warm |
+| `unit` | Written after every number |
+| `marker` | `{ step: value }`; stays at the last value between steps; hidden before the first step that names it |
+| `even` | Equal width for every range (the marker moves inside its own range), for a thin range that must stay readable |
+
+Errors: a gap or an overlap between ranges (names both), a range that does not go up, fewer than 2 or more than 6 ranges, a marker value outside all ranges.
+PDF: all text is in the picture layer; the marker is drawn at the last step's value.

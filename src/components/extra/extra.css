@@ -114,3 +114,15 @@
 .sl-nw-ramp-line { stroke: var(--color-accent); stroke-width: 5px; fill: none; stroke-linecap: round; }
 .sl-nw-drop { font-size: var(--text-small); font-weight: 700; fill: var(--color-accent); font-variant-numeric: tabular-nums; }
 .sl-nw-level { font-family: var(--font-display); font-size: calc(var(--text-body) * 0.95); font-weight: var(--title-weight); fill: var(--color-fg); font-variant-numeric: tabular-nums; }
+
+/* Zones */
+.sl-zn { position: relative; flex: none; }
+.sl-zn-pic { position: absolute; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; }
+.sl-zn-bar { position: absolute; box-sizing: border-box; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 22px; font-family: var(--font-display); font-size: calc(var(--text-body) * 0.95); letter-spacing: var(--title-tracking); text-align: center; line-height: 1.05; }
+.sl-zn-tick { position: absolute; transform: translateX(-50%); font-size: var(--text-label); color: var(--color-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sl-zn-tick-l { transform: none; }
+.sl-zn-tick-r { transform: none; }
+.sl-zn-note { position: absolute; font-size: var(--text-small); line-height: 1.2; text-align: center; }
+.sl-zn-pin { position: absolute; width: 0; height: 84px; }
+.sl-zn-flag { position: absolute; top: 0; left: 0; transform: translateX(-50%); white-space: nowrap; padding: 4px 14px; background: var(--color-fg); color: var(--color-bg); font-family: var(--font-display); font-weight: var(--title-weight); font-size: var(--text-small); font-variant-numeric: tabular-nums; border-radius: var(--radius); }
+.sl-zn-needle { position: absolute; bottom: 0; left: -14px; width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 28px solid var(--color-fg); }
