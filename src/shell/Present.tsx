@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { toggleMotion } from '../core/motion.ts'
 import { findDeck, findSlide } from '../core/registry.ts'
 import { MasterLayer } from '../components/Master.tsx'
@@ -7,6 +7,15 @@ import type { StateMessage } from './embed.ts'
 import { navigate } from './router.ts'
 import { FitStage } from './Stage.tsx'
 import { SlideSwitcher } from './SlideSwitcher.tsx'
+
+// Design comments exist only with the dev server: in a build this is null and the module is not part of the site.
+const CommentLayer = import.meta.env.DEV ? lazy(() => import('./comments/CommentLayer.tsx')) : null
+
+/** Keys typed into a box are the box's, not the deck's. */
+const typing = (t: EventTarget | null): boolean => {
+  const e = t as HTMLElement | null
+  return !!e && (e.tagName === 'INPUT' || e.tagName === 'TEXTAREA' || e.tagName === 'SELECT' || e.isContentEditable)
+}
 
 export function stepIndexOf(slideSteps: { id: string }[], id?: string): number {
   const i = slideSteps.findIndex((s) => s.id === id)
@@ -36,7 +45,7 @@ export function Present(props: { deck: string; slide: string; step?: string; epo
       if (n) navigate({ kind: 'slide', deck: props.deck, slide: n.slide, step: n.step })
     }
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return
       if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) go(1)
       else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) go(-1)
       else if (e.key === 'f') void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())
@@ -73,6 +82,7 @@ export function Present(props: { deck: string; slide: string; step?: string; epo
     if (n) navigate({ kind: 'slide', deck: props.deck, slide: n.slide, step: n.step })
   }
   return (
+    <>
     <div onClick={onClick}>
       <FitStage deck={props.deck} still={props.still}>
         {/* Slides in a transition are stacked by z-index; the isolated box keeps them under the master. */}
@@ -82,5 +92,11 @@ export function Present(props: { deck: string; slide: string; step?: string; epo
         <MasterLayer deck={props.deck} slide={props.slide} />
       </FitStage>
     </div>
+    {CommentLayer && !props.still && (
+      <Suspense fallback={null}>
+        <CommentLayer deck={props.deck} slideId={props.slide} slideFile={slide.file} step={slide.steps[stepIndex]!.id} still={props.still} />
+      </Suspense>
+    )}
+    </>
   )
 }

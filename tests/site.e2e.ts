@@ -149,6 +149,11 @@ const leaks = readdirSync(root, { recursive: true, encoding: 'utf8' })
   .filter((f) => /\.(html|js|css|json)$/.test(f))
   .filter((f) => { const t = readFileSync(join(root, f), 'utf8'); return t.includes(homedir()) || t.includes(process.cwd()) })
 check(leaks.length === 0, 'no file names a folder of this computer', leaks.slice(0, 3).join(', '))
+// Design comments are for the dev server: nothing of them (the tools, the comment API, the draft store) is in a built site.
+const withComments = readdirSync(root, { recursive: true, encoding: 'utf8' })
+  .filter((f) => /\.(html|js|css)$/.test(f))
+  .filter((f) => { const t = readFileSync(join(root, f), 'utf8'); return t.includes('lab-cm-') || t.includes('/api/comments') || t.includes('slidelab.comment-draft') })
+check(withComments.length === 0, 'no file of the built site holds the comment tools', withComments.slice(0, 3).join(', '))
 
 console.log(failures.length === 0 ? '\nall site checks passed' : `\n${failures.length} FAILED:\n  ${failures.join('\n  ')}`)
 process.exit(failures.length === 0 ? 0 : 1)

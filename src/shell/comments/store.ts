@@ -1,0 +1,92 @@
+import { useSyncExternalStore } from 'react'
+import { byTime } from '../comment-types.ts'
+import type { DesignComment, NewComment } from '../comment-types.ts'
+
+// The page's copy of a deck's comments. The files on disk are the truth: this asks the dev server for them when the page opens, when
+// the server says they changed (WebSocket), every few seconds as a backstop, and when the window gets focus. Writes go to the server
+// and are shown only after it has answered; nothing here is the only copy of a comment.
+
+interface State { comments: DesignComment[]; broken: number; error: string | null; loaded: boolean }
+const EMPTY: State = { comments: [], broken: 0, error: null, loaded: false }
+
+const states = new Map<string, State>()
+const listeners = new Set<() => void>()
+const started = new Set<string>()
+
+const get = (deck: string): State => states.get(deck) ?? EMPTY
+function set(deck: string, next: State): void {
+  const prev = get(deck)
+  if (prev.error === next.error && prev.broken === next.broken && prev.loaded === next.loaded && JSON.stringify(prev.comments) === JSON.stringify(next.comments)) return
+  states.set(deck, next)
+  for (const fn of listeners) fn()
+}
+
+const api = (path: string) => `/__lab/api/comments${path}`
+
+export async function refresh(deck: string): Promise<void> {
+  try {
+    const res = await fetch(`${api('')}?deck=${encodeURIComponent(deck)}`, { cache: 'no-store' })
+    const body = (await res.json()) as { comments?: DesignComment[]; broken?: unknown[]; error?: string }
+    if (!res.ok || !body.comments) throw new Error(body.error ?? `HTTP ${res.status}`)
+    // Keep what we just wrote if the list was read a moment before the file appeared.
+    set(deck, { comments: body.comments, broken: body.broken?.length ?? 0, error: null, loaded: true })
+  } catch (e) {
+    set(deck, { ...get(deck), error: `Cannot reach the dev server (${e instanceof Error ? e.message : String(e)})`, loaded: true })
+  }
+}
+
+/** Start keeping `deck` fresh. Safe to call again. */
+export function watchDeck(deck: string): void {
+  if (started.has(deck)) return
+  started.add(deck)
+  void refresh(deck)
+  import.meta.hot?.on('lab:comments', (d: { deck?: string }) => {
+    if (d?.deck === deck) void refresh(deck)
+  })
+  setInterval(() => {
+    if (!document.hidden) void refresh(deck)
+  }, 4000)
+  addEventListener('focus', () => void refresh(deck))
+}
+
+function merge(deck: string, c: DesignComment): void {
+  const s = get(deck)
+  const rest = s.comments.filter((x) => x.id !== c.id)
+  set(deck, { ...s, comments: [...rest, c].sort(byTime), error: null })
+}
+
+async function post(path: string, body: unknown): Promise<DesignComment> {
+  const res = await fetch(api(path), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+  const out = (await res.json().catch(() => ({}))) as { comment?: DesignComment; error?: string }
+  if (!res.ok || !out.comment) throw new Error(out.error ?? `the server answered ${res.status}`)
+  return out.comment
+}
+
+/** Throws with a sentence a person can read when the comment was not saved. */
+export async function addComment(input: NewComment): Promise<DesignComment> {
+  let c: DesignComment
+  try {
+    c = await post('', input)
+  } catch (e) {
+    throw new Error(`Not saved: ${e instanceof Error && e.message !== 'Failed to fetch' ? e.message : 'the dev server cannot be reached'}. Your text is kept; try again.`)
+  }
+  merge(input.deck, c)
+  return c
+}
+
+export async function reply(deck: string, id: string, author: string, text: string, status?: 'open' | 'done' | 'wontfix'): Promise<void> {
+  const c = await post(`/${encodeURIComponent(deck)}/${id}/reply`, { author, text, status })
+  merge(deck, c)
+}
+
+export const pictureUrl = (c: DesignComment): string | null => (c.screenshot ? `/__lab/api/comments/${encodeURIComponent(c.deck)}/${c.id}.png?v=${encodeURIComponent(c.updatedAt)}` : null)
+
+export function useComments(deck: string): State {
+  return useSyncExternalStore(
+    (fn) => {
+      listeners.add(fn)
+      return () => listeners.delete(fn)
+    },
+    () => get(deck),
+  )
+}
