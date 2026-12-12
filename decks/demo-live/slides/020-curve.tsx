@@ -27,7 +27,7 @@ export default defineSlide({
       <Model of={heating} steps={{ safe: { current: 100 }, hot: { current: 200 } }}>
         <Columns cols="1:1.9" gap={5} grow align="stretch">
           <Stack gap={4} justify="between">
-            <Readout output="reach" scale={1 / 60} unit="min" none="never" size="hero" label={`Reaches ${LIMIT} \u00b0C after`} alert={(m) => m < 60} />
+            <Readout output="reach" scale={1 / 60} unit="min" none="never" size="large" label={`Reaches ${LIMIT} \u00b0C after`} alert={(m) => m < 60} />
             <Slider input="current" ticks={5} danger={[150, 250]} />
           </Stack>
           <Stack gap={3} grow>

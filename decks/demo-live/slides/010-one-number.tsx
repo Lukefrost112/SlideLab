@@ -10,16 +10,14 @@ export default defineSlide({
   component: () => (
     <Frame title="Double the current, quadruple the heat">
       <Model of={heating} steps={{ base: { current: 100 }, double: { current: 200 } }}>
-        <Stack gap={4} grow>
-          <Columns cols="1.2:1" gap={5} grow align="center">
-            <Stack gap={5}>
-              <Tex size="large" tex={String.raw`Q = I^{2}R`} />
-              <Slider input="current" marks={[{ value: 30, label: 'home charger' }, { value: 150, label: 'fast charger' }]} />
-            </Stack>
-            <Readout output="heat" size="hero" label="Heat in the module" vs="base" />
-          </Columns>
-          <SampleNote>Module resistance 8 milliohm is invented.</SampleNote>
-        </Stack>
+        <Columns cols="1.2:1" gap={5} grow align="center">
+          <Stack gap={5}>
+            <Tex size="large" tex={String.raw`Q = I^{2}R`} />
+            <Slider input="current" marks={[{ value: 30, label: 'home charger' }, { value: 150, label: 'fast charger' }]} />
+            <SampleNote>Module resistance 8 milliohm is invented.</SampleNote>
+          </Stack>
+          <Readout output="heat" size="hero" label="Heat in the module" vs="base" />
+        </Columns>
       </Model>
     </Frame>
   ),
