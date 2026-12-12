@@ -188,8 +188,8 @@ export function driveCrossMorph(upper: number, lower: number, w: number, active:
     const box = lerpBox(a.layout, b.layout, w)
     const look = lerpLook(a.look, b.look, w)
     const spread = stretches(a.layout, b.layout)
-    paint(a, box, look, spread ? 1 - smooth(0, 0.45, w) : 1)
-    paint(b, box, look, spread ? smooth(0.45, 1, w) : 1)
+    paint(a, box, look, spread ? 1 - smooth(0, 0.22, w) : 1)
+    paint(b, box, look, spread ? smooth(0.62, 1, w) : 1)
   }
 }
 
