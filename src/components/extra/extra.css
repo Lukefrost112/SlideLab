@@ -177,3 +177,15 @@
 .sl-qs-letter { position: relative; font-family: var(--font-display); font-weight: var(--title-weight); font-size: calc(var(--text-body) * 1.4); line-height: 1; min-width: 1.1em; }
 .sl-qs-text { position: relative; font-size: var(--text-body); line-height: 1.12; }
 .sl-qs-explain { position: absolute; left: 0; right: 0; font-size: var(--text-small); line-height: 1.25; }
+
+/* Gauge */
+.sl-gg { display: block; flex: none; overflow: visible; }
+.sl-gg text { fill: var(--color-fg); font-family: var(--font-sans); }
+.sl-gg-band { font-size: 26px; font-weight: 700; font-family: var(--font-label) !important; letter-spacing: var(--label-tracking, 0.04em); fill: var(--color-fg); }
+.sl-gg-tick { font-size: var(--text-small); fill: var(--color-muted) !important; }
+.sl-gg-target { stroke: var(--color-fg); stroke-width: 5; stroke-dasharray: 10 6; }
+.sl-gg-needle { stroke: var(--color-fg); stroke-width: 10; stroke-linecap: round; }
+.sl-gg-hub { fill: var(--color-fg); stroke: var(--color-bg); stroke-width: 5; }
+.sl-gg-value { font-family: var(--font-display) !important; font-weight: var(--title-weight); letter-spacing: var(--title-tracking); }
+.sl-gg-unit { font-size: 0.4em; font-weight: 500; fill: var(--color-muted) !important; font-family: var(--font-sans) !important; }
+.sl-gg-sub { font-size: var(--text-body); }

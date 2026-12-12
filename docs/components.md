@@ -609,3 +609,26 @@ Not for: free-text questions (use `KeyIdea` or `Title`), more than 5 options (re
 
 Errors: fewer than 2 or more than 5 options, an answer index outside the options, an empty question, a question too long for the slide.
 PDF: the last step (answer shown).
+
+### Gauge
+A dial that sweeps 240 degrees, with coloured bands along its rim, a dashed target line, and a needle that swings to a new value at each step. The big number counts with the needle and settles on the exact value; under it stand the name of the band the needle is in and the target. The swing eases out (`power2.out`) and never overshoots.
+
+Not for: a value that goes off the dial (refused: a needle must not point past the end), more than 6 bands, a history over time (use `Plot`).
+
+```tsx
+<Gauge unit="°C" target={25} targetLabel="aim"
+  bands={[{ from: 0, to: 15, label: 'Cold' }, { from: 15, to: 35, label: 'Ideal', color: 'series-3' },
+          { from: 35, to: 60, label: 'Hot' }, { from: 60, to: 80, label: 'Runaway' }]}
+  value={{ idle: 24, drive: 31, fast: 46, fault: 71 }} />
+```
+
+| Prop | Meaning |
+|---|---|
+| `value` | `{ step: number }`; the needle rests at the low end until the first step named, and stays between steps that do not name it |
+| `bands` | 1 to 6 touching ranges `{ from, to, label, color? }`; they set the range of the dial. Default colours run cool to warm along the theme's diverging colours (never the neutral middle). The band the needle is in stays strong, the others fade |
+| `min`, `max` | The range when there are no bands |
+| `target`, `targetLabel` | A dashed line across the rim, named under the number |
+| `unit`, `decimals` | Written after the number; digits after the point (default 0) |
+
+Errors: no values, a value or target off the dial, a range that does not go up, bands with a gap or an overlap, a band name too long for the room its band has.
+PDF: the needle of the last step.
