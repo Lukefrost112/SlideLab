@@ -10,7 +10,7 @@ export default defineSlide({
   notes: 'The numbers on the pipes are the numbers on the diagram. The dot goes round both at once.',
   component: () => (
     <Slide bleed>
-      <div style={{ position: 'absolute', inset: '112px 64px 84px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
+      <div style={{ position: 'absolute', inset: '112px 64px 84px', display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gridTemplateRows: 'minmax(0,1fr)', gap: 24 }}>
         <div style={{ position: 'relative' }}>
           <Loop cycle={cycle} focus="all" energy={false} points={{ dome: 'none', cycle: 'numbers' }} marker={{ dome: false, run: true }} />
         </div>

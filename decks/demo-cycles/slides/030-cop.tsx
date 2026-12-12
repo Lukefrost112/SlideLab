@@ -16,15 +16,17 @@ export default defineSlide({
   component: () => (
     <Slide bleed>
       <Model of={heating} steps={{ mild: { outdoor: 10 }, cold: { outdoor: -15 } }}>
-        <div style={{ position: 'absolute', inset: '130px 112px 100px', display: 'grid', gridTemplateColumns: '1fr 1.7fr', gap: 56 }}>
-          <Stack gap={4} justify="between">
+        <div style={{ position: 'absolute', inset: '104px 112px 120px', display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.7fr)', gridTemplateRows: 'minmax(0,1fr)', gap: 56 }}>
+          <Stack gap={3}>
             <Title size="heading">Colder outside, harder work</Title>
             <Readout output="cop" size="hero" label="Heat per unit of electricity" decimals={1} />
             <Readout output="power" size="medium" label="Electricity for 3 kW of heat" scale={1 / 1000} unit="kW" decimals={1} />
             <Slider input="outdoor" ticks={5} />
-            <SampleNote>R1234yf, 50 °C condensing. Efficiency invented.</SampleNote>
           </Stack>
-          <div style={{ position: 'relative' }}><Diagram /></div>
+          <div style={{ display: 'flex', flexDirection: 'column', minHeight: 0, gap: 12 }}>
+            <div style={{ position: 'relative', flex: 1, minHeight: 0 }}><Diagram /></div>
+            <SampleNote>R1234yf, 50 °C condensing.</SampleNote>
+          </div>
         </div>
       </Model>
     </Slide>

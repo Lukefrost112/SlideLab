@@ -7,7 +7,7 @@ function Curve() {
   return (
     <Plot
       x={{ label: 'Outdoor temperature', unit: '°C', domain: [-24, 20], ticks: 8 }}
-      y={{ label: 'COP', domain: [0, 5], ticks: 5 }}
+      y={{ label: 'COP', domain: [0, 6], ticks: 6 }}
       title="Coefficient of performance of the heat pump against outdoor temperature, always above the electric heater's value of one"
     >
       <Rule y={1} color="muted" label="Electric heater" labelAt="start" />

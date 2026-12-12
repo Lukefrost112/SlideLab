@@ -225,8 +225,8 @@ function LoopSvg(props: LoopProps & { width: number; height: number }) {
             <text className="cy-point-num" x={x} y={y + 1}>{p.n}</text>
             {pointMode === 'values' && (
               <g className="cy-text cy-halo">
-                <text x={vertical ? x + 36 : x} y={vertical ? y - 4 : y + 62} textAnchor={vertical ? 'start' : 'middle'}>{`${T.toFixed(0)} °C`}</text>
-                <text x={vertical ? x + 36 : x} y={vertical ? y + 28 : y + 94} textAnchor={vertical ? 'start' : 'middle'} className="cy-text-muted">{`${(p.s.p / 1e5).toFixed(1)} bar`}</text>
+                <text x={vertical ? x + 36 : x} y={vertical ? y - 10 : y + 60} textAnchor={vertical ? 'start' : 'middle'}>{`${T.toFixed(0)} °C`}</text>
+                <text x={vertical ? x + 36 : x} y={vertical ? y + 34 : y + 104} textAnchor={vertical ? 'start' : 'middle'} className="cy-text-muted">{`${(p.s.p / 1e5).toFixed(1)} bar`}</text>
               </g>
             )}
           </g>
