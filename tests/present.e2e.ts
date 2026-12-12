@@ -307,10 +307,6 @@ async function togetherChecks() {
     await pg.locator('.lab-cm-card textarea').click()
     await pg.keyboard.type(text)
   }
-  await make(a, 'text=Second step text', 'from page A', 'Ana').catch(() => undefined)
-  await a.keyboard.press('Escape')
-  await a.keyboard.press('c')
-  await a.keyboard.press('c')
   await make(a, 'text=Plain headline text', 'from page A', 'Ana')
   await make(b, 'text=Another slide', 'from page B', 'Ben')
   const target = onDisk()[0]!
@@ -322,7 +318,7 @@ async function togetherChecks() {
   ])
   await until('both comments', () => onDisk().length === start + 2)
   const now = onDisk()
-  check(now.some((c) => c.text === 'from page A') && now.some((c) => c.text === 'from page B'), 'two people saving at the same moment: both comments are on disk')
+  check(now.some((c) => c.text === 'from page A') && now.some((c) => c.text === 'from page B'), 'two people saving at the same moment: both comments are on disk', JSON.stringify(now.map((c) => c.text)))
   const replied = onDisk().find((c) => c.id === target.id)!
   check(replied.replies.length === 2, 'two agents replying at the same moment: both replies are kept', JSON.stringify(replied.replies.map((r) => r.text)))
   // Each page shows the other's comment live.
@@ -381,11 +377,31 @@ async function sceneChecks() {
   await page.close()
 }
 
+async function touchChecks() {
+  // A phone: a tap while picking picks, it does not step the deck (the buttons and swipes of TouchNav stay out of it).
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+  const page = await ctx.newPage()
+  await page.goto(`${url}/#/cmdeck/numbers/first`)
+  await page.waitForSelector('[data-lab-slide]')
+  await page.waitForSelector('.lab-cm-bar', { state: 'attached' })
+  await page.evaluate(() => dispatchEvent(new KeyboardEvent('keydown', { key: 'c' })))
+  await page.waitForSelector('.lab-cm-capture')
+  const hash = await page.evaluate(() => location.hash)
+  await page.touchscreen.tap(60, 300)
+  await sleep(500)
+  check((await page.evaluate(() => location.hash)) === hash, 'a tap in comment mode on a phone does not step the deck')
+  const nav = await page.locator('.touch-nav button[data-do="next"]').boundingBox()
+  const top = await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.closest('.touch-nav') !== null, [nav!.x + 5, nav!.y + 5])
+  check(top, 'the phone buttons stay on top of the comment tools')
+  await ctx.close()
+}
+
 try {
   await commentChecks()
   await moreChecks()
   await togetherChecks()
   await sceneChecks()
+  await touchChecks()
   await guardChecks()
 } catch (e) {
   failures.push('crashed')
