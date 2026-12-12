@@ -32,8 +32,24 @@ function open(): BroadcastChannel | null {
   return channel
 }
 
+/**
+ * The relay (`lab present`) is a second road for the same messages: what this window sends also goes out through it, and what it brings
+ * in is heard like a message from another window. It brings in only what paired devices and the laptop's windows sent.
+ */
+let relayOut: ((m: Wire) => void) | null = null
+export function attachRelay(out: (m: Wire) => void): () => void {
+  relayOut = out
+  return () => {
+    if (relayOut === out) relayOut = null
+  }
+}
+export function deliver(m: Wire): void {
+  for (const fn of listeners) fn(m)
+}
+
 export function send(m: Wire): void {
   open()?.postMessage({ ...m, from: WINDOW_ID, presenter: isPresenterWindow })
+  relayOut?.(m)
 }
 
 export function listen(fn: (m: Wire) => void): () => void {

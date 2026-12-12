@@ -11,9 +11,9 @@ export const MAX_FRAME = 256 * 1024 // bytes of one message
 export const MAX_POINTS = 6000 // points of one stroke
 export const MAX_STROKES_PER_MESSAGE = 60
 
-const ID = /^[A-Za-z0-9._-]{1,80}$/
+const ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/
 const SID = /^[A-Za-z0-9._-]{1,64}$/
-const KEY = /^[A-Za-z0-9._-]{1,80}\/[A-Za-z0-9._-]{1,80}\/[A-Za-z0-9._-]{1,80}$/
+const KEY = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}\/[A-Za-z0-9][A-Za-z0-9._-]{0,79}\/[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/
 const COLOR = /^#[0-9a-fA-F]{6}$/
 const TOOLS = new Set(['laser', 'spotlight', 'pen', 'highlighter', 'eraser'])
 const PHASES = new Set(['down', 'move', 'up', 'hover', 'leave'])

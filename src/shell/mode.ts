@@ -7,3 +7,8 @@ export const isPresenterWindow = q.has('presenter')
 export const isRecording = q.has('record')
 /** `?mode=still`: inspect, export and thumbnails. Nothing of the shell's own is drawn. */
 export const isStill = q.get('mode') === 'still'
+
+/** `?remote`: a paired tablet or phone, served by `lab present`. */
+export const isRemote = q.has('remote')
+/** Set by `lab present` in the pages it serves: the name of the deck it is showing. Absent in the dev server and in built sites. */
+export const relayDeck: string | null = typeof window === 'undefined' ? null : ((window as unknown as { __SLIDELAB_RELAY?: string }).__SLIDELAB_RELAY ?? null)

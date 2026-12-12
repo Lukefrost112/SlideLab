@@ -76,6 +76,7 @@ function json(res: ServerResponse, status: number, body: unknown, extra: Record<
 }
 
 export async function startPresentServer(o: PresentOptions): Promise<PresentServer> {
+  if (!/^[A-Za-z0-9._-]{1,80}$/.test(o.deck)) throw new Error(`Deck name "${o.deck}" has characters the relay does not accept (letters, digits, . _ -).`)
   const log = o.log ?? (() => undefined)
   const pairing = new Pairing({ now: o.now })
   const relay = new Relay(o.deck, o.now)
@@ -83,7 +84,7 @@ export async function startPresentServer(o: PresentOptions): Promise<PresentServ
   const lan = o.lan ? lanIPv4() : []
   let hosts: Set<string> = new Set()
   const dist = o.dist
-  const index = readFileSync(join(dist, 'index.html'), 'utf8').replace('</head>', '<script>window.__SLIDELAB_RELAY=1</script></head>')
+  const index = readFileSync(join(dist, 'index.html'), 'utf8').replace('</head>', `<script>window.__SLIDELAB_RELAY=${JSON.stringify(o.deck)}</script></head>`)
 
   const hostOk = (req: IncomingMessage) => hosts.has(req.headers.host ?? '')
   const addr = (req: IncomingMessage) => req.socket.remoteAddress
