@@ -10,6 +10,7 @@ started and stopped. `--gpu off` renders 3D in software.
 | `inspect <slide>[@step] [--all-steps]` | picture, element list with source lines, rule check |
 | `export <deck>` | the PDF, checked page by page |
 | `video <deck> [--out f.mp4] [--fps 60] [--size 1080p] [--hold 2.5] [--slides a,b] [--from s[@step]] [--to s[@step]]` | the deck as an MP4, with your voice if `audio/` has it. Needs ffmpeg |
+| `present <deck> [--lan] [--port n]` | show a built copy of the deck from a small server of its own; a paired tablet or phone steers it and draws. Loopback unless `--lan`. Guide: `docs/presenting.md` |
 | `build <deck...>`, `site` | static sites; they carry no comment tools and no local paths |
 | `new slide <deck> <name>`, `new deck <name>` | scaffolds |
 | `claim <slide>`, `release <slide>` | say which slide you are editing |

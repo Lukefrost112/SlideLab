@@ -45,6 +45,50 @@ You can turn a deck into a finished video with your voice on it, without recordi
 
 You need ffmpeg installed once (the command tells you how if it is missing). The picture is made by moving the lab clock frame by frame, so it is smooth even if the computer is slow; it can take a few minutes for a long talk. Everything about the command is in `docs/cli.md`.
 
+## Steer from a tablet or phone
+
+One laptop shows the deck and a screen recorder (OBS) records only that window. You walk around with a tablet (to draw with its pen) or a phone (to move on and point). **This was built and tested with emulated devices on the laptop only. It has not been tried on a real tablet or phone, on a real hotspot, or in OBS. Try it once before the day.**
+
+### What you need
+
+- The laptop and the device on the same network with no internet needed. The easiest is the laptop's own hotspot (Windows: Settings, Network and internet, Mobile hotspot). Nothing is loaded from the internet.
+- Start the command in **Windows itself** (a terminal where `node` and `npx lab` run on Windows). A server inside WSL usually cannot be reached from other devices, because WSL has its own hidden network. The command warns you when it sees WSL with `--lan`.
+- Windows may ask whether to let Node use the network the first time. Answer for private networks only. SlideLab never changes the firewall itself.
+
+### Start
+
+```
+npx lab present <deck> --lan
+```
+
+It builds a copy of the deck (about half a minute), starts a small server of its own and prints:
+
+1. the address of the **audience window** for this laptop: `http://127.0.0.1:PORT/?record#/<deck>`. Open it in a browser, press `f` for full screen. This is the window OBS captures.
+2. a **6-digit code and a QR picture**. On the tablet or phone scan the picture (or open `http://LAPTOP-ADDRESS:PORT/pair` and type the code). The code works once; after each pairing a new one is printed for the next device.
+3. Five wrong codes lock pairing for a minute. A paired device stays paired (until you stop the command) and rejoins by itself.
+
+Without `--lan` the server answers only on this computer (127.0.0.1), which is good for trying it. The server only ever serves the built copy: no source files, no comments, no dev tools. It stops when you press Ctrl-C.
+
+### On the tablet (landscape or portrait)
+
+The presenter view: the slide large, **Back** and **Next** as big buttons, notes in large type, the next slide, the talk timer and the tools. Choose the pen, draw with the stylus: strokes appear live on the audience window, with the pressure of your pen. Once the stylus has been seen, a resting hand does not draw, and while the pen is down nothing else does. Undo and clear work as on the laptop. The jump box goes to a slide by number or title.
+
+### On the phone
+
+Big **Back** and **Next**, a **laser pad** (slide a finger on the small slide: the dot moves on the audience window and goes when you lift), a spotlight, a black screen button, the notes and the timer.
+
+### When the connection drops
+
+The device shows **Reconnecting...** and its buttons are off. **The show goes on from the laptop** (keys, mouse, clicker). When the device is back it jumps to the step the laptop is at now and shows all the ink, including what was drawn on the laptop while it was away. If the device says "Not paired" (for example you restarted the command), open `/pair` again and type the new code.
+
+### If it does not work: the tablet as a second screen
+
+Windows can use a tablet as a wireless second display (the "Wireless display" or "Project to this PC" features, or an app such as Spacedesk). Put the `?presenter` window on that screen: `http://127.0.0.1:PORT/?presenter#/<deck>` or, with the dev server, `http://localhost:5173/?presenter#/<deck>` and press `p` in the audience window. You can draw on it with the pen if the tablet sends touch or pen input back. **Untested.** The audience window stays the one OBS records.
+
+### Safety, in short
+
+The relay accepts only: step, jump, tool, pointer and ink messages from paired devices, each checked and size-limited; the Host and Origin headers must match; the laptop's own windows are the only ones that can be "the show". On a network that other people use, anyone who sees the code and types it first can pair, so pair at the start and use your own hotspot.
+
 ## Not built
 
 Magnifier, `--with-ink` for export (strokes are never in exports; they are not in the video either), History, `lab status`.
