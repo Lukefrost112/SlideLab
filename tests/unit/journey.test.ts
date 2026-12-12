@@ -1,7 +1,7 @@
 import { Box3, Matrix4 } from 'three'
 import type { InstancedMesh, Object3D } from 'three'
 import { describe, expect, it } from 'vitest'
-import { buildBatteryPack, buildJourney, journeyCell, journeyParts } from '../../src/three/index.ts'
+import { buildBatteryPack, buildJourney, journeyCell, journeyParts, packLayout } from '../../src/three/index.ts'
 
 const named = (root: Object3D, name: string): Object3D => {
   let hit: Object3D | undefined
@@ -76,5 +76,40 @@ describe('phase change layer', () => {
     expect(slabs.length).toBe(2)
     const b = new Box3().setFromObject(slabs[0]!)
     expect(b.max.y - b.min.y).toBeCloseTo(0.07 * 0.78, 4)
+  })
+})
+
+import { pcmCurve, pcmShare } from '../../src/three/models/pcm.ts'
+
+describe('melt matches the picture', () => {
+  const L = packLayout({ cell: { diameter: 0.021, height: 0.07 }, pitch: 0.034, cellsPerRow: 7, rows: 9, modulesX: 3, modulesZ: 1, pcm: {} })
+  const lattice = { pitch: L.pitch, rowPitch: L.rowPitch, cellsPerRow: L.cellsPerRow, rows: L.rows, radius: 0.0105, clearance: 0.0003, halfW: L.holderW / 2, halfD: L.holderD / 2 }
+  const curve = pcmCurve(lattice)
+  const at = (f: number) => { const x = Math.min(15.9999, f * 16), i = Math.floor(x); return curve[i]! + (curve[i + 1]! - curve[i]!) * (x - i) }
+
+  it('the liquid share of the visible wax equals the number, within 3 points', () => {
+    for (const f of [0, 0.1, 0.3, 0.5, 0.65, 0.9, 1]) {
+      const share = pcmShare(lattice, at(f), 0.001)
+      expect(Math.abs(share - f), `melt ${f}: ${(share * 100).toFixed(1)} % liquid`).toBeLessThan(0.03)
+    }
+  })
+
+  it('is dry at 0, fully liquid at 1, and only ever grows', () => {
+    expect(pcmShare(lattice, at(0))).toBeLessThan(0.005)
+    expect(pcmShare(lattice, at(1))).toBeGreaterThan(0.995)
+    for (let i = 1; i < curve.length; i++) expect(curve[i]!).toBeGreaterThanOrEqual(curve[i - 1]!)
+  })
+})
+
+import { niceTicks } from '../../src/three/HeatLegend.tsx'
+
+describe('legend ticks', () => {
+  it('are round numbers inside the range', () => {
+    expect(niceTicks(25, 60, 5)).toEqual([30, 40, 50, 60])
+    expect(niceTicks(22, 38, 4)).toEqual([25, 30, 35])
+    expect(niceTicks(0, 1, 5)).toEqual([0, 0.25, 0.5, 0.75, 1])
+    for (const [a, b] of [[25, 55], [30, 90], [-20, 20], [293, 333]] as const) {
+      for (const v of niceTicks(a, b, 5)) { expect(v).toBeGreaterThanOrEqual(a); expect(v).toBeLessThanOrEqual(b); expect(Math.abs(v * 4 - Math.round(v * 4))).toBeLessThan(1e-9) }
+    }
   })
 })

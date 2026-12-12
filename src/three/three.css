@@ -14,5 +14,7 @@
 .lab3d-tip { background: var(--color-fg); color: var(--color-bg); border-color: transparent; }
 .lab3d-legend { display: flex; align-items: stretch; gap: 14px; font-family: var(--font-label, var(--font-sans)); color: var(--color-fg); }
 .lab3d-legend-bar { width: 22px; border-radius: 4px; border: 1.5px solid color-mix(in srgb, var(--color-fg) 30%, transparent); }
-.lab3d-legend-ticks { display: flex; flex-direction: column; justify-content: space-between; font-size: var(--text-label, 26px); line-height: 1; font-variant-numeric: tabular-nums; }
+.lab3d-legend-ticks { position: relative; min-width: 2.7em; font-size: var(--text-label, 26px); line-height: 1; font-variant-numeric: tabular-nums; }
 .lab3d-legend-title { font-size: var(--text-label, 26px); font-weight: var(--label-weight, 600); letter-spacing: var(--label-tracking, 0.01em); text-transform: var(--label-case, none); margin-bottom: 14px; }
+
+.lab3d-legend-ticks span { position: absolute; left: 0; transform: translateY(50%); }

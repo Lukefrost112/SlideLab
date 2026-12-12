@@ -18,6 +18,15 @@ const outside = ['lid', 'seal', 'bolts', 'ventValve']
 const others = Array.from({ length: L.modulesX * L.modulesZ }, (_, i) => `modules.${i + 1}`).filter((n) => n !== HERO.name)
 /** Everything of the pack: at the last scales it is out of the picture, the cell stays. */
 const pack = ['modules', ...others, 'coolantPlate', 'plateTop', 'coolantPorts', 'tray', 'crossMembers', 'busbars', 'electronics', 'servicePlug', ...outside]
+// What of the module is left after the cut: from its far wall to the plane, the whole height. The camera fits this box, not the whole module,
+// otherwise it leaves room for the half that is cut away.
+const mi = (at.module - 1) % at.params.modulesX, mk = Math.floor((at.module - 1) / at.params.modulesX)
+const mc: [number, number] = [L.colCentre(mi), L.rowCentre(mk)]
+const cutZ = L.rowCentre(1)
+const moduleBox: [[number, number, number], [number, number, number]] = [
+  [mc[0] - L.holderW / 2, 0, Math.min(mc[1] - L.holderD / 2, cutZ)],
+  [mc[0] + L.holderW / 2, L.y.padTop + L.cell.height + 0.012, Math.min(mc[1] + L.holderD / 2, cutZ)],
+]
 const cut = { normal: [0, 0, 1] as [number, number, number], at: L.rowCentre(1), cap: 'solid' as const }
 
 export const journey = defineRig({
@@ -28,11 +37,11 @@ export const journey = defineRig({
     close: { position: [0.3, 0.35, 0.9], target: [0, 0, 0], fov: 28 },
   },
   states: {
-    pack: { frame: { left: 0, right: 0, top: 0.2, bottom: 0.03 }, camera: { fit: 'all', from: 'hero', yaw: 34, margin: 1.04 } },
+    pack: { frame: { left: 0.05, right: 0, top: 0.31, bottom: 0.03 }, camera: { fit: 'all', from: 'hero', yaw: 34, margin: 1.04 } },
     section: { frame: { left: 0, right: 0, top: 0.24, bottom: 0.03 }, camera: { fit: 'all', from: 'front', yaw: 14, pitch: 28, margin: 1.06 }, cut },
     module: {
       frame: { left: 0.3, right: 0.2, top: 0.08, bottom: 0.08 }, hide: [...outside, ...others, 'busbars', 'electronics', 'servicePlug', 'crossMembers', 'tray', 'coolantPlate', 'coolantPorts'], cut,
-      camera: { fit: HERO.name, from: 'front', yaw: -16, pitch: 24, margin: 1.0 },
+      camera: { fit: HERO.name, box: moduleBox, from: 'front', yaw: -24, pitch: 34, margin: 1.0 },
     },
     cell: {
       frame: { left: 0.3, right: 0.2, top: 0.08, bottom: 0.08 }, hide: pack, cut,

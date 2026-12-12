@@ -22,7 +22,7 @@ export function coreHeat(kind: CellKind): HeatField {
 
 /** Where parts go when the cell is taken apart, in millimetres [x, y, z]: the stack leaves the case upward, the parts of the top leave above it in the order they sit. */
 const lift: Record<CellKind, Record<string, [number, number, number]>> = {
-  cylindrical: { negativeTerminal: [0, -22, 0], electrodes: [0, 70, 0], insulator: [0, 82, 0], vent: [0, 94, 0], positiveTerminal: [0, 106, 0] },
+  cylindrical: { negativeTerminal: [-62, -10, 0], electrodes: [0, 64, 0], insulator: [30, 66, 0], vent: [52, 74, 0], positiveTerminal: [74, 82, 0] },
   prismatic: { negativeTerminal: [-30, 150, 0], positiveTerminal: [30, 150, 0], vent: [0, 130, 0], lid: [0, 112, 0], insulator: [0, 96, 0], electrodes: [0, 78, 0] },
   pouch: { negativeTerminal: [-30, 74, 0], positiveTerminal: [30, 74, 0], insulator: [0, 56, 0], electrodes: [0, 90, 0] },
 }
@@ -45,7 +45,7 @@ export function cellRig(kind: CellKind) {
     cameras: { hero: view },
     states: {
       whole: { camera: { fit: 'all', from: 'hero', yaw: 18, margin: 1.12 } },
-      apart: { camera: { fit: 'all', from: 'hero', yaw: 18, margin: 1.12 }, move: mv },
+      apart: { camera: { fit: 'all', from: 'hero', yaw: kind === 'cylindrical' ? 6 : 18, margin: kind === 'cylindrical' ? 0.97 : 1.06 }, move: mv },
       cut: layers,
       heat: { camera: { fit: 'all', from: 'hero', yaw: 8, pitch: 10, margin: 1.12 }, cut: { ...core, cap: 'solid' }, heat: { field: coreHeat(kind), range: CELL_TEMPERATURE.range, ramp: CELL_TEMPERATURE.ramp } },
     },

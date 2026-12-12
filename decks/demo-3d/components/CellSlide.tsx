@@ -9,14 +9,15 @@ const rigOf = (k: CellKind) => rigs.get(k) ?? (rigs.set(k, cellRig(k)), rigs.get
 export function CellSlide(p: { kind: CellKind; kicker: string; title: string; case: string; case2?: string }) {
   const rig = rigOf(p.kind)
   const pouch = p.kind === 'pouch'
+  const flat = p.kind !== 'cylindrical' // the heat step shows one colour map on the cut face: the layers are not told apart there
   return (
     <>
       <Scene frame={{ left: 0.3, right: 0.2 }}>
         <Rig rig={rig} object={() => buildCell({ kind: p.kind })} state={{ whole: 'whole', apart: 'apart', cut: 'cut', heat: 'heat' }} />
         <PartLabel part={pouch ? 'pouch' : 'can'} at="cut" side="right">{p.case}</PartLabel>
-        <PartLabel part="anode" at="cut" side="right">Anode</PartLabel>
-        <PartLabel part="separator" at="cut" side="right">Separator</PartLabel>
-        <PartLabel part="cathode" at="cut" side="right">Cathode</PartLabel>
+        <PartLabel part="anode" at="cut" until={flat ? 'heat' : undefined} side="right">Anode</PartLabel>
+        <PartLabel part="separator" at="cut" until={flat ? 'heat' : undefined} side="right">Separator</PartLabel>
+        <PartLabel part="cathode" at="cut" until={flat ? 'heat' : undefined} side="right">Cathode</PartLabel>
         <PartLabel part="electrodes" at="apart" until="cut" side="right">Layers</PartLabel>
         {!pouch && <PartLabel part="vent" at="apart" until="cut" side="right">Vent</PartLabel>}
         <PartLabel part="positiveTerminal" at="apart" until="cut" side="right">Positive terminal</PartLabel>
