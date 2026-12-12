@@ -24,8 +24,8 @@ const outside = ['lid', 'seal', 'bolts', 'ventValve']
 
 /** A window at the -x end of the pack, across the cut: the layers from the cooling plate up to the lid, about a dozen cells wide. */
 const detail: [[number, number, number], [number, number, number]] = [
-  [-L.outerX / 2 - 0.01, -0.004, L.rowCentre(0) - 0.03],
-  [-L.outerX / 2 + 0.17, L.y.flangeTop + 0.012, L.rowCentre(0) + 0.03],
+  [-L.outerX / 2 - 0.01, -0.004, L.rowCentre(1) - 0.03],
+  [-L.outerX / 2 + 0.17, L.y.flangeTop + 0.012, L.rowCentre(1) + 0.03],
 ]
 
 export const pack = defineRig({
@@ -42,8 +42,8 @@ export const pack = defineRig({
       camera: { fit: 'all', from: 'low', margin: 1.0 },
       explode: { axis: 'y', gap: 0.11, stagger: 0.5, follow: { servicePlug: 'tray', coolantPorts: 'coolantPlate' } },
     },
-    cutaway: { camera: { fit: 'all', from: 'front', margin: 1.08 }, cut: { normal: [0, 0, 1], at: L.rowCentre(0), cap: 'solid' } },
-    detail: { camera: { fit: 'all', box: detail, from: 'front', yaw: -14, pitch: 12, margin: 1.04 }, cut: { normal: [0, 0, 1], at: L.rowCentre(0), cap: 'solid' } },
+    cutaway: { camera: { fit: 'all', from: 'front', yaw: -34, pitch: 24, margin: 1.0 }, cut: { normal: [0, 0, 1], at: L.rowCentre(1), cap: 'solid' } },
+    detail: { camera: { fit: 'all', box: detail, from: 'front', yaw: -16, pitch: 10, margin: 1.3 }, cut: { normal: [0, 0, 1], at: L.rowCentre(1), cap: 'solid' } },
     temperatures: {
       hide: outside, focus: 'cells', camera: { fit: 'cells', from: 'top', margin: 1.1 },
       heat: { field, range: TEMPERATURE.range, ramp: TEMPERATURE.ramp },

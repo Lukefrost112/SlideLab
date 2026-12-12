@@ -56,6 +56,14 @@ export function Rig(props: RigProps) {
   const namesKey = names.join('+')
   const [root, setRoot] = useState<Object3D | null>(null)
   const current = useRef<RigRuntime | null>(null)
+  // The model is built and the rig mounted a render or two after the canvas exists: the lab must wait for that before it takes a picture.
+  const mounted = useRef<{ promise: Promise<void>; done: () => void } | null>(null)
+  if (!mounted.current) {
+    let done = () => {}
+    const promise = new Promise<void>((r) => (done = r))
+    mounted.current = { promise, done }
+    trackAsset('3d model', promise)
+  }
   const wanted = useRef(names)
   wanted.current = names
 
@@ -66,7 +74,7 @@ export function Rig(props: RigProps) {
     } else if (props.src) {
       const p = loadModel(props.src)
       trackAsset(`model ${props.src}`, p)
-      p.then((o) => alive && setRoot(o), () => undefined)
+      p.then((o) => alive && setRoot(o), () => mounted.current?.done())
     } else throw new Error('<Rig> needs src="model.glb" or object={() => model}')
     return () => { alive = false }
   }, [props.src, props.object])
@@ -82,6 +90,7 @@ export function Rig(props: RigProps) {
     runtime.camera = camera
     runtime.rigs.add(rt)
     current.current = rt
+    mounted.current?.done()
     return () => {
       runtime.rigs.delete(rt)
       rt.dispose()

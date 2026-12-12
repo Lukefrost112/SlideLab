@@ -65,6 +65,8 @@ export function Scene(props: SceneProps) {
   )
 }
 
+const reported = new Set<string>()
+
 /** Inside the canvas: hook the scene up to the clock and to the probe. */
 function Bridge(props: { src: string; runtime: SceneRuntime }) {
   const get = useThree((s) => s.get)
@@ -72,9 +74,16 @@ function Bridge(props: { src: string; runtime: SceneRuntime }) {
     const { runtime } = props
     const off = clock.addRenderer({
       draw: (ms) => {
-        runtime.update(ms) // bring the rigs to their state at this time, then draw, then place the DOM that depends on the picture
-        get().advance(ms / 1000)
-        runtime.after(ms)
+        // Bring the rigs to their state at this time, then draw, then place the DOM that depends on the picture.
+        // A fault in one scene is reported (once per message) and must not stop the clock for the whole deck.
+        try {
+          runtime.update(ms)
+          get().advance(ms / 1000)
+          runtime.after(ms)
+        } catch (e) {
+          const msg = e instanceof Error ? `${e.message}\n${e.stack ?? ''}` : String(e)
+          if (!reported.has(msg)) { reported.add(msg); console.error('3D scene draw failed:', msg) }
+        }
       },
     })
     const unregister = registerScene(() => describe(get(), props.src, runtime))
