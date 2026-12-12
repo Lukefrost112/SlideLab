@@ -50,7 +50,7 @@ export function Thermometer(p: MasterProps) {
       },
     })
   }, [target])
-  useLayoutEffect(() => () => tween.current?.kill(), [])
+  useLayoutEffect(() => () => { tween.current?.kill() }, [])
 
   const y = yOf(t)
   return (
