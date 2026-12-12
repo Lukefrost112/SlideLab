@@ -11,7 +11,7 @@ function Curves() {
       title="Temperature of the module against time with and without wax; the curve with wax is flat while the wax melts"
     >
       {o.meltStart !== null && o.meltEnd !== null && <Band x={[o.meltStart / 60, o.meltEnd / 60]} label="Wax melting" />}
-      <Rule y={LIMIT} color="danger" label={`Limit ${LIMIT} °C`} />
+      <Rule y={LIMIT} color="danger" labelAt="start" label={`Limit ${LIMIT} °C`} />
       <Line data={o.without} color="muted" dashed label="No wax" />
       <Line data={o.curve} color="accent" label="With wax" />
     </Plot>

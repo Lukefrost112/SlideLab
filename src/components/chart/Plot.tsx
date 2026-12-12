@@ -418,7 +418,7 @@ Points.plotKind = 'Points' satisfies SeriesKind
 
 // ---- Rule, Band, Note ----
 
-export interface RuleProps { x?: XValue; y?: number; label?: string; dashed?: boolean; color?: string; at?: string }
+export interface RuleProps { x?: XValue; y?: number; label?: string; /** Which end of a horizontal rule carries the label. Default `end` (right). */ labelAt?: 'start' | 'end'; dashed?: boolean; color?: string; at?: string }
 /** A reference line across the plot: a target, a limit, a threshold. */
 export function Rule(props: RuleProps) {
   const g = usePlot('Rule')
@@ -430,7 +430,9 @@ export function Rule(props: RuleProps) {
     return (
       <g opacity={p}>
         <line className="sl-rule" x1={g.left} x2={g.left + g.w} y1={y} y2={y} stroke={colour} strokeDasharray={props.dashed === false ? undefined : '14 10'} />
-        {props.label && <text className="sl-note-text sl-halo" x={g.left + g.w - 8} y={y - 14} textAnchor="end">{props.label}</text>}
+        {props.label && (props.labelAt === 'start'
+          ? <text className="sl-note-text sl-halo" x={g.left + 12} y={y - 14}>{props.label}</text>
+          : <text className="sl-note-text sl-halo" x={g.left + g.w - 8} y={y - 14} textAnchor="end">{props.label}</text>)}
       </g>
     )
   }

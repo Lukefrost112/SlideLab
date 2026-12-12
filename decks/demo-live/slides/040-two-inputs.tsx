@@ -1,4 +1,4 @@
-import { Columns, defineSlide, Frame, Line, Model, Note, Plot, Points, Readout, Rule, Slider, Stack, useModel } from 'slidelab'
+import { Columns, defineSlide, Frame, Line, Model, Plot, Points, Readout, Rule, Slider, Stack, useModel } from 'slidelab'
 import { LIMIT, cooled } from '../components/pack.ts'
 import { SampleNote } from '../components/Sample.tsx'
 
@@ -10,8 +10,7 @@ function Steady() {
       y={{ label: 'Steady temperature', unit: '°C', domain: [20, 80], ticks: 5 }}
       title="Steady module temperature against coolant flow for the current set by the slider; more flow helps less and less"
     >
-      <Rule y={LIMIT} color="danger" />
-      <Note x={4.8} y={LIMIT} dx={0} dy={64} anchor="middle">{`Limit ${LIMIT} °C`}</Note>
+      <Rule y={LIMIT} color="danger" label={`Limit ${LIMIT} °C`} />
       <Line data={o.curve} color="accent" endDot={false} />
       <Points data={o.here} color="fg" size={14} />
     </Plot>
