@@ -177,7 +177,18 @@ function rescueKilled(rt: Runtime): void {
 function begin(rt: Runtime, prevKey: number, key: number): void {
   const target = rt.layers.find((l) => l.key === key)
   const prev = rt.layers.find((l) => l.key === prevKey)
-  if (!target || !prev) return
+  if (!target) return
+  if (!prev) {
+    // The slide we came from is already gone (the clock was reset under us): nothing to animate, just show the target.
+    for (const l of rt.layers) l.tween?.kill()
+    target.pos = 0
+    rt.layers = [target]
+    rt.cross = null
+    crossActive.clear()
+    paintAll(rt)
+    rt.bump()
+    return
+  }
   const later = target.index > prev.index ? target : prev
   const explicit = later.slide.transition
   const shared = sharedMorphIds(prev.key, target.key).length > 0
@@ -270,4 +281,5 @@ function paint(l: RtLayer, rt: Runtime): void {
   m.maskSize = m.webkitMaskSize = s.maskSize ?? ''
   if (l.scrim) l.scrim.style.opacity = s.scrim ? String(Math.round(s.scrim * 1000) / 1000) : '0'
   el.toggleAttribute('inert', l.key !== rt.targetKey)
+  el.dataset.pos = String(Math.round(l.pos * 1000) / 1000)
 }
