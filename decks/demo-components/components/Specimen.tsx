@@ -2,6 +2,7 @@ import { Columns, Frame, Line, List, Plot, Stack, Stat, Table, ThemeScope } from
 import type { ThemeName } from 'slidelab'
 
 // The same content in each theme, so the three can be compared side by side. Sample data, invented.
+// Cool is always the blue series and Warm the red-orange one: in signal the first series is red, so the colours are named.
 const curve = (k: number) => Array.from({ length: 9 }, (_, i) => [i, Math.round(100 * Math.exp(-k * i))] as [number, number])
 
 export function Specimen(props: { theme: ThemeName; number: number }) {
@@ -13,8 +14,8 @@ export function Specimen(props: { theme: ThemeName; number: number }) {
             <Stat value={80} unit="% left" label="after 800 full cycles" size={140} note="Sample data. Heat speeds the ageing up." />
           </Stack>
           <Plot x={{ label: 'Cycles', unit: 'hundreds', domain: [0, 8], ticks: 4 }} y={{ domain: [0, 100], ticks: 4 }} title="Sample capacity curves">
-            <Line data={curve(0.04)} label="Cool" />
-            <Line data={curve(0.09)} label="Warm" />
+            <Line data={curve(0.04)} label="Cool" color={props.theme === 'signal' ? 'series-2' : 'series-1'} />
+            <Line data={curve(0.09)} label="Warm" color={props.theme === 'signal' ? 'series-1' : 'series-2'} />
           </Plot>
         </Columns>
       </Frame>

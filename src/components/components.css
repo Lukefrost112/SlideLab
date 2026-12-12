@@ -7,7 +7,7 @@
 .stage { font-family: var(--font-sans); line-height: 1.3; -webkit-font-smoothing: antialiased; background-image: var(--stage-bg-image, none); background-size: 48px 48px; background-position: 24px 24px; }
 
 /* ---- master (header, footer, page number) ---- */
-.sl-master { pointer-events: none; z-index: 5; font-family: var(--font-label); font-size: var(--text-label); color: var(--color-fg); }
+.sl-master { background: none; /* a [data-tone] box is painted by the theme; the master is a transparent layer over the slide */ pointer-events: none; z-index: 5; font-family: var(--font-label); font-size: var(--text-label); color: var(--color-fg); }
 .sl-master > * { position: absolute; }
 
 .sl-m-signal-head {
@@ -91,7 +91,7 @@ p.sl-text-large { font-weight: 500; }
 .sl-stat-large { --stat-size: 200px; }
 .sl-stat-medium { --stat-size: 120px; }
 .sl-stat-prefix { font-size: 0.5em; margin-right: 0.1em; color: var(--color-accent); }
-.sl-stat-unit { font-family: var(--font-label); font-size: calc(var(--text-heading) * 0.7); font-weight: var(--label-weight); color: var(--color-accent); margin-top: 6px; }
+.sl-stat-unit { font-family: var(--font-label); font-size: calc(var(--text-heading) * 0.7); font-weight: var(--label-weight); color: var(--color-accent); margin-top: max(6px, calc(var(--stat-size) * 0.12)); }
 .sl-stat-label { margin-top: 20px; font-size: var(--text-body); line-height: 1.2; font-weight: 500; max-width: 760px; }
 .sl-stat-note { font-size: var(--text-small); color: var(--color-muted); }
 
@@ -232,7 +232,7 @@ p.sl-text-large { font-weight: 500; }
 .sl-diagram-edges { position: absolute; inset: 0; overflow: visible; }
 .sl-edge { fill: none; stroke: var(--color-fg); stroke-width: 4px; stroke-linejoin: round; }
 .sl-edge-head { fill: var(--color-fg); }
-.sl-dnode { position: absolute; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 0 28px; background: var(--color-surface); border: var(--rule) solid var(--color-line); border-radius: var(--radius); color: var(--color-fg); }
+.sl-dnode { position: absolute; display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 12px 28px; box-sizing: border-box; background: var(--color-surface); border: var(--rule) solid var(--color-line); border-radius: var(--radius); color: var(--color-fg); }
 .sl-dnode-label { font-family: var(--font-display); font-size: calc(var(--text-body) * 0.9); font-weight: var(--title-weight); letter-spacing: var(--title-tracking); line-height: 1.08; }
 .sl-dnode-sub { font-size: var(--text-label); color: var(--color-muted); line-height: 1.25; }
 .sl-dnode-accent { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }

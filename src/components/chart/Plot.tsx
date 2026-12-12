@@ -3,7 +3,7 @@ import type { ReactElement, ReactNode } from 'react'
 import { useStep } from '../../core/steps.ts'
 import { oneOf, pickByStep, useByStep, useReached, useStepIds } from '../util.ts'
 import { FitBox } from './FitBox.tsx'
-import { axisTicks, clamp01, makeScale, niceDomain, spreadLabels } from './scales.ts'
+import { axisTicks, clamp01, labelRoom as labelRoomFor, makeScale, niceDomain, spreadLabels } from './scales.ts'
 import type { Scale, ScaleKind } from './scales.ts'
 
 // ---- types ----
@@ -149,7 +149,7 @@ function PlotSvg(props: PlotProps & { width: number; height: number }) {
   const yTicks = axisTicks(yKind, yDomain, ya.ticks ?? 5, ya.compact ?? false, ya.format)
   const tickW = Math.max(...yTicks.map((t) => t.label.length), 2) * 15.5
   const labelled = series.filter((k) => kindOf(k) === 'Line' && (k.props as { label?: string }).label)
-  const labelRoom = labelled.length ? Math.min(380, Math.max(...labelled.map((k) => String((k.props as { label?: string }).label).length)) * 16.5 + 40) : 0
+  const labelRoom = labelRoomFor(labelled.map((k) => String((k.props as { label?: string }).label)))
   const left = Math.ceil(tickW + 28)
   const top = ya.label || ya.unit ? 64 : 24
   const right = Math.max(28, labelRoom)
@@ -204,7 +204,7 @@ function PlotSvg(props: PlotProps & { width: number; height: number }) {
       <svg className="sl-plot" width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={props.title ?? 'Chart'}>
         <defs>
           <clipPath id={`${uid}-clip`}>
-            <rect x={left - 2} y={top - 12} width={width - left + 2} height={h + 12 + 2} />
+            <rect x={left - 2} y={top - 12} width={width - left + 2 + 24} height={h + 12 + 2} />
           </clipPath>
         </defs>
         {gridY && yTicks.map((t) => <line key={t.value} className="sl-grid-line" x1={left} x2={left + w} y1={sy(t.value)} y2={sy(t.value)} />)}
