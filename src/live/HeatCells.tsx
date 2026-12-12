@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { formatNumber } from './format.ts'
-import { RAMP_GRADIENT, rampColor, rampFraction } from './ramp.ts'
+import { RAMP_GRADIENT, seqColor, rampFraction } from './ramp.ts'
 
 export interface HeatCellsProps {
   /** One temperature per cell, in degC. */
@@ -33,7 +33,7 @@ export function HeatCells(props: HeatCellsProps) {
           const hot = props.limit !== undefined && v >= props.limit
           return (
             <div key={i} className="sl-heat-cell" data-over={hot || undefined}>
-              <div className="sl-heat-swatch" style={{ background: rampColor(rampFraction(v, [lo, hi])) }} />
+              <div className="sl-heat-swatch" style={{ background: seqColor(rampFraction(v, [lo, hi])) }} />
               {show && <div className="sl-heat-num sl-num">{formatNumber(v, { decimals: 0 })}</div>}
             </div>
           )

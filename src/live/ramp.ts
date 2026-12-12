@@ -4,7 +4,7 @@
 const STOPS = 7
 
 /** CSS colour for fraction f (0 = coolest, 1 = hottest; out-of-range values are held at the ends). */
-export function rampColor(f: number): string {
+export function seqColor(f: number): string {
   const x = Math.min(1, Math.max(0, Number.isFinite(f) ? f : 0)) * (STOPS - 1)
   const i = Math.min(STOPS - 2, Math.floor(x))
   const pct = Math.round((x - i) * 1000) / 10

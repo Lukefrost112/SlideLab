@@ -9,7 +9,7 @@ import { decimalsOf, defineModel, snapInput, stepInputs } from '../../src/live/m
 import { Live, Model, useModel } from '../../src/live/Model.tsx'
 import { Readout } from '../../src/live/Readout.tsx'
 import { Slider } from '../../src/live/Slider.tsx'
-import { rampColor } from '../../src/live/ramp.ts'
+import { seqColor } from '../../src/live/ramp.ts'
 import { ModelStore, driveModel, onModelChange } from '../../src/live/store.ts'
 import { jouleHeat } from '../../src/live/thermal.ts'
 
@@ -110,11 +110,11 @@ describe('formatting', () => {
     expect(niceTicks(0.5, 10, 6)).toEqual([2, 4, 6, 8, 10])
   })
   it('the temperature ramp blends the theme tokens and holds at the ends', () => {
-    expect(rampColor(0)).toBe('var(--seq-1)')
-    expect(rampColor(1)).toBe('var(--seq-7)')
-    expect(rampColor(-5)).toBe('var(--seq-1)')
-    expect(rampColor(0.5)).toBe('var(--seq-4)')
-    expect(rampColor(0.25)).toBe('color-mix(in oklab, var(--seq-3) 50%, var(--seq-2))')
+    expect(seqColor(0)).toBe('var(--seq-1)')
+    expect(seqColor(1)).toBe('var(--seq-7)')
+    expect(seqColor(-5)).toBe('var(--seq-1)')
+    expect(seqColor(0.5)).toBe('var(--seq-4)')
+    expect(seqColor(0.25)).toBe('color-mix(in oklab, var(--seq-3) 50%, var(--seq-2))')
   })
 })
 

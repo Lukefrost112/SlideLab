@@ -89,7 +89,7 @@ A row of cells coloured by temperature with the theme's sequential ramp (`--seq-
 <HeatCells values={outputs.cells.map(([, T]) => T)} domain={[25, 65]} limit={45} />
 ```
 
-`rampColor(f)` gives the colour for a fraction 0 to 1 if you draw your own.
+`seqColor(f)` gives the colour for a fraction 0 to 1 if you draw your own.
 
 ## solve
 `solve(f, { y0, t, dt })`: fixed-step RK4 for things that develop in time. `f(t, y)` gives the derivative of a number, or of a list of numbers. Returns `{ t: number[], y }`. Results are remembered per function (24 each, oldest out), so define `f` once; a new closure per call is not remembered (the model's outputs are, per input value). Error falls as `dt^4`. Heat that jumps in time is only first-order accurate across the jump.
