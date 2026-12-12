@@ -38,12 +38,20 @@ export function layoutLabels(items: LabelIn[], model: { x0: number; x1: number }
       const limit = k === placed.length - 1 ? area.h - o.margin - p.h : placed[k + 1]!.y - o.pad - p.h
       if (p.y > limit) p.y = limit
     }
-    // Sideways last: just beyond the model's edge where the label ended up, not beyond its widest point.
+    // Sideways last: one column per side, beyond the model's edge at the rows the labels ended up in (not beyond its widest point), so the
+    // labels line up and their leader lines run the same way.
+    const edges = placed.map((p) => outline?.(p.y, p.y + p.h))
+    const widest = placed.reduce((m, p) => Math.max(m, p.w), 0)
+    let column: number
+    if (side === 'left') {
+      const right = Math.min(...placed.map((_p, k) => (edges[k]?.x0 ?? model.x0) - o.gap))
+      column = Math.max(lo + o.margin + widest, right) // where the labels' right edges are
+    } else {
+      const left = Math.max(...placed.map((_p, k) => (edges[k]?.x1 ?? model.x1) + o.gap))
+      column = Math.min(hi - o.margin - widest, left) // where the labels' left edges are
+    }
     for (const p of placed) {
-      const edge = outline?.(p.y, p.y + p.h)
-      p.x = side === 'left'
-        ? Math.max(lo + o.margin, (edge?.x0 ?? model.x0) - o.gap - p.w)
-        : Math.min(hi - o.margin - p.w, (edge?.x1 ?? model.x1) + o.gap)
+      p.x = side === 'left' ? column - p.w : column
       out.push({ id: p.id, x: p.x, y: p.y, side })
     }
   }

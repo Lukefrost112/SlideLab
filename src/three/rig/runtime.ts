@@ -346,6 +346,11 @@ export class RigRuntime {
     this.startMove(Math.min(2.2, Math.max(1.2, 0.6 + cameraDistance(from.camera, this.to.camera).angle)), true)
   }
 
+  /** The part of the picture the model is framed in right now (the target state's, else the Scene's). */
+  insets(): FrameInsets | undefined {
+    return this.to.frame ?? this.opts.frame?.()
+  }
+
   /** The frame for the current progress. */
   private current(): Frame {
     if (this.prog.p >= 1) return this.to

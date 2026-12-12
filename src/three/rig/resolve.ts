@@ -1,6 +1,6 @@
 import { MAX_SPOTS } from './types.ts'
 import type {
-  Axis, FrameInsets, HeatField, Bounds, CameraFit, CameraFrame, CameraShot, CutFrame, ExplodeSpec, Frame, HeatFrame, NameList, PartInfo, PartValues, RigDef, StateDef, Vec3,
+  Axis, FrameInsets, HeatField, Bounds, CameraFit, CameraFrame, CameraShot, CutFrame, ExplodeSpec, Frame, HeatFrame, NameList, PartInfo, PartValues, RigDef, StateDef, Stack, Vec3,
 } from './types.ts'
 
 // Pure: (rig, state names, part bounds) -> the flat numbers every part and the camera should have. Tweening is in tween.ts.
@@ -19,10 +19,10 @@ export interface ResolveInput {
 }
 
 /** Size of the free region relative to the picture, and where its centre is (picture coordinates, -1 to 1, up positive). */
-export function frameRegion(f: FrameInsets | undefined, aspect: number): { aspect: number; cx: number; cy: number } {
+export function frameRegion(f: FrameInsets | undefined, aspect: number): { aspect: number; cx: number; cy: number; height: number } {
   const l = f?.left ?? 0, r = f?.right ?? 0, t = f?.top ?? 0, b = f?.bottom ?? 0
   if (l + r >= 0.9 || t + b >= 0.9) throw new Error('frame: left + right and top + bottom must each stay under 0.9 of the stage')
-  return { aspect: (aspect * (1 - l - r)) / (1 - t - b), cx: l - r, cy: b - t }
+  return { aspect: (aspect * (1 - l - r)) / (1 - t - b), cx: l - r, cy: b - t, height: 1 - t - b }
 }
 
 function withFrame(c: CameraFrame, f: FrameInsets | undefined, aspect: number): CameraFrame {
@@ -152,7 +152,7 @@ export function resolveState(input: ResolveInput): Frame {
 
   // Explode.
   const ex = last('explode')
-  if (ex) explode(ex, parts, values, `state "${input.states.join('+')}" explode`)
+  const stack = ex ? explode(ex, parts, values, `state "${input.states.join('+')}" explode`) : undefined
 
   // Section cut.
   const cutSpec = last('cut')
@@ -176,9 +176,10 @@ export function resolveState(input: ResolveInput): Frame {
 
   // Camera, last because it frames what the parts now are.
   const camRef = last('camera') ?? (focus.length > 0 ? ({ fit: focus } satisfies CameraFit) : rig.cameras.hero ? 'hero' : Object.keys(rig.cameras)[0]!)
-  const camera = resolveCamera(camRef, input, values)
+  const frame: FrameInsets | undefined = input.frame || last('frame') ? { ...input.frame, ...last('frame') } : undefined
+  const camera = resolveCamera(camRef, { ...input, frame }, values)
 
-  return { parts: values, camera, cut, heat, guides: ex && ex.guides !== false ? 1 : 0, stagger: Math.min(0.8, Math.max(0, ex?.stagger ?? 0)) }
+  return { parts: values, camera, cut, heat, guides: ex && ex.guides !== false ? 1 : 0, stagger: Math.min(0.8, Math.max(0, ex?.stagger ?? 0)), ...(stack ? { stack } : {}), ...(frame ? { frame } : {}) }
 }
 
 function add3(a: Vec3, b: Vec3): void {
@@ -207,7 +208,7 @@ export function fullField(f: HeatField | undefined): Required<HeatField> {
 // ---- explode ----
 
 /** Parts that move together as a layer: they overlap along the axis but sit side by side, so they never need to pass each other. */
-export function explode(spec: ExplodeSpec, parts: PartInfo[], values: Record<string, PartValues>, where: string): void {
+export function explode(spec: ExplodeSpec, parts: PartInfo[], values: Record<string, PartValues>, where: string): Stack {
   const ax = AXES[spec.axis ?? 'y']
   if (ax === undefined) throw new Error(`${where}: axis must be x, y or z`)
   const gap = spec.gap ?? 0.1
@@ -267,6 +268,7 @@ export function explode(spec: ExplodeSpec, parts: PartInfo[], values: Record<str
     add3(values[child]!.offset, values[parent]!.offset)
     values[child]!.rank = values[parent]!.rank
   }
+  return { axis: ax as 0 | 1 | 2, layers: layers.map((l) => ({ members: l.members.map((m) => m.name), lo: l.lo, hi: l.hi })), follow: { ...follow } }
 }
 
 // ---- camera ----
@@ -324,13 +326,14 @@ function resolveCamera(ref: NonNullable<StateDef['camera']>, input: ResolveInput
   if (ref.box) boxes.splice(0, boxes.length, { min: [...ref.box[0]] as Vec3, max: [...ref.box[1]] as Vec3 })
   if (boxes.length === 0) return withFrame(base, input.frame, input.aspect)
   const own = ref.shift ?? [0, 0]
-  return withFrame(fitBox(unionBounds(boxes), { yaw, pitch, fov: base.fov, aspect: region.aspect, margin: ref.margin ?? 1.12, shift: own }), input.frame, input.aspect)
+  return withFrame(fitBox(unionBounds(boxes), { yaw, pitch, fov: base.fov, aspect: region.aspect, height: region.height, margin: ref.margin ?? 1.12, shift: own }), input.frame, input.aspect)
 }
 
 /** The camera distance and target that put a box in the middle of the frame with a margin, looking from yaw and pitch. */
-export function fitBox(b: Bounds, o: { yaw: number; pitch: number; fov: number; aspect: number; margin: number; shift: [number, number] }): CameraFrame {
+export function fitBox(b: Bounds, o: { yaw: number; pitch: number; fov: number; aspect: number; height?: number; margin: number; shift: [number, number] }): CameraFrame {
   const { right, up, back } = basis(o)
-  const tanV = Math.tan((o.fov * RAD) / 2)
+  // The free region is a part of the picture's height: the vertical half-angle that is left is that part of the full one.
+  const tanV = Math.tan((o.fov * RAD) / 2) * (o.height ?? 1)
   const tanH = tanV * o.aspect
   const c = centre(b)
   const corners: Vec3[] = []

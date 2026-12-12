@@ -58,6 +58,8 @@ export type NameList = string | string[]
 export interface StateDef {
   camera?: CameraRef
   explode?: ExplodeSpec
+  /** The part of the picture the model may use in this state (added to / replacing the Scene's `frame`). It moves with the camera between states. */
+  frame?: FrameInsets
   cut?: CutSpec
   heat?: HeatSpec
   show?: NameList // '*' means every part
@@ -99,6 +101,12 @@ export interface PartValues {
 export interface CameraFrame { target: Vec3; yaw: number; pitch: number; dist: number; fov: number; shift: [number, number] }
 export interface CutFrame { active: boolean; normal: Vec3; at: number; cap: 'solid' | 'hatch' } // at is NaN when inactive
 export interface HeatFrame { amount: number; range: [number, number]; ramp: RampName | string[]; field: Required<HeatField> } // amount: 0 no colour .. 1 full
+/** How an explode stacks the parts along its axis (rest positions): lets a blend keep them from passing through each other. */
+export interface Stack {
+  axis: 0 | 1 | 2
+  layers: { members: string[]; lo: number; hi: number }[] // bottom to top
+  follow: Record<string, string> // part that rides on another part
+}
 export interface Frame {
   parts: Record<string, PartValues>
   camera: CameraFrame
@@ -106,6 +114,8 @@ export interface Frame {
   heat: HeatFrame
   guides: number // 0 or 1
   stagger: number // 0..0.8, from the explode spec
+  stack?: Stack // present when the state explodes
+  frame?: FrameInsets // the part of the picture the model was framed in
 }
 
 /** What the resolver needs to know about the model. */
