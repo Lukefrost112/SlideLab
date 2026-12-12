@@ -6,11 +6,16 @@ export type StepDef = string | { id: string; notes?: string }
 export interface Step { id: string; notes?: string }
 export type PdfPages = 'last' | 'all' | string[] | false
 
+/** How the presenter moves from the previous slide to this one. See docs/effects.md. */
+export type TransitionName =
+  | 'none' | 'fade' | 'push' | 'cover' | 'wipe' | 'iris' | 'zoom-through' | 'dissolve' | 'morph'
+  | `shader:${string}`
+
 export interface DeckDef {
   title: string
   lang?: string
   hidden?: boolean // kept out of the deck list; still reachable by URL (used by test decks)
-  defaults?: { poster?: number }
+  defaults?: { poster?: number; transition?: TransitionName }
   pdf?: { maxMB?: number; fileName?: string }
 }
 
@@ -20,6 +25,7 @@ export interface SlideDef {
   notes?: string
   poster?: number
   pdf?: PdfPages
+  transition?: TransitionName // into this slide; the later slide of a pair decides, and going back plays it in reverse
   component: () => JSX.Element
 }
 
@@ -35,6 +41,7 @@ export interface Slide {
   notes?: string
   poster: number
   pdf: PdfPages
+  transition?: TransitionName // undefined: morph when both slides share Morph ids, otherwise none
   component: () => JSX.Element
 }
 
