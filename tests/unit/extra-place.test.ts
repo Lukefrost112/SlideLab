@@ -70,3 +70,23 @@ describe('placeCallouts', () => {
     for (let a = 0; a < 3; a++) for (let b = a + 1; b < 3; b++) expect(segmentsCross(plan[a]!.point, plan[a]!.anchor, plan[b]!.point, plan[b]!.anchor)).toBe(false)
   })
 })
+
+import { fitRatio, nudgeMarkers } from '../../src/components/extra/annotate.ts'
+describe('nudgeMarkers and fitRatio', () => {
+  it('moves close markers apart and keeps them inside the box', () => {
+    const out = nudgeMarkers([[100, 100], [105, 100], [100, 3]], 60, { x: 0, y: 0, w: 400, h: 300 })
+    for (let i = 0; i < out.length; i++) {
+      expect(out[i]![0]).toBeGreaterThanOrEqual(0)
+      expect(out[i]![1]).toBeGreaterThanOrEqual(0)
+      for (let j = i + 1; j < out.length; j++) expect(Math.hypot(out[i]![0] - out[j]![0], out[i]![1] - out[j]![1])).toBeGreaterThanOrEqual(59.5)
+    }
+  })
+  it('leaves markers that are far enough apart where they are', () => {
+    expect(nudgeMarkers([[10, 10], [200, 200]], 60, { x: 0, y: 0, w: 400, h: 300 })).toEqual([[10, 10], [200, 200]])
+  })
+  it('fits a ratio inside a box, centred', () => {
+    expect(fitRatio({ x: 100, y: 0, w: 1000, h: 500 }, 0.8)).toEqual({ x: 100 + 300, y: 0, w: 400, h: 500 })
+    expect(fitRatio({ x: 0, y: 0, w: 300, h: 500 }, 2)).toEqual({ x: 0, y: 175, w: 300, h: 150 })
+    expect(() => fitRatio({ x: 0, y: 0, w: 1, h: 1 }, 0)).toThrow(/above 0/)
+  })
+})

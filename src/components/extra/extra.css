@@ -14,3 +14,27 @@
 .sl-ls-curve { fill: none; stroke: var(--color-accent); stroke-width: var(--stroke); stroke-linecap: round; stroke-linejoin: round; }
 .sl-ls-scale { font-size: 26px; fill: var(--color-muted); font-family: var(--font-sans); font-weight: 500; }
 .sl-ls-bar { stroke: var(--color-fg); stroke-width: 3px; }
+
+/* ---- Annotate ---- */
+.sl-an { position: relative; flex: none; }
+.sl-an-pic { position: absolute; }
+.sl-an-pic > * { width: 100%; height: 100%; display: block; }
+.sl-an-lines { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+.sl-an-leader { fill: none; stroke: var(--color-fg); stroke-width: 3px; }
+.sl-an-dot { fill: var(--color-accent); stroke: var(--color-bg); stroke-width: 4px; }
+.sl-an-label { position: absolute; }
+.sl-an-title { font-family: var(--font-display); font-size: calc(var(--text-body) * 0.82); font-weight: var(--title-weight); letter-spacing: var(--title-tracking); line-height: 1.04; }
+.sl-an-text { font-size: var(--text-small); line-height: 1.22; margin-top: 4px; }
+.sl-an-title + .sl-an-text { color: var(--color-muted); font-size: var(--text-label); text-transform: none; }
+.sl-an-past { color: var(--color-muted); }
+.sl-an-past .sl-an-title, .sl-an-past .sl-an-text { color: var(--color-muted); }
+.sl-an-leader.sl-an-past { stroke: var(--color-muted); stroke-width: 2px; }
+.sl-an-past-dot { fill: var(--color-muted); }
+.sl-an-mark { fill: var(--color-accent); stroke: var(--color-bg); stroke-width: 4px; }
+.sl-an-mark-past { fill: var(--color-bg); stroke: var(--color-muted); stroke-width: 3px; }
+.sl-an-mark-past + .sl-an-num { fill: var(--color-muted); }
+.sl-an-num { font-family: var(--font-label); font-size: 30px; font-weight: 800; fill: var(--color-on-accent); }
+.sl-an-key { position: absolute; top: 0; }
+.sl-an-item { position: absolute; left: 0; right: 0; display: grid; grid-template-columns: 56px 1fr; column-gap: 20px; align-items: start; }
+.sl-an-keynum { width: 56px; height: 56px; border-radius: 50%; background: var(--color-accent); color: var(--color-on-accent); font-family: var(--font-label); font-weight: 800; font-size: 30px; display: grid; place-items: center; }
+.sl-an-past .sl-an-keynum { background: none; border: 3px solid var(--color-muted); color: var(--color-muted); }

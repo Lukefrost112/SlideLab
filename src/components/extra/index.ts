@@ -3,3 +3,5 @@ import './extra.css'
 
 export { LayerStack } from './LayerStack.tsx'
 export type { LayerStackProps, Layer, LayerCurve } from './LayerStack.tsx'
+export { Annotate } from './Annotate.tsx'
+export type { AnnotateProps, Callout } from './Annotate.tsx'

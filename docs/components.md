@@ -254,3 +254,26 @@ Not for: more than about eight layers, or layers that are not stacked (use `Diag
 
 Errors: a layer thickness that is 0, negative or not a number, no layers, or a curve with the wrong number of values.
 PDF: names, thicknesses and the curve values are text; layers and curve are in the picture.
+
+### Annotate
+Callouts on any picture or child. Place them as fractions of the picture (x from the left, y from the top). Labels stand in columns beside the picture, never touch each other, and the leader lines are straightened out so none cross. `numbers` puts numbered markers on the picture and a key at the side instead, for long labels.
+
+Not for: more than about seven callouts, or text that needs a sentence (say it aloud).
+
+```tsx
+<Annotate ratio={0.8} solo callouts={[
+  { x: 0.5, y: 0.06, title: 'Cap', text: 'Where current leaves', side: 'right', at: 'cap' },
+  { x: 0.4, y: 0.55, title: 'Roll', text: 'Two wound sheets', side: 'left', at: 'roll' },
+]}><MyPicture /></Annotate>
+```
+
+| Prop | Meaning |
+|---|---|
+| `callouts` | `{ x, y, text, title, at, side }`; `x` and `y` between 0 and 1; `side` `left` or `right` (default: the nearer side) |
+| `style` | `words` (default) or `numbers` |
+| `ratio` | Width divided by height of the picture. Give it for an image or drawing with a fixed shape, so the fractions land on the picture; left out, the picture fills the space between the labels |
+| `solo` | Only the newest callout is full strength; earlier ones go grey (they stay, so the PDF shows all) |
+
+The child must fill its box (an `img` with `object-fit`, or an `svg` with a `viewBox` of the same ratio). Numbered markers closer than their own size are pushed apart.
+Errors: a position outside 0 to 1, a `side` or `style` that is not one of the allowed words, no callouts.
+PDF: labels are text; the leaders and markers are in the picture.

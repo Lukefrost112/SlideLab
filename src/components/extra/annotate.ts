@@ -57,3 +57,38 @@ export function placeCallouts(items: CalloutInput[], edge: { left: number; right
   }
   return out
 }
+
+/** Push markers apart (at least `min` between centres) with a few relaxation passes, keeping them inside the box. For numbered markers placed too close together. */
+export function nudgeMarkers(points: P[], min: number, box: { x: number; y: number; w: number; h: number }): P[] {
+  const p = points.map((q) => [q[0], q[1]] as P)
+  for (let pass = 0; pass < 60; pass++) {
+    let moved = false
+    for (let i = 0; i < p.length; i++) {
+      for (let j = i + 1; j < p.length; j++) {
+        let dx = p[j]![0] - p[i]![0], dy = p[j]![1] - p[i]![1]
+        let d = Math.hypot(dx, dy)
+        if (d >= min - 1e-6) continue
+        if (d < 1e-6) { dx = 1; dy = 0; d = 1 }
+        const push = (min - d) / 2 + 0.01
+        p[i]![0] -= (dx / d) * push; p[i]![1] -= (dy / d) * push
+        p[j]![0] += (dx / d) * push; p[j]![1] += (dy / d) * push
+        moved = true
+      }
+    }
+    for (const q of p) {
+      q[0] = Math.min(Math.max(q[0], box.x), box.x + box.w)
+      q[1] = Math.min(Math.max(q[1], box.y), box.y + box.h)
+    }
+    if (!moved) break
+  }
+  return p
+}
+
+/** Largest rectangle of the given width / height ratio inside a box, centred. */
+export function fitRatio(box: { x: number; y: number; w: number; h: number }, ratio: number | undefined): { x: number; y: number; w: number; h: number } {
+  if (ratio === undefined) return box
+  if (!(ratio > 0)) throw new Error(`<Annotate> ratio must be a number above 0 (width divided by height), got ${ratio}`)
+  const w = Math.min(box.w, box.h * ratio)
+  const h = w / ratio
+  return { x: box.x + (box.w - w) / 2, y: box.y + (box.h - h) / 2, w, h }
+}
