@@ -190,11 +190,12 @@ function Bridge(props: { src: string; runtime: SceneRuntime; onLevel: (l: Level)
       }
       apply()
       runtime.forceDraw()
-      if (veil) {
-        const v = veil
-        requestAnimationFrame(() => requestAnimationFrame(() => { v.style.opacity = '0' }))
-        setTimeout(() => v.remove(), 600)
-      }
+      pendingVeil = veil // fades once the card has really finished the new picture (see the draw below)
+    }
+    let pendingVeil: HTMLCanvasElement | null = null
+    const fade = (v: HTMLCanvasElement) => {
+      requestAnimationFrame(() => { v.style.opacity = '0' })
+      setTimeout(() => v.remove(), 650)
     }
 
     let lastDrawn = -1
@@ -226,6 +227,7 @@ function Bridge(props: { src: string; runtime: SceneRuntime; onLevel: (l: Level)
       }
       const t3 = performance.now()
       runtime.drawn(size)
+      if (pendingVeil) { const v = pendingVeil; pendingVeil = null; whenGpuDone(state.gl.getContext(), () => fade(v)) }
       stats.frames++
       stats.ms = ms
       stats.calls = state.gl.info.render.calls
@@ -264,6 +266,22 @@ function Bridge(props: { src: string; runtime: SceneRuntime; onLevel: (l: Level)
     }
   }, [get, props.src, props.runtime])
   return null
+}
+
+/** Calls `then` once the graphics card has finished what was sent so far, without waiting for it (a slow card must not block the page). */
+function whenGpuDone(gl: WebGLRenderingContext | WebGL2RenderingContext, then: () => void): void {
+  const g = gl as WebGL2RenderingContext
+  if (typeof g.fenceSync !== 'function') { setTimeout(then, 250); return }
+  const sync = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0)
+  g.flush()
+  if (!sync) { setTimeout(then, 250); return }
+  const t0 = performance.now()
+  const poll = () => {
+    const r = g.clientWaitSync(sync, 0, 0)
+    if (r === g.ALREADY_SIGNALED || r === g.CONDITION_SATISFIED || r === g.WAIT_FAILED || performance.now() - t0 > 8000) { g.deleteSync(sync); then(); return }
+    requestAnimationFrame(poll)
+  }
+  requestAnimationFrame(poll)
 }
 
 /** A fault in one scene is reported (once per message) and must not stop the clock for the whole deck. */

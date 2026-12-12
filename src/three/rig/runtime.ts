@@ -714,6 +714,14 @@ export class RigRuntime {
       const x = Math.round(((s.x + 1) / 2) * w - 0.5), y = Math.round(((1 - s.y) / 2) * h - 0.5)
       // The hint counts when its spot is the part and the part is the first thing in front of it.
       if (mine.has(at(x, y)) && mine.has(at(x - 2, y)) && mine.has(at(x + 2, y)) && mine.has(at(x, y - 2)) && mine.has(at(x, y + 2))) return hint
+      // A thin part (a can wall is a fraction of a millimetre): the nearest pixel of the part within a few pixels of where the hint lands.
+      let bx = -1, by = -1, bd = Infinity
+      for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
+        if (!mine.has(at(x + dx, y + dy))) continue
+        const d = dx * dx + dy * dy
+        if (d < bd) { bd = d; bx = x + dx; by = y + dy }
+      }
+      if (bx >= 0) { const q = hit(bx, by); if (q) return q }
     }
     let sx = 0, sy = 0, n = 0
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (mine.has(ids[y * w + x]!)) { sx += x; sy += y; n++ }

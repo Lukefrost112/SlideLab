@@ -28,6 +28,20 @@ const detail: [[number, number, number], [number, number, number]] = [
   [-L.outerX / 2 + 0.17, L.y.flangeTop + 0.012, L.rowCentre(1) + 0.03],
 ]
 
+/**
+ * Where the close-up labels point: on the cut face, in the first cells at the -x end, from the top of a cell down to the plate.
+ * The middle row of a module is cut through the middle of its cells, so the wall of a cell is at its centre plus or minus the radius.
+ */
+const cellX = (c: number) => L.colCentre(0) + (c - (L.cellsPerRow - 1) / 2) * L.pitch - L.pitch / 4
+const radius = L.cell.diameter / 2
+const cutZ = L.rowCentre(1)
+export const detailPoints = {
+  can: [cellX(2) - radius + 0.00015, L.y.padTop + L.cell.height * 0.88, cutZ] as [number, number, number],
+  winding: [cellX(3) - radius + 0.0011, L.y.padTop + L.cell.height * 0.52, cutZ] as [number, number, number],
+  pad: [cellX(1), L.y.padTop - 0.001, cutZ] as [number, number, number],
+  plate: [cellX(0), 0.006, cutZ] as [number, number, number],
+}
+
 export const pack = defineRig({
   parts: batteryPackParts,
   cameras: {
@@ -39,18 +53,18 @@ export const pack = defineRig({
   states: {
     assembled: { frame: { left: 0, right: 0, top: 0.2, bottom: 0.03 }, camera: { fit: 'all', from: 'hero', yaw: 34, margin: 1.04 } },
     exploded: {
-      frame: { left: 0.3, right: 0.24 },
+      frame: { left: 0.06, right: 0.24, top: 0.3, bottom: 0.04 },
       camera: { fit: 'all', from: 'low', yaw: -14, margin: 1.0 },
       explode: { axis: 'y', gap: 0.11, stagger: 0.5, follow: { servicePlug: 'tray', coolantPorts: 'coolantPlate' } },
     },
     cutaway: { frame: { left: 0, right: 0, top: 0.24, bottom: 0.03 }, camera: { fit: 'all', from: 'front', yaw: 14, pitch: 28, margin: 1.06 }, cut: { normal: [0, 0, 1], at: L.rowCentre(1), cap: 'solid' } },
-    detail: { frame: { left: 0.38, right: 0.24, top: 0, bottom: 0 }, camera: { fit: 'all', box: detail, from: 'front', yaw: -16, pitch: 10, margin: 1.3 }, cut: { normal: [0, 0, 1], at: L.rowCentre(1), cap: 'solid' } },
+    detail: { frame: { left: 0.38, right: 0.04, top: 0.04, bottom: 0.04 }, camera: { fit: 'all', box: detail, from: 'front', yaw: -16, pitch: 10, margin: 1.3 }, cut: { normal: [0, 0, 1], at: L.rowCentre(1), cap: 'solid' } },
     temperatures: {
-      frame: { left: 0.25, right: 0, top: 0, bottom: 0 }, hide: outside, focus: 'cells', camera: { fit: 'cells', from: 'top', yaw: 34, margin: 1.22 },
+      frame: { left: 0.25, right: 0.05, top: 0.06, bottom: 0.06 }, hide: outside, focus: 'cells', camera: { fit: 'cells', from: 'top', yaw: 34, margin: 1.22 },
       heat: { field, range: TEMPERATURE.range, ramp: TEMPERATURE.ramp },
     },
     coolant: {
-      frame: { left: 0.25, right: 0, top: 0, bottom: 0 }, hide: [...outside, 'modules', 'busbars', 'electronics', 'plateTop'], ghost: ['tray'],
+      frame: { left: 0.25, right: 0.05, top: 0.06, bottom: 0.06 }, hide: [...outside, 'modules', 'busbars', 'electronics', 'plateTop'], ghost: ['tray'],
       camera: { fit: ['coolantPlate'], from: 'top', yaw: -20, margin: 1.1 },
     },
   },
