@@ -1,6 +1,6 @@
 import { gsap } from 'gsap'
 import {
-  Box3, BufferAttribute, BufferGeometry, Color, DoubleSide, EdgesGeometry, Euler, InstancedMesh, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, NearestFilter, PerspectiveCamera, Plane, Quaternion, Raycaster, Vector2, Vector3, WebGLRenderTarget,
+  Box3, BufferAttribute, BufferGeometry, Color, DoubleSide, EdgesGeometry, Euler, InstancedMesh, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, MeshStandardMaterial, NearestFilter, PerspectiveCamera, Plane, Quaternion, Raycaster, Vector2, Vector3, WebGLRenderTarget,
 } from 'three'
 import { LinearSRGBColorSpace } from 'three'
 import type { Material, Object3D, Scene, WebGLRenderer } from 'three'
@@ -12,6 +12,8 @@ import { Studio } from '../look/studio.ts'
 import type { LightingName } from '../look/lighting.ts'
 import { cameraPosition, cameraTarget, resolveState, unionBounds } from './resolve.ts'
 import { blendFrames, easeInOut } from './tween.ts'
+import { SETTINGS } from '../quality.ts'
+import type { Level } from '../quality.ts'
 import type { Bounds, CameraFrame, Frame, FrameInsets, PartInfo, RigDef, Vec3 } from './types.ts'
 
 // The live half of a rig: owns the model, applies resolved frames to it, draws the shadows and caps, drives the camera.
@@ -29,11 +31,15 @@ export interface RigRuntimeOptions {
   driveCamera: boolean
   titles?: Record<string, string>
   frame?: () => FrameInsets | undefined
+  /** Live use: the level to start at. Left out, the rig is at `high` and never changes. */
+  level?: Level
+  /** `still` level: how a step change is shown (fade, then jump). */
+  swap?: (apply: () => void) => void
 }
 
 interface PartRT { name: string; nodes: Object3D[]; family?: string; suffix?: string; info: PartInfo }
 interface NodeRT { node: Object3D; parts: PartRT[]; pos: Vector3; quat: Quaternion; scale: Vector3 }
-interface MeshRT { mesh: Mesh; uniforms: MeshUniforms; contrib: PartRT[]; edges: LineSegments | null; edgesTried: boolean; materials: Material[]; edgeMat?: LineBasicMaterial }
+interface MeshRT { mesh: Mesh; uniforms: MeshUniforms; contrib: PartRT[]; edges: LineSegments | null; edgesTried: boolean; materials: Material[]; physical: Material[]; lite?: Material[]; highGeometry?: BufferGeometry; edgeMat?: LineBasicMaterial }
 
 const wildcard = (pattern: string) => new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '(.*)')}$`)
 const natural = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true })
@@ -65,6 +71,9 @@ export class RigRuntime {
   private shown: CameraFrame
   readonly raycaster = new Raycaster()
   private lastMs = 0
+  level: Level = 'high'
+  /** Time spent drawing the off-screen id picture since it was last read (ms). */
+  idMs = 0
   private idTarget: WebGLRenderTarget | null = null
   private idMats = new Map<number, MeshBasicMaterial>()
   private anchors = new Map<string, Vec3 | null>()
@@ -100,6 +109,7 @@ export class RigRuntime {
     const first = resolveState({ rig: this.def, states: [Object.keys(this.def.states)[0]!], parts: this.infos(), aspect: 16 / 9 })
     this.from = this.to = first
     this.shown = first.camera
+    if (opts.level && opts.level !== 'high') this.setQuality(opts.level)
   }
 
   private infos(): PartInfo[] {
@@ -172,7 +182,7 @@ export class RigRuntime {
       mesh.receiveShadow = true
       const contrib: PartRT[] = []
       for (let a: Object3D | null = mesh; a; a = a.parent) contrib.push(...(partsOf.get(a) ?? []))
-      this.meshes.push({ mesh, uniforms, contrib, edges: null, edgesTried: false, materials: mats })
+      this.meshes.push({ mesh, uniforms, contrib, edges: null, edgesTried: false, materials: mats, physical: mats })
     })
   }
 
@@ -188,6 +198,47 @@ export class RigRuntime {
     r.mesh.add(lines)
     r.edges = lines
     r.edgeMat = mat
+  }
+
+  // ---- quality ----
+
+  /** Live use only. Cheaper shadows, materials and geometry for a slower machine; the picture stays the same kind of picture. */
+  setQuality(level: Level): void {
+    const s = SETTINGS[level]
+    this.level = level
+    this.studio?.setQuality(s)
+    for (const r of this.meshes) {
+      const want = s.lite ? this.liteOf(r) : r.physical
+      if (r.materials !== want) {
+        r.materials = want
+        r.mesh.material = Array.isArray(r.mesh.material) ? want : want[0]!
+      }
+      const low = r.mesh.userData.lowGeometry as BufferGeometry | undefined
+      if (low) {
+        if (s.lod && r.mesh.geometry !== low) { r.highGeometry ??= r.mesh.geometry; r.mesh.geometry = low }
+        else if (!s.lod && r.highGeometry && r.mesh.geometry !== r.highGeometry) r.mesh.geometry = r.highGeometry
+      }
+    }
+    this.lastFrame = null // every per-mesh value is applied again on the next update
+  }
+
+  private liteOf(r: MeshRT): Material[] {
+    r.lite ??= r.physical.map((m) => {
+      const l = new MeshStandardMaterial()
+      l.copy(m as MeshStandardMaterial)
+      l.userData = { ...m.userData }
+      install(l, this.globals, r.uniforms)
+      return l
+    })
+    return r.lite
+  }
+
+  /** The graphics context came back after being lost: what lived only on the GPU has to be made again. */
+  contextRestored(): void {
+    this.studio?.rebuild()
+    this.idTarget = null
+    this.idMats.clear()
+    this.lastFrame = null
   }
 
   // ---- states ----
@@ -208,9 +259,14 @@ export class RigRuntime {
   }
 
   /** Go to a state: at once (`immediate`: how a slide is mounted) or by a move that the lab clock drives. */
-  setState(names: string[], immediate = false): void {
+  setState(names: string[], immediate = false, force = false): void {
     const same = names.length === this.names.length && names.every((n, i) => n === this.names[i])
-    if (same && this.lastFrame) return
+    if (same && this.lastFrame && !force) return
+    if (!immediate && this.lastFrame && SETTINGS[this.level].still && this.opts.swap) {
+      this.names = names
+      this.opts.swap(() => this.setState(names, true, true))
+      return
+    }
     this.names = names
     this.lastAspect = this.aspect()
     const target = this.resolve(names)
@@ -254,6 +310,20 @@ export class RigRuntime {
 
   // ---- drawing ----
 
+  /** Would `update` change anything? False for a model at rest. */
+  needsUpdate(): boolean {
+    if (!this.lastFrame || this.prog.p < 1 || this.to !== this.lastFrame) return true
+    if (`${this.orbit.yaw},${this.orbit.pitch},${this.orbit.zoom}` !== this.lastOrbit) return true
+    if (Math.abs(this.aspect() - this.lastAspect) > 1e-3) return true
+    if (this.studio?.dirty) return true
+    return Object.values(this.lastFrame.parts).some((p) => p.spin.rpm !== 0)
+  }
+
+  /** A move is going on (a tween or a spin), as opposed to a model that is only being redrawn. */
+  moving(): boolean {
+    return this.prog.p < 1 || (!!this.lastFrame && Object.values(this.lastFrame.parts).some((p) => p.spin.rpm !== 0))
+  }
+
   /** Bring the scene to the state it has at clock time `ms`. Called before every render. */
   update(ms: number): void {
     this.lastMs = ms
@@ -275,7 +345,7 @@ export class RigRuntime {
     this.lastFrame = frame
     this.lastOrbit = orbitKey
     if (changed || spinning) this.studio?.invalidate()
-    this.studio?.prepare(() => {
+    this.studio?.prepare(this.moving(), performance.now(), () => {
       const out: Object3D[] = [this.guides, ...this.meshes.flatMap((m) => (m.edges ? [m.edges] : []))]
       this.opts.scene.traverse((o) => { if (o.userData.noShadow) out.push(o) })
       return out
@@ -439,6 +509,7 @@ export class RigRuntime {
    * is posed in that state (so it can ray-cast); afterwards the scene goes back to what is on screen. Ghosted and hidden parts are not drawn.
    */
   private withIdPicture<T>(frame: Frame, use: (ids: Uint16Array, w: number, h: number, cam: PerspectiveCamera) => T, width = 360): T {
+    const t0 = performance.now()
     const gl = this.opts.gl
     const scene = this.opts.scene
     const w = width
@@ -494,6 +565,7 @@ export class RigRuntime {
       gl.setClearColor(saved.clear, saved.alpha)
       for (const f of restore) f()
       if (this.lastFrame) { this.applyParts(this.lastFrame, this.lastMs); this.applyLook(this.lastFrame) }
+      this.idMs += performance.now() - t0
     }
     return out
   }

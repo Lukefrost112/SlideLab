@@ -84,12 +84,13 @@ export function Rig(props: RigProps) {
     const rt = new RigRuntime({
       def: props.rig, root, scene, camera, gl,
       lighting: props.lighting ?? 'studio', floor: props.floor ?? true, shadows: props.shadows ?? true,
-      driveCamera: true, titles: props.names, frame: () => runtime.frame,
+      driveCamera: true, titles: props.names, frame: () => runtime.frame, level: runtime.level, swap: (a) => runtime.swap(a),
     })
     rt.setState(wanted.current, true)
     runtime.camera = camera
     runtime.rigs.add(rt)
     current.current = rt
+    runtime.forceDraw()
     mounted.current?.done()
     return () => {
       runtime.rigs.delete(rt)

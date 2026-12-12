@@ -1,0 +1,88 @@
+// Quality levels for live use. Inspect, export and every manual-clock path always use `high` and never adapt: pictures must not depend on the machine.
+// The level only ever goes down while a slide is being shown (no flicker back up), starting from a cheap guess and then from measured frame times.
+
+export type Level = 'high' | 'medium' | 'low' | 'still'
+export const LEVELS: readonly Level[] = ['high', 'medium', 'low', 'still']
+
+export interface QualitySettings {
+  /** Most output pixels per stage pixel. */
+  dpr: number
+  /** Shadow map size; 0 = no shadow map. */
+  shadowMap: number
+  /** Soft floor shadow: least time between redraws while parts move (ms); `Infinity` = only when the move has ended. */
+  contactEvery: number
+  /** Simple standard material instead of the physical one. */
+  lite: boolean
+  /** Meshes that carry a cheaper geometry (`userData.lowGeometry`) use it. */
+  lod: boolean
+  /** No animation: the settled picture of each step is drawn once and faded in. */
+  still: boolean
+}
+
+export const SETTINGS: Record<Level, QualitySettings> = {
+  high: { dpr: 2, shadowMap: 2048, contactEvery: 0, lite: false, lod: false, still: false },
+  medium: { dpr: 1.25, shadowMap: 1024, contactEvery: 100, lite: false, lod: true, still: false },
+  low: { dpr: 1, shadowMap: 0, contactEvery: Infinity, lite: true, lod: true, still: false },
+  still: { dpr: 1, shadowMap: 0, contactEvery: Infinity, lite: true, lod: true, still: true },
+}
+
+/** `?quality=low` in the address (kept while navigating); `auto` or nothing means measure. */
+export function forcedLevel(search: string = typeof location === 'undefined' ? '' : location.search): Level | null {
+  const q = new URLSearchParams(search).get('quality')
+  if (!q || q === 'auto') return null
+  if ((LEVELS as readonly string[]).includes(q)) return q as Level
+  throw new Error(`?quality=${q}: allowed values are ${LEVELS.join(', ')} or auto`)
+}
+
+export function debugOn(search: string = typeof location === 'undefined' ? '' : location.search): boolean {
+  return new URLSearchParams(search).get('debug') === '3d'
+}
+
+/** A cheap first guess from the renderer name and the device, before anything is measured. */
+export function guessLevel(renderer: string, ua: string, cores: number): Level {
+  if (/swiftshader|llvmpipe|software|softpipe/i.test(renderer)) return 'low'
+  if (/android|iphone|ipad|mobile/i.test(ua)) return 'medium'
+  if (/intel|mali|adreno|powervr|apple gpu|videocore/i.test(renderer) && cores <= 4) return 'medium'
+  return 'high'
+}
+
+/**
+ * Watches the time between frames while something moves and steps the level down when it is too slow. Never steps up.
+ * `tick` is called once per drawn frame with the clock time; frames that are not part of a move (a pause, a first frame) are not counted.
+ */
+export class Governor {
+  level: Level
+  private gaps: number[] = []
+  private last = -1
+  private readonly window: number
+  private readonly onChange: (l: Level) => void
+  private fixed: boolean
+
+  constructor(start: Level, fixed: boolean, onChange: (l: Level) => void, window = 12) {
+    this.level = start
+    this.fixed = fixed
+    this.onChange = onChange
+    this.window = window
+  }
+
+  /** `now` is wall-clock milliseconds (performance.now), `moving` says this frame belongs to a continuous move. */
+  tick(now: number, moving: boolean): void {
+    if (!moving) { this.last = -1; this.gaps.length = 0; return }
+    if (this.last >= 0) this.gaps.push(now - this.last)
+    this.last = now
+    if (this.fixed || this.gaps.length < this.window) return
+    const sorted = [...this.gaps].sort((a, b) => a - b)
+    const median = sorted[sorted.length >> 1]!
+    this.gaps.length = 0
+    const next = this.next(median)
+    if (next) { this.level = next; this.onChange(next) }
+  }
+
+  private next(median: number): Level | null {
+    // 60 fps is 16.7 ms; below about 40 fps (25 ms) the move looks poor, below 12 fps it is no longer a move.
+    if (this.level === 'high' && median > 22) return 'medium'
+    if (this.level === 'medium' && median > 24) return 'low'
+    if (this.level === 'low' && median > 80) return 'still'
+    return null
+  }
+}

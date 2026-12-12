@@ -8,6 +8,7 @@ import { rampColor } from './look/ramps.ts'
 import type { Vec3 } from './rig/types.ts'
 import type { RampSpec } from './look/ramps.ts'
 import { useSceneRuntime } from './runtime.ts'
+import type { Updater } from './runtime.ts'
 
 export interface FlowPathProps {
   /** Corner points of the route, in the model's own coordinates. Bends are rounded. */
@@ -85,7 +86,7 @@ export function FlowPath(props: FlowPathProps) {
     const m = new Matrix4()
     const flatV = new Vector3(1, props.flat ?? 1, 1)
     const v = new Vector3()
-    const update = (ms: number) => {
+    const update: Updater = (ms: number) => {
       const rig = props.follow ? runtime.rig : null
       const part = props.follow ? rig?.values(props.follow) : undefined
       const a = Math.min(1, alpha.current) * (props.follow && part ? part.show : 1)
@@ -105,6 +106,8 @@ export function FlowPath(props: FlowPathProps) {
       particles.instanceMatrix.needsUpdate = true
       if (particles.instanceColor) particles.instanceColor.needsUpdate = true
     }
+    update.active = () => alpha.current > 0.01 || group.visible
+    runtime.forceDraw()
     runtime.updaters.add(update)
     return () => {
       runtime.updaters.delete(update)

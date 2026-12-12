@@ -5,6 +5,7 @@ import type { PerspectiveCamera } from 'three'
 import type { MotionRef } from '../core/steps.ts'
 import type { RigRuntime } from './rig/runtime.ts'
 import type { Vec3 } from './rig/types.ts'
+import type { Level } from './quality.ts'
 
 // One per <Scene>. Rigs, labels and the interaction layer meet here; the Scene calls `update` before each render and `after` once it has drawn.
 
@@ -18,6 +19,9 @@ export interface LabelSpec {
   alpha: MotionRef<number>
   rig: RigRuntime | null
 }
+
+/** Something that is moved by the clock. `active` says whether it needs frames right now. */
+export type Updater = ((ms: number) => void) & { active?: () => boolean }
 
 export class LabelStore {
   private specs: LabelSpec[] = []
@@ -40,14 +44,64 @@ export class LabelStore {
   }
 }
 
+/** What the last frames cost: kept for the debug panel and for tests. Times in ms. */
+export interface FrameStats {
+  frames: number // frames drawn
+  skipped: number // animation frames in which nothing changed, so nothing was drawn
+  calls: number // draw calls of the last drawn frame, all passes
+  triangles: number
+  update: number; main: number; after: number; id: number; total: number
+  gap: number // time between the last two drawn frames
+}
+
 export class SceneRuntime {
   readonly rigs = new Set<RigRuntime>()
   readonly labels = new LabelStore()
-  readonly updaters = new Set<(ms: number) => void>()
+  readonly updaters = new Set<Updater>()
   readonly afters = new Set<(ms: number) => void>()
   camera: PerspectiveCamera | null = null
+  /** Live use: the quality level in force. Manual-clock paths (inspect, export) are always `high`. */
+  level: Level = 'high'
+  readonly stats: FrameStats = { frames: 0, skipped: 0, calls: 0, triangles: 0, update: 0, main: 0, after: 0, id: 0, total: 0, gap: 0 }
+  private forced = true
+  /** `?always=1`: draw every frame, the way it was before drawing on change (for measuring). */
+  private always = typeof location !== 'undefined' && new URLSearchParams(location.search).get('always') === '1'
+  private drawnSize = ''
+  private labelKey = ''
+  /** Something outside the scene's own state changed (size, context, quality, a late asset): draw once more. */
+  forceDraw(): void {
+    this.forced = true
+  }
+  /** Live use: does this frame need a draw? A resting model does not. */
+  needsDraw(sizeKey: string): boolean {
+    if (this.always || this.forced || sizeKey !== this.drawnSize) return true
+    for (const r of this.rigs) if (r.needsUpdate()) return true
+    for (const u of this.updaters) if ((u as Updater).active?.()) return true
+    return false
+  }
+  /** Called when a draw has been done. */
+  drawn(sizeKey: string): void {
+    this.forced = false
+    this.drawnSize = sizeKey
+  }
+  /** Did a label fade, or the pointer move over another part, since the last look? (DOM only: needs `after` but no GL draw.) */
+  domChanged(): boolean {
+    let k = `${this.hover?.part ?? ''}@${Math.round(this.hover?.x ?? 0)},${Math.round(this.hover?.y ?? 0)};`
+    for (const s of this.labels.snapshot()) k += `${s.alpha.current.toFixed(3)},`
+    const changed = k !== this.labelKey
+    this.labelKey = k
+    return changed
+  }
+  /** Anything is moving right now (a tween, a flow): the frame times of such frames say how the machine copes. */
+  moving(): boolean {
+    for (const r of this.rigs) if (r.moving()) return true
+    for (const u of this.updaters) if ((u as Updater).active?.()) return true
+    return false
+  }
   /** The part of the stage the model may use (set by <Scene frame>). */
   frame: FrameInsets | undefined = undefined
+  /** `still` level: how a step change of the model is shown (set by the Scene). */
+  swap: (apply: () => void) => void = (apply) => apply()
   /** What the pointer is over (live use only): the part's name and where, in screen pixels. */
   hover: { part: string; x: number; y: number } | null = null
   /** The rig that gets the labels and the camera when a component does not name one. */

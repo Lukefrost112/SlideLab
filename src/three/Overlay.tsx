@@ -125,11 +125,21 @@ function place(
     const elbow = edge + (out.side === 'left' ? 28 : -28)
     const path = paths.get(out.id)
     path?.setAttribute('d', `M${s.ax.toFixed(1)} ${s.ay.toFixed(1)} L${elbow.toFixed(1)} ${cy.toFixed(1)} L${edge.toFixed(1)} ${cy.toFixed(1)}`)
-    path?.setAttribute('opacity', String(Math.min(1, s.alpha)))
+    setShown(path, Math.min(1, s.alpha) * LINE_ALPHA)
     const dot = dots.get(out.id)
     dot?.setAttribute('cx', s.ax.toFixed(1))
     dot?.setAttribute('cy', s.ay.toFixed(1))
-    dot?.setAttribute('opacity', String(Math.min(1, s.alpha)))
+    setShown(dot, Math.min(1, s.alpha))
   }
-  for (const [id, p] of paths) if (!state.has(id)) { p.setAttribute('opacity', '0'); dots.get(id)?.setAttribute('opacity', '0') }
+  for (const [id, p] of paths) if (!state.has(id)) { setShown(p, 0); setShown(dots.get(id), 0) }
+}
+
+const LINE_ALPHA = 0.85 // how strong a leader line is at full visibility (was a CSS rule, which beat the opacity attribute and left hidden lines on screen)
+
+/** Style, not attribute: a stylesheet rule outranks an SVG presentation attribute. Fully faded means not drawn at all. */
+function setShown(el: Element | null | undefined, alpha: number): void {
+  if (!el) return
+  const st = (el as SVGElement).style
+  st.opacity = String(alpha)
+  st.visibility = alpha > 0.005 ? 'visible' : 'hidden'
 }

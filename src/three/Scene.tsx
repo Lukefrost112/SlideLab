@@ -1,7 +1,7 @@
 import type { FrameInsets } from './rig/types.ts'
 import { Canvas, useThree } from '@react-three/fiber'
 import type { RootState } from '@react-three/fiber'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Box3, Vector2, Vector3 } from 'three'
 import type { Object3D, PerspectiveCamera } from 'three'
@@ -11,10 +11,12 @@ import { usePreview, useStageScale } from '../core/preview.ts'
 import { registerScene } from '../core/scenes.ts'
 import { describeRig } from './describe.ts'
 import { Overlay } from './Overlay.tsx'
+import { debugOn, forcedLevel, Governor, guessLevel, SETTINGS } from './quality.ts'
+import type { Level } from './quality.ts'
 import { SceneRuntime, SceneRuntimeContext } from './runtime.ts'
 import type { Box, SceneInfo } from '../core/types.ts'
 
-const MAX_RATIO = 2 // drawing-buffer pixels per stage pixel, at most
+const LIVE = () => clock.mode === 'live'
 
 // A 3D canvas that draws only when the lab clock says so, which is what makes it seekable.
 
@@ -34,6 +36,10 @@ export function Scene(props: SceneProps) {
   const runtime = useRef<SceneRuntime>(null)
   runtime.current ??= new SceneRuntime()
   runtime.current.frame = props.frame
+  // Live use may start cheaper and step down; every manual-clock path (inspect, export, tests) is `high` and never changes.
+  const [level, setLevel] = useState<Level>(() => (LIVE() ? (forcedLevel() ?? guessLevel('', navigator.userAgent, navigator.hardwareConcurrency || 4)) : 'high'))
+  const antialias = useRef(level === 'high' || level === 'medium')
+  runtime.current.level = level
   const ready = useRef<Promise<void>>(null)
   // ready() must wait for the canvas to exist: it measures its container first, so it appears a frame or two late.
   if (!preview && !ready.current) {
@@ -48,18 +54,21 @@ export function Scene(props: SceneProps) {
       <Canvas
         frameloop="never"
         camera={camera}
-        gl={{ antialias: true, preserveDrawingBuffer: true, stencil: true }}
+        // The drawing buffer is kept only where something reads it back (inspect, export); live, the browser keeps showing the last picture
+        // by itself, which is what lets a resting model cost nothing. Smoothing of edges is chosen at the start: it cannot change later.
+        gl={{ antialias: antialias.current, preserveDrawingBuffer: !LIVE(), stencil: true, powerPreference: 'high-performance' }}
         // The canvas is laid out at stage size and R3F reads that size from the layout (offsetWidth), not from getBoundingClientRect,
         // which the stage's CSS scale changes (and which lags a resize behind). What follows the real screen is the number of pixels
         // drawn: sharp when the stage is shown larger or on a dense screen, at most 2x the stage.
         resize={{ offsetSize: true }}
-        dpr={Math.min(MAX_RATIO, scale * (window.devicePixelRatio || 1))}
+        dpr={Math.min(SETTINGS[level].dpr, scale * (window.devicePixelRatio || 1))}
         onCreated={() => created.current?.()}
       >
-        <Bridge src={props.labsrc ?? ''} runtime={runtime.current} />
+        <Bridge src={props.labsrc ?? ''} runtime={runtime.current} onLevel={setLevel} />
         {props.children}
       </Canvas>
       <Overlay runtime={runtime.current} />
+      {debugOn() && LIVE() ? <pre data-lab3d-debug style={{ position: 'absolute', left: 8, bottom: 8, margin: 0, padding: '6px 10px', font: '14px/1.3 monospace', color: '#cfe', background: 'rgba(0,0,0,0.7)', pointerEvents: 'none', whiteSpace: 'pre' }} /> : null}
     </div>
     </SceneRuntimeContext.Provider>
   )
@@ -140,33 +149,113 @@ function attachPointer(canvas: HTMLCanvasElement, runtime: SceneRuntime): () => 
 }
 
 /** Inside the canvas: hook the scene up to the clock and to the probe. */
-function Bridge(props: { src: string; runtime: SceneRuntime }) {
+function Bridge(props: { src: string; runtime: SceneRuntime; onLevel: (l: Level) => void }) {
   const get = useThree((s) => s.get)
   useEffect(() => {
     const { runtime } = props
-    const off = clock.addRenderer({
-      draw: (ms) => {
-        // Bring the rigs to their state at this time, then draw, then place the DOM that depends on the picture.
-        // A fault in one scene is reported (once per message) and must not stop the clock for the whole deck.
-        try {
-          runtime.update(ms)
-          get().advance(ms / 1000)
-          runtime.after(ms)
-        } catch (e) {
-          const msg = e instanceof Error ? `${e.message}\n${e.stack ?? ''}` : String(e)
-          if (!reported.has(msg)) { reported.add(msg); console.error('3D scene draw failed:', msg) }
+    const live = LIVE()
+    const state = get()
+    const canvas = state.gl.domElement
+    const debug = debugOn() && live
+    // One counter for the whole frame, however many passes it has (shadows, caps, the id picture).
+    state.gl.info.autoReset = false
+
+    const forced = live ? forcedLevel() : null
+    const setLevel = (l: Level) => {
+      if (runtime.level === l) return
+      runtime.level = l
+      props.onLevel(l)
+      for (const r of runtime.rigs) r.setQuality(l)
+      runtime.forceDraw()
+    }
+    const governor = new Governor(runtime.level, forced !== null, setLevel)
+    if (live && !forced) {
+      const ext = state.gl.getContext().getExtension('WEBGL_debug_renderer_info')
+      const name = ext ? String(state.gl.getContext().getParameter(ext.UNMASKED_RENDERER_WEBGL)) : ''
+      const guess = guessLevel(name, navigator.userAgent, navigator.hardwareConcurrency || 4)
+      if (guess !== 'high' && runtime.level === 'high') { governor.level = guess; setLevel(guess) }
+    }
+    runtime.swap = (apply) => {
+      canvas.style.transition = 'opacity 120ms'
+      canvas.style.opacity = '0'
+      setTimeout(() => {
+        apply()
+        runtime.forceDraw()
+        requestAnimationFrame(() => requestAnimationFrame(() => { canvas.style.opacity = '1' }))
+      }, 130)
+    }
+
+    let lastDrawn = -1
+    const stats = runtime.stats
+    const draw = (ms: number) => {
+      const size = `${canvas.width}x${canvas.height}`
+      if (live) {
+        const dom = runtime.domChanged()
+        if (!runtime.needsDraw(size)) {
+          // A model at rest costs nothing: no update, no render, no id picture. Labels that are fading are DOM only.
+          stats.skipped++
+          if (dom) guard(() => runtime.after(ms))
+          return
         }
-      },
-    })
+      }
+      const t0 = performance.now()
+      state.gl.info.reset()
+      let t1 = t0, t2 = t0
+      guard(() => {
+        runtime.update(ms) // bring the rigs to their state at this time, then draw, then place the DOM that depends on the picture
+        t1 = performance.now()
+        get().advance(ms / 1000)
+        t2 = performance.now()
+        runtime.after(ms)
+      })
+      const t3 = performance.now()
+      runtime.drawn(size)
+      stats.frames++
+      stats.calls = state.gl.info.render.calls
+      stats.triangles = state.gl.info.render.triangles
+      stats.update = t1 - t0; stats.main = t2 - t1; stats.after = t3 - t2; stats.total = t3 - t0
+      stats.id = 0
+      for (const r of runtime.rigs) { stats.id += r.idMs; r.idMs = 0 }
+      if (lastDrawn >= 0) stats.gap = t0 - lastDrawn
+      lastDrawn = t0
+      if (live) governor.tick(t0, runtime.moving())
+      if (debug) {
+        const el = canvas.parentElement?.querySelector('[data-lab3d-debug]')
+        if (el) el.textContent = `level ${runtime.level}${forced ? ' (forced)' : ''}  dpr ${state.gl.getPixelRatio().toFixed(2)}\nframe ${stats.gap.toFixed(1)} ms  cpu ${stats.total.toFixed(1)} (update ${stats.update.toFixed(1)}, draw ${stats.main.toFixed(1)}, labels ${stats.after.toFixed(1)}, id ${stats.id.toFixed(1)})\n${stats.calls} calls  ${(stats.triangles / 1000).toFixed(0)}k triangles  drawn ${stats.frames}  skipped ${stats.skipped}`
+      }
+    }
+    const off = clock.addRenderer({ draw })
     const unregister = registerScene(() => describe(get(), props.src, runtime))
-    const live = clock.mode === 'live' ? attachPointer(get().gl.domElement, runtime) : () => {}
+    const detach = live ? attachPointer(canvas, runtime) : () => {}
+
+    // The page can be covered, hidden or have its graphics context taken away: show the picture again when it comes back.
+    const lost = (e: Event) => e.preventDefault()
+    const restored = () => { for (const r of runtime.rigs) r.contextRestored(); runtime.forceDraw() }
+    const visible = () => { if (document.visibilityState === 'visible') runtime.forceDraw() }
+    canvas.addEventListener('webglcontextlost', lost)
+    canvas.addEventListener('webglcontextrestored', restored)
+    document.addEventListener('visibilitychange', visible)
+    if (debug || live) (window as unknown as { __lab3d?: SceneRuntime }).__lab3d = runtime
     return () => {
       off()
       unregister()
-      live()
+      detach()
+      canvas.removeEventListener('webglcontextlost', lost)
+      canvas.removeEventListener('webglcontextrestored', restored)
+      document.removeEventListener('visibilitychange', visible)
     }
   }, [get, props.src, props.runtime])
   return null
+}
+
+/** A fault in one scene is reported (once per message) and must not stop the clock for the whole deck. */
+function guard(fn: () => void): void {
+  try {
+    fn()
+  } catch (e) {
+    const msg = e instanceof Error ? `${e.message}\n${e.stack ?? ''}` : String(e)
+    if (!reported.has(msg)) { reported.add(msg); console.error('3D scene draw failed:', msg) }
+  }
 }
 
 /** Camera and named objects with their on-screen boxes, in stage pixels. */

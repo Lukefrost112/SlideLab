@@ -5,6 +5,7 @@ import type { Object3D, Scene, Texture, WebGLRenderer } from 'three'
 import { HorizontalBlurShader } from 'three/addons/shaders/HorizontalBlurShader.js'
 import { VerticalBlurShader } from 'three/addons/shaders/VerticalBlurShader.js'
 import { buildEnvironment, lightingSpec } from './lighting.ts'
+import type { QualitySettings } from '../quality.ts'
 import type { LightingName } from './lighting.ts'
 
 // The studio around a model: environment light, one soft key light that shadows the parts, and a soft contact shadow on the floor.
@@ -15,6 +16,10 @@ export class Studio {
   private env: Texture
   private light: DirectionalLight
   private contact: ContactShadow | null = null
+  private lighting: LightingName
+  private shadowsOn: boolean
+  private contactEvery = 0
+  private lastContact = -Infinity
   private was: { tone: number; exposure: number; shadows: boolean; type: number; auto: boolean }
 
   private gl: WebGLRenderer
@@ -23,6 +28,8 @@ export class Studio {
   constructor(gl: WebGLRenderer, scene: Scene, bounds: Box3, opts: StudioOptions) {
     this.gl = gl
     this.scene = scene
+    this.lighting = opts.lighting
+    this.shadowsOn = opts.shadows
     const spec = lightingSpec(opts.lighting)
     this.was = { tone: gl.toneMapping, exposure: gl.toneMappingExposure, shadows: gl.shadowMap.enabled, type: gl.shadowMap.type, auto: gl.shadowMap.autoUpdate }
     gl.toneMapping = NeutralToneMapping
@@ -63,12 +70,43 @@ export class Studio {
     this.dirty = true
   }
 
-  /** Draw what has to be drawn before the picture itself. */
-  prepare(hidden: () => Object3D[]): void {
+  /**
+   * Draw what has to be drawn before the picture itself. While parts move, a lower quality level draws the soft floor shadow less often
+   * (`contactEvery`, ms) and, at the lowest, only when the move has ended: the shadow follows a little late instead of costing a pass per frame.
+   */
+  prepare(moving: boolean, now: number, hidden: () => Object3D[]): void {
     if (!this.dirty) return
+    if (moving && this.contactEvery > 0 && now - this.lastContact < this.contactEvery) {
+      if (this.light.castShadow && this.contactEvery < Infinity) this.gl.shadowMap.needsUpdate = true
+      return // stays dirty: drawn on a later frame
+    }
     this.dirty = false
+    this.lastContact = now
     if (this.light.castShadow) this.gl.shadowMap.needsUpdate = true
     this.contact?.render(this.scene, hidden())
+  }
+
+  /** Live use: shadow size (0 = none) and how often the floor shadow is redrawn. */
+  setQuality(q: QualitySettings): void {
+    this.contactEvery = q.contactEvery
+    if (this.shadowsOn) {
+      const on = q.shadowMap > 0
+      this.light.castShadow = on
+      if (on && this.light.shadow.mapSize.x !== q.shadowMap) {
+        this.light.shadow.mapSize.set(q.shadowMap, q.shadowMap)
+        this.light.shadow.map?.dispose()
+        this.light.shadow.map = null
+      }
+    }
+    this.dirty = true
+  }
+
+  /** After a lost context: the environment lived on the GPU only. */
+  rebuild(): void {
+    this.env = buildEnvironment(this.gl, this.lighting)
+    this.scene.environment = this.env
+    this.contact?.resetTargets()
+    this.dirty = true
   }
 
   dispose(): void {
@@ -185,6 +223,9 @@ class ContactShadow {
     gl.render(this.blurPlane, this.camera)
     this.blurPlane.visible = false
   }
+
+  /** Render targets are made again by the next render after a lost context; their old contents are gone. */
+  resetTargets(): void {}
 
   dispose(): void {
     this.scene.remove(this.group)
