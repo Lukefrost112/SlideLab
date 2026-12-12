@@ -1,0 +1,197 @@
+import { describe, expect, it } from 'vitest'
+import { PointerTrail } from '../../src/effects/show/pointer.ts'
+import { bakeFlight, dotOrder, dotProgress, fitModel, formulaPoints, inkPixels, NO_SPIN, pushAt, r2, sampleInk, samplePicture, sampleObject3D, sampleTriangles, yawAt } from '../../src/effects/show/sample.ts'
+import { random } from '../../src/core/random.ts'
+import type { Cloud } from '../../src/effects/show/sample.ts'
+
+// A unit cube as a triangle soup (12 triangles), side 2, centred.
+function cube(): Float32Array {
+  const v = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]]
+  const f = [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [3, 6, 2], [3, 7, 6], [0, 4, 7], [0, 7, 3], [1, 2, 6], [1, 6, 5]]
+  return new Float32Array(f.flatMap((t) => t.flatMap((i) => v[i]!)))
+}
+
+describe('sampleTriangles', () => {
+  it('is the same for the same seed and different for another', () => {
+    const a = sampleTriangles({ pos: cube() }, 500, 3)
+    const b = sampleTriangles({ pos: cube() }, 500, 3)
+    const c = sampleTriangles({ pos: cube() }, 500, 4)
+    expect([...a.points]).toEqual([...b.points])
+    expect([...a.points]).not.toEqual([...c.points])
+  })
+  it('puts every point on the surface of the cube, with a unit normal', () => {
+    const m = sampleTriangles({ pos: cube() }, 2000, 1)
+    for (let i = 0; i < 2000; i++) {
+      const [x, y, z] = [m.points[i * 3]!, m.points[i * 3 + 1]!, m.points[i * 3 + 2]!]
+      expect(Math.max(Math.abs(x), Math.abs(y), Math.abs(z))).toBeCloseTo(1, 4)
+      expect(Math.hypot(m.normals[i * 3]!, m.normals[i * 3 + 1]!, m.normals[i * 3 + 2]!)).toBeCloseTo(1, 4)
+    }
+  })
+  it('spreads over the six faces in proportion to area, also for a short run (the first N are an even sample)', () => {
+    for (const n of [600, 6000]) {
+      const m = sampleTriangles({ pos: cube() }, n, 2)
+      const faces = new Array(6).fill(0)
+      for (let i = 0; i < n; i++) {
+        const p = [m.points[i * 3]!, m.points[i * 3 + 1]!, m.points[i * 3 + 2]!]
+        const k = p.findIndex((c) => Math.abs(Math.abs(c) - 1) < 1e-4)
+        faces[k * 2 + (p[k]! > 0 ? 1 : 0)]++
+      }
+      for (const c of faces) expect(Math.abs(c / n - 1 / 6)).toBeLessThan(0.03)
+    }
+  })
+  it('carries each triangle colour', () => {
+    const pos = cube()
+    const colors = new Float32Array(12 * 3)
+    for (let i = 0; i < 12; i++) colors.set(i < 6 ? [1, 0, 0] : [0, 0, 1], i * 3)
+    const m = sampleTriangles({ pos, colors }, 300, 1)
+    for (let i = 0; i < 300; i++) expect(m.colors[i * 3]! + m.colors[i * 3 + 2]!).toBeCloseTo(1, 5)
+  })
+  it('explains an empty input', () => {
+    expect(() => sampleTriangles({ pos: new Float32Array(0) }, 10)).toThrow(/no triangles/)
+  })
+})
+
+describe('sampleObject3D', () => {
+  it('reads meshes with their transforms and material colours, and rejects anything else', () => {
+    const geo = { attributes: { position: { count: 3, getX: (i: number) => [0, 1, 0][i]!, getY: (i: number) => [0, 0, 1][i]!, getZ: () => 0 } }, index: null }
+    const mesh = { isMesh: true, visible: true, geometry: geo, material: { color: { r: 1, g: 0.5, b: 0 } }, matrixWorld: { elements: [2, 0, 0, 0, 0, 2, 0, 0, 0, 0, 2, 0, 5, 0, 0, 1] }, traverse(fn: (o: unknown) => void) { fn(this) } }
+    const root = { traverse(fn: (o: unknown) => void) { fn(root); fn(mesh) } }
+    const m = sampleObject3D(root, 50, { seed: 1 })
+    for (let i = 0; i < 50; i++) {
+      expect(m.points[i * 3]!).toBeGreaterThanOrEqual(5 - 1e-5)
+      expect(m.points[i * 3]!).toBeLessThanOrEqual(7 + 1e-5)
+      expect(m.colors[i * 3 + 1]!).toBeCloseTo(0.5, 5)
+    }
+    expect(() => sampleObject3D({}, 5)).toThrow(/Object3D/)
+  })
+})
+
+describe('fitModel', () => {
+  it('centres, scales to the height and flips y', () => {
+    const f = fitModel({ points: new Float32Array([0, 0, 0, 2, 4, 0, 1, 2, 3]) }, 100)
+    expect(f.scale).toBeCloseTo(25)
+    expect(f.points[1]).toBeCloseTo(50) // lowest point is at the bottom on screen
+    expect(f.points[4]).toBeCloseTo(-50)
+  })
+  it('respects a maximum width and refuses a flat model', () => {
+    const f = fitModel({ points: new Float32Array([0, 0, 0, 10, 1, 0]) }, 100, 20)
+    expect(f.scale).toBeCloseTo(2)
+    expect(() => fitModel({ points: new Float32Array([0, 1, 0, 1, 1, 0]) }, 10)).toThrow(/height/)
+  })
+})
+
+describe('ink and pictures', () => {
+  const rgba = (w: number, h: number, ink: (x: number, y: number) => boolean) => {
+    const d = new Uint8ClampedArray(w * h * 4)
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (ink(x, y)) d.set([255, 128, 0, 255], (y * w + x) * 4)
+    return d
+  }
+  it('samples only inside the ink', () => {
+    const d = rgba(40, 20, (x) => x >= 10 && x < 20)
+    const xy = sampleInk(inkPixels(d, 40, 20), 500, random(1))
+    for (let i = 0; i < 500; i++) {
+      expect(xy[i * 2]!).toBeGreaterThanOrEqual(10)
+      expect(xy[i * 2]!).toBeLessThan(20)
+    }
+    expect(() => sampleInk(inkPixels(rgba(4, 4, () => false), 4, 4), 5, random(1))).toThrow(/nothing/)
+  })
+  it('gives bright pixels more dots and takes their colour', () => {
+    const w = 20, h = 10
+    const d = new Uint8ClampedArray(w * h * 4)
+    for (let i = 0; i < w * h; i++) d.set(i % w < 10 ? [255, 255, 255, 255] : [20, 20, 20, 255], i * 4)
+    const p = samplePicture(d, w, h, 4000, random(2))
+    let left = 0
+    for (let i = 0; i < 4000; i++) if (p.xy[i * 2]! < 10) left++
+    expect(left / 4000).toBeGreaterThan(0.85)
+    expect(() => samplePicture(new Uint8ClampedArray(w * h * 4), w, h, 5, random(1))).toThrow(/empty/)
+  })
+})
+
+describe('the flight of a dot', () => {
+  it('has not left at mix 0 and has arrived at mix 1, for every start order', () => {
+    for (const o of [0, 0.3, 0.77, 1]) {
+      expect(dotProgress(0, o)).toBe(0)
+      expect(dotProgress(1, o)).toBe(1)
+    }
+  })
+  it('only goes forward', () => {
+    let last = 0
+    for (let m = 0; m <= 1.0001; m += 0.02) {
+      const e = dotProgress(m, 0.5)
+      expect(e).toBeGreaterThanOrEqual(last - 1e-9)
+      last = e
+    }
+  })
+  it('starts at once: after 15% of the time the first dots have moved visibly (no dead moment)', () => {
+    expect(dotProgress(0.15, 0)).toBeGreaterThan(0.2)
+  })
+  it('orders by where the dot is going, and reverses going back', () => {
+    expect(dotOrder(100, 1920, 0.5, 1)).toBeLessThan(dotOrder(1800, 1920, 0.5, 1))
+    expect(dotOrder(100, 1920, 0.5, -1)).toBeGreaterThan(dotOrder(1800, 1920, 0.5, -1))
+  })
+  const cloud = (xs: number[], spin = NO_SPIN): Cloud => {
+    const n = xs.length
+    const nrm = new Float32Array(n * 3)
+    for (let i = 0; i < n; i++) nrm[i * 3 + 2] = 1
+    const pos = new Float32Array(n * 3)
+    xs.forEach((x, i) => { pos[i * 3] = x; pos[i * 3 + 1] = x / 3 })
+    return { pos, nrm, col: new Uint8Array(n * 4).fill(128), spin }
+  }
+  it('bakes the ends exactly: mix 0 is the first cloud, mix 1 the second', () => {
+    const a = cloud([-300, -100, 50, 400])
+    const b = cloud([200, -50, 300, -400])
+    const rand = new Float32Array(16)
+    for (let i = 0; i < 16; i++) rand[i] = random(5)()
+    const o = { w: 1920, h: 1080, time: 1, dir: 1 as const, spread: 1 }
+    const z = bakeFlight(a, b, 0, rand, o)
+    const one = bakeFlight(a, b, 1, rand, o)
+    for (let i = 0; i < a.pos.length; i++) {
+      expect(z.pos[i]!).toBeCloseTo(a.pos[i]!, 3)
+      expect(one.pos[i]!).toBeCloseTo(b.pos[i]!, 3)
+    }
+  })
+  it('bakes a turning cloud at the angle of that moment', () => {
+    const spin = { yaw: 0.3, sway: 0.2, swayRate: 0.6, turn: 0 }
+    const a = cloud([100], spin)
+    a.pos[2] = 50
+    const rand = new Float32Array(4)
+    const z = bakeFlight(a, cloud([100]), 0, rand, { w: 1920, h: 1080, time: 2, dir: 1, spread: 1 })
+    const y = yawAt(spin, 2)
+    expect(z.pos[0]).toBeCloseTo(100 * Math.cos(y) + 50 * Math.sin(y), 3)
+  })
+})
+
+describe('formula shapes', () => {
+  it('are seeded and the right size', () => {
+    const a = formulaPoints('ring', 100, 1920, 1080, random(1))
+    const b = formulaPoints('ring', 100, 1920, 1080, random(1))
+    expect([...a]).toEqual([...b])
+    expect(a.length).toBe(300)
+  })
+  it('keeps a sphere on its shell', () => {
+    const p = formulaPoints('sphere', 200, 1920, 1080, random(1))
+    const r = Math.hypot(p[0]!, p[1]!, p[2]!)
+    for (let i = 0; i < 200; i++) expect(Math.hypot(p[i * 3]!, p[i * 3 + 1]!, p[i * 3 + 2]!)).toBeCloseTo(r, 3)
+  })
+})
+
+describe('pointer push', () => {
+  const at = (age: number) => new Float32Array([500, 500, age, 1])
+  it('pushes away, fades with age, and is gone for dots out of reach', () => {
+    const [x] = pushAt(550, 500, at(0.2), 1)
+    expect(x).toBeGreaterThan(0)
+    const later = pushAt(550, 500, at(1.5), 1)[0]
+    expect(later).toBeLessThan(x * 0.1)
+    expect(pushAt(900, 500, at(0.2), 1)).toEqual([0, 0, 0])
+  })
+  it('returns every dot to rest by itself: no push at all after the trail has aged', () => {
+    for (const d of [10, 60, 120, 180]) expect(Math.abs(pushAt(500 + d, 500, at(8), 1)[0])).toBeLessThan(0.5)
+  })
+  it('does not listen on the manual clock (inspect, export and video)', () => {
+    const t = new PointerTrail()
+    const stop = t.attach(document.body)
+    dispatchEvent(new PointerEvent('pointermove', { clientX: 10, clientY: 10 }))
+    expect(t.active).toBe(false)
+    stop()
+  })
+})

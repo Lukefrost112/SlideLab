@@ -1,225 +1,221 @@
 import type { CSSProperties, ReactElement } from 'react'
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { gsap } from 'gsap'
+import { clock } from '../core/clock.ts'
 import { trackAsset } from '../core/assets.ts'
 import { usePreview } from '../core/preview.ts'
 import { random } from '../core/random.ts'
 import { useStep } from '../core/steps.ts'
-import { attachSurface, compile, cssColor, loc } from './gl.ts'
+import { attachSurface, compile, cssColor, isSoftwareGL, loc } from './gl.ts'
 import type { Painter, PaintInfo } from './gl.ts'
 import { prefersReducedMotion } from './layerContext.ts'
+import { PointerTrail, TRAIL } from './show/pointer.ts'
+import { SWIRL, bakeFlight, yawAt } from './show/sample.ts'
+import type { Cloud } from './show/sample.ts'
+import { buildCloud, isPicture, isText, shapeKey, validateShape } from './show/shapes.ts'
+import type { BuildEnv, ParticleShape, TextLayout } from './show/shapes.ts'
 
-// Thousands of dots that gather into text, a drawn shape or a pattern, and fly to the next one when the step changes.
-// A dot's position is a function of its seeded start, its seeded target and one progress number, so the picture
-// is the same every time and a step can be reached by jumping.
+// Up to 100 000 dots on the GPU, with depth, size and light. They gather into text (several lines), a drawn shape, a picture
+// (the dots take its colours), a 3D model (points from sampleObject3D) or a chart, and fly to the next shape on the step.
+// A dot's place is a function of its seeded start, its seeded target and one progress number, so the picture is the same every time
+// and a step can be reached by jumping. The pointer pushes dots aside (live only; see show/pointer.ts), they come back by themselves.
 
-export type ParticleShape =
-  | 'scatter'
-  | 'grid'
-  | 'ring'
-  | 'wave'
-  | { text: string; /** Font size in px at 1920 wide. Shrinks to fit. */ size?: number; weight?: number; family?: string }
-  | { path: string; /** viewBox of the path, default 0 0 100 100. */ viewBox?: [number, number, number, number]; /** Draw the outline instead of filling. */ stroke?: boolean }
+export type { ParticleShape, TextShape, PathShape, PictureShape, ModelShape, ChartShape } from './show/shapes.ts'
 
 export interface ParticlesProps {
   /** Shape by step id, listed in step order. A step without an entry keeps the one before. */
   shapes: Record<string, ParticleShape>
-  /** Number of dots. Default 9000. */
+  /** Number of dots, up to 100 000. Default 24 000. Without a GPU about 5 000 are drawn. */
   count?: number
-  /** Dot size in px at 1920 wide. Default 4.2. */
+  /** Dot size in px at 1920 wide. Default 3.6. */
   size?: number
-  /** CSS colours the dots are picked from. Default: the theme's accent, accent 2 and text colours. */
+  /** CSS colours the dots are picked from: mostly the first. Default: the theme's text, accent and accent 2. */
   colors?: string[]
-  /** Seconds to move between shapes. Default 1.6. */
+  /** Seconds to move between shapes. Default 2. */
   duration?: number
   /** How far dots bow away from a straight line while travelling, 0 to 2. Default 1. */
   spread?: number
+  /** Strength of the perspective, 0 (flat) to 2. Default 1. */
+  depth?: number
+  /** Let the pointer push dots aside while presenting. Default true. */
+  play?: boolean
   seed?: number
   className?: string
   style?: CSSProperties
 }
 
+const MAX = 100000
+const NPTR = TRAIL
+
 const VS = `#version 300 es
-in vec2 aA; in vec2 aB; in vec4 aR;
+in vec3 aA; in vec3 aB; in vec3 nA; in vec3 nB; in vec4 cA; in vec4 cB; in vec4 aR;
 uniform vec2 uRes; uniform vec2 uLayout;
-uniform float uMix, uTime, uSize, uSpread;
-uniform vec3 uC0, uC1, uC2;
-out vec3 vCol; out float vAlpha;
+uniform float uMix, uTime, uSize, uSpread, uYawA, uYawB, uDir, uSizeK, uAlpha, uDepth;
+uniform int uPtrN;
+uniform vec4 uPtr[${NPTR}];
+out vec3 vCol; out float vAlpha; out float vLight; out float vShade; out float vHeat;
+vec3 yaw(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c); }
 void main() {
-  float t = clamp(uMix * 1.5 - aR.x * 0.5, 0., 1.);
-  float e = t * t * (3. - 2. * t);
-  vec2 d = aB - aA;
-  vec2 n = normalize(vec2(-d.y, d.x) + 1e-4);
-  vec2 p = mix(aA, aB, e);
-  p += n * sin(3.14159 * e) * (aR.y - .5) * min(length(d), 700.) * .6 * uSpread;
+  vec3 A = yaw(aA, uYawA), B = yaw(aB, uYawB);
+  vec3 NA = yaw(nA, uYawA), NB = yaw(nB, uYawB);
+  float order = .7 * clamp((aB.x + uLayout.x * .5) / uLayout.x, 0., 1.) + .3 * aR.x;
+  order = uDir > 0. ? order : 1. - order;
+  float t = clamp(uMix * 1.7 - order * .7, 0., 1.);
+  float e = .5 * (t * t * (3. - 2. * t)) + .5 * (1. - pow(1. - t, 3.));
+  vec2 d = B.xy - A.xy;
+  float len = length(d);
+  vec2 n2 = vec2(-d.y, d.x) / (len + 1e-4);
+  float arc = sin(3.14159 * e);
+  vec3 p = mix(A, B, e);
+  p.xy += n2 * arc * (aR.y - .5) * min(len, 700.) * .6 * uSpread;
+  float ang = ${SWIRL.toFixed(3)} * arc * (.6 + .4 * aR.y) * uSpread * uDir;
+  p.xy = mat2(cos(ang), sin(ang), -sin(ang), cos(ang)) * p.xy;
+  p.z += arc * (aR.z - .3) * 300.;
+  vec3 nrm = normalize(mix(NA, NB, e) + vec3(0., 0., 1e-4));
   float ph = aR.z * 6.2831;
-  float calm = 1. - sin(3.14159 * e) * .0;
-  p += vec2(sin(uTime * (.5 + aR.w * .7) + ph), cos(uTime * (.42 + aR.y * .6) + ph * 1.3)) * (1.2 + 3.2 * aR.w) * calm;
-  vec2 clip = (p / uLayout) * 2. - 1.;
-  gl_Position = vec4(clip.x, -clip.y, 0., 1.);
-  gl_PointSize = max(1., uSize * (.55 + aR.w * .85) * (uRes.x / uLayout.x));
-  vCol = aR.y < .62 ? uC0 : (aR.y < .86 ? uC1 : uC2);
-  vAlpha = .5 + .5 * aR.x;
+  p.xy += vec2(sin(uTime * (.5 + aR.w * .7) + ph), cos(uTime * (.42 + aR.y * .6) + ph * 1.3)) * (.5 + 1.6 * aR.w);
+  vec2 P0 = p.xy + uLayout * .5;
+  vec3 push = vec3(0.);
+  float heat = 0.;
+  for (int i = 0; i < ${NPTR}; i++) {
+    if (i >= uPtrN) break;
+    vec4 s = uPtr[i];
+    vec2 dd = P0 - s.xy;
+    float dist = length(dd);
+    if (dist < 190.) {
+      float f = (1. - dist / 190.); f *= f;
+      float amp = s.w * exp(-s.z * 2.4) * (1. - exp(-s.z * 30.));
+      push.xy += dd / (dist + 1e-3) * f * amp * 110.;
+      push.z += f * amp * 176.;
+      heat += f * amp;
+    }
+  }
+  p += push;
+  float persp = 2400. / (2400. - p.z * uDepth);
+  vec2 xy = p.xy * persp;
+  gl_Position = vec4(xy.x / (uLayout.x * .5), -xy.y / (uLayout.y * .5), 0., 1.);
+  float mul = mix(cA.a, cB.a, e) * 2.;
+  gl_PointSize = max(1.5, uSize * (.6 + .8 * aR.w) * mul * persp * uSizeK * (1. + heat * .8) * (uRes.x / uLayout.x));
+  vCol = mix(cA.rgb, cB.rgb, e);
+  vec3 L = normalize(vec3(-.45, -.55, .7));
+  vLight = .3 + 1.05 * pow(max(dot(nrm, L), 0.), .8) + .35 * pow(1. - abs(nrm.z), 2.);
+  vShade = smoothstep(-.02, .18, nrm.z) * mix(.7, 1.1, clamp(p.z / 500. + .5, 0., 1.));
+  vHeat = min(1., heat);
+  vAlpha = (.88 + .12 * aR.x) * uAlpha;
 }`
 
 const FS = `#version 300 es
 precision highp float;
-in vec3 vCol; in float vAlpha;
+in vec3 vCol; in float vAlpha; in float vLight; in float vShade; in float vHeat;
 out vec4 outColor;
 void main() {
-  float d = length(gl_PointCoord - .5) * 2.;
-  float a = smoothstep(1., .6, d) * vAlpha;
-  outColor = vec4(vCol * a, a);
+  vec2 q = gl_PointCoord * 2. - 1.;
+  float r2 = dot(q, q);
+  if (r2 > 1.) discard;
+  vec3 n = vec3(q.x, -q.y, sqrt(1. - r2));
+  vec3 L = normalize(vec3(-.45, -.55, .7));
+  float diff = max(dot(n, L), 0.);
+  float spec = pow(max(dot(reflect(-L, n), vec3(0., 0., 1.)), 0.), 22.);
+  vec3 c = vCol * (.62 + .45 * diff) * vLight * vShade + vec3(spec) * .3 * vShade;
+  c = mix(c, vec3(1., .93, .78), vHeat * .45);
+  float a = (1. - smoothstep(.7, 1., sqrt(r2))) * vAlpha;
+  outColor = vec4(c * a, a);
 }`
 
-interface State {
-  from: Float32Array
-  to: Float32Array
-  /** Baked target of the move in progress, so that an interrupted move continues from where the dots are. */
+interface Live {
+  from: Cloud
+  to: Cloud
   mix: number
-  tween: gsap.core.Tween | null
-}
-
-function sampleShape(shape: ParticleShape, w: number, h: number, n: number, seed: string): Float32Array {
-  const out = new Float32Array(n * 2)
-  const rng = random(`${seed}:${typeof shape === 'string' ? shape : JSON.stringify(shape)}`)
-  const put = (i: number, x: number, y: number) => {
-    out[i * 2] = x
-    out[i * 2 + 1] = y
-  }
-  if (typeof shape === 'string') {
-    for (let i = 0; i < n; i++) {
-      const u = rng()
-      const v = rng()
-      if (shape === 'scatter') put(i, u * w, v * h)
-      else if (shape === 'grid') {
-        const cols = Math.ceil(Math.sqrt((n * w) / h))
-        put(i, (((i % cols) + 0.5) / cols) * w, ((Math.floor(i / cols) + 0.5) / Math.ceil(n / cols)) * h)
-      } else if (shape === 'ring') {
-        const a = u * Math.PI * 2
-        const r = Math.min(w, h) * (0.36 + (v - 0.5) * 0.03)
-        put(i, w / 2 + Math.cos(a) * r, h / 2 + Math.sin(a) * r)
-      } else if (shape === 'wave') {
-        const x = u * w
-        put(i, x, h / 2 + Math.sin((x / w) * Math.PI * 4) * h * 0.18 + (v - 0.5) * h * 0.22 * Math.sin((x / w) * Math.PI))
-      } else throw new Error(`<Particles> shape "${shape}" is not one of scatter, grid, ring, wave (or { text } or { path })`)
-    }
-    return out
-  }
-  // Text and paths are drawn on a small canvas; the dots are picked from the pixels that got ink.
-  const scale = 0.5
-  const cw = Math.max(8, Math.round(w * scale))
-  const ch = Math.max(8, Math.round(h * scale))
-  const c = document.createElement('canvas')
-  c.width = cw
-  c.height = ch
-  const g = c.getContext('2d', { willReadFrequently: true })!
-  g.fillStyle = g.strokeStyle = '#fff'
-  if ('text' in shape) {
-    const lines = shape.text.split('\n')
-    const family = shape.family ?? 'Inter'
-    let size = (shape.size ?? 300) * scale
-    const font = (s: number) => `${shape.weight ?? 800} ${s}px ${family}`
-    g.font = font(size)
-    const widest = Math.max(...lines.map((l) => g.measureText(l).width))
-    if (widest > cw * 0.9) size *= (cw * 0.9) / widest
-    g.font = font(size)
-    g.textAlign = 'center'
-    g.textBaseline = 'middle'
-    const lh = size * 1.0
-    lines.forEach((l, i) => g.fillText(l, cw / 2, ch / 2 + (i - (lines.length - 1) / 2) * lh))
-  } else {
-    const [vx, vy, vw, vh] = shape.viewBox ?? [0, 0, 100, 100]
-    const k = Math.min((cw * 0.8) / vw, (ch * 0.8) / vh)
-    g.translate(cw / 2 - (vx + vw / 2) * k, ch / 2 - (vy + vh / 2) * k)
-    g.scale(k, k)
-    const p = new Path2D(shape.path)
-    if (shape.stroke) {
-      g.lineWidth = 3 / k * scale * 2
-      g.stroke(p)
-    } else g.fill(p)
-  }
-  const px = g.getImageData(0, 0, cw, ch).data
-  const ink: number[] = []
-  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) if (px[(y * cw + x) * 4 + 3]! > 128) ink.push(x, y)
-  if (ink.length === 0) throw new Error('<Particles>: the shape drew nothing (is the text empty, or the path outside its viewBox?)')
-  const m = ink.length / 2
-  for (let i = 0; i < n; i++) {
-    const k = Math.floor(rng() * m)
-    put(i, (ink[k * 2]! + rng()) / scale, (ink[k * 2 + 1]! + rng()) / scale)
-  }
-  return out
+  dir: 1 | -1
+  alpha: number
+  sizeK: number
+  /** Seconds on the surface clock at the latest paint, for baking. */
+  time: number
+  trail: PointerTrail
 }
 
 class ParticlePainter implements Painter {
   private prog: WebGLProgram | null = null
   private vao: WebGLVertexArrayObject | null = null
   private bufs: WebGLBuffer[] = []
-  private uploaded: { from: Float32Array | null; to: Float32Array | null } = { from: null, to: null }
-  private palette: [number, number, number][]
+  private up: Cloud[] = []
   private canvas: HTMLCanvasElement
-  private st: State
-  private n: number
+  private st: Live
   private size: number
   private spread: number
+  private depth: number
   private rand: Float32Array
-  constructor(canvas: HTMLCanvasElement, st: State, n: number, size: number, spread: number, colors: string[], rand: Float32Array) {
+  private draw: number
+  constructor(canvas: HTMLCanvasElement, st: Live, size: number, spread: number, depth: number, rand: Float32Array, draw: number) {
     this.canvas = canvas
     this.st = st
-    this.n = n
     this.size = size
     this.spread = spread
+    this.depth = depth
     this.rand = rand
-    this.palette = colors.map((c) => cssColor(c, canvas))
+    this.draw = draw
   }
   init(gl: WebGL2RenderingContext): void {
     this.prog = compile(gl, VS, FS)
     this.vao = gl.createVertexArray()
     gl.bindVertexArray(this.vao)
-    const attr = (name: string, size: number, data: Float32Array) => {
+    const mk = (name: string, size: number, type: number, norm: boolean, data: ArrayBufferView) => {
       const b = gl.createBuffer()!
       this.bufs.push(b)
       gl.bindBuffer(gl.ARRAY_BUFFER, b)
       gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW)
       const l = gl.getAttribLocation(this.prog!, name)
       gl.enableVertexAttribArray(l)
-      gl.vertexAttribPointer(l, size, gl.FLOAT, false, 0, 0)
-      return b
+      gl.vertexAttribPointer(l, size, type, norm, 0, 0)
     }
-    attr('aA', 2, this.st.from)
-    attr('aB', 2, this.st.to)
-    attr('aR', 4, this.rand)
-    this.uploaded = { from: this.st.from, to: this.st.to }
+    const { from, to } = this.st
+    mk('aA', 3, gl.FLOAT, false, from.pos)
+    mk('aB', 3, gl.FLOAT, false, to.pos)
+    mk('nA', 3, gl.FLOAT, false, from.nrm)
+    mk('nB', 3, gl.FLOAT, false, to.nrm)
+    mk('cA', 4, gl.UNSIGNED_BYTE, true, from.col)
+    mk('cB', 4, gl.UNSIGNED_BYTE, true, to.col)
+    mk('aR', 4, gl.FLOAT, false, this.rand)
+    this.up = [from, to]
+  }
+  private sync(gl: WebGL2RenderingContext, slot: 0 | 1, c: Cloud): void {
+    if (this.up[slot] === c) return
+    const set = (i: number, data: ArrayBufferView) => {
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.bufs[i]!)
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW)
+    }
+    set(slot === 0 ? 0 : 1, c.pos)
+    set(slot === 0 ? 2 : 3, c.nrm)
+    set(slot === 0 ? 4 : 5, c.col)
+    this.up[slot] = c
   }
   paint(gl: WebGL2RenderingContext, info: PaintInfo): void {
     if (!this.prog) return
+    const st = this.st
+    st.time = info.time
     gl.useProgram(this.prog)
     gl.bindVertexArray(this.vao)
-    if (this.uploaded.from !== this.st.from) {
-      gl.bindBuffer(gl.ARRAY_BUFFER, this.bufs[0]!)
-      gl.bufferData(gl.ARRAY_BUFFER, this.st.from, gl.DYNAMIC_DRAW)
-      this.uploaded.from = this.st.from
-    }
-    if (this.uploaded.to !== this.st.to) {
-      gl.bindBuffer(gl.ARRAY_BUFFER, this.bufs[1]!)
-      gl.bufferData(gl.ARRAY_BUFFER, this.st.to, gl.DYNAMIC_DRAW)
-      this.uploaded.to = this.st.to
-    }
+    this.sync(gl, 0, st.from)
+    this.sync(gl, 1, st.to)
     const u = (n: string) => loc(gl, this.prog!, n)
     gl.uniform2f(u('uRes'), info.w, info.h)
     gl.uniform2f(u('uLayout'), this.canvas.offsetWidth, this.canvas.offsetHeight)
-    gl.uniform1f(u('uMix'), this.st.mix)
+    gl.uniform1f(u('uMix'), st.mix)
     gl.uniform1f(u('uTime'), info.time)
     gl.uniform1f(u('uSize'), this.size)
     gl.uniform1f(u('uSpread'), this.spread)
-    const pal = this.palette
-    for (let i = 0; i < 3; i++) {
-      const c = pal[i % pal.length]!
-      gl.uniform3f(u(`uC${i}`), c[0], c[1], c[2])
-    }
+    gl.uniform1f(u('uDepth'), this.depth)
+    gl.uniform1f(u('uYawA'), yawAt(st.from.spin, info.time))
+    gl.uniform1f(u('uYawB'), yawAt(st.to.spin, info.time))
+    gl.uniform1f(u('uDir'), st.dir)
+    gl.uniform1f(u('uSizeK'), st.sizeK)
+    gl.uniform1f(u('uAlpha'), st.alpha)
+    const tr = st.trail.samples(clock.ms)
+    gl.uniform1i(u('uPtrN'), tr.count)
+    if (tr.count > 0) gl.uniform4fv(u('uPtr[0]'), tr.data.subarray(0, tr.count * 4))
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
-    gl.drawArrays(gl.POINTS, 0, this.n)
+    gl.drawArrays(gl.POINTS, 0, this.draw)
     gl.disable(gl.BLEND)
   }
   dispose(gl: WebGL2RenderingContext): void {
@@ -233,102 +229,185 @@ class ParticlePainter implements Painter {
 
 const FILL: CSSProperties = { position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block' }
 
+interface Engine {
+  key: string
+  built: Map<string, { cloud: Cloud; text?: TextLayout; label?: string }>
+  w: number
+  h: number
+  rand: Float32Array
+  live: Live
+  tween: gsap.core.Tween | null
+  sharpen: { v: number }
+  sharpTween: gsap.core.Tween | null
+  alphaTween: gsap.core.Tween | null
+  spread: number
+  /** Direction of the flight in progress, for baking. */
+  flightDir: 1 | -1
+}
+
+async function loadImages(shapes: Record<string, ParticleShape>): Promise<Map<string, HTMLImageElement>> {
+  const out = new Map<string, HTMLImageElement>()
+  await Promise.all(
+    Object.values(shapes).map(async (s) => {
+      if (!isPicture(s) || typeof s.image !== 'string' || out.has(s.image)) return
+      const img = new Image()
+      img.src = s.image
+      await img.decode()
+      out.set(s.image, img)
+    }),
+  )
+  return out
+}
+
 export function Particles(props: ParticlesProps): ReactElement {
   const preview = usePreview()
-  const { shapes, count = 9000, size = 4.2, duration = 1.6, spread = 1, seed = 1, className, style } = props
+  const { shapes, duration = 2, spread = 1, depth = 1, play = true, seed = 1, className, style } = props
+  const count = Math.max(100, Math.min(MAX, Math.round(props.count ?? 24000)))
+  const size = props.size ?? 3.6
   const colors = props.colors ?? ['var(--color-fg)', 'var(--color-accent)', 'var(--color-accent-2)']
   const keys = Object.keys(shapes)
   if (keys.length === 0) throw new Error('<Particles shapes> needs at least one entry, for example { intro: "scatter", done: { text: "Hi" } }')
+  for (const k of keys) validateShape(shapes[k]!)
   const step = useStep()
-  // The shape of the current step: the last listed step that has been reached (list them in step order).
   let current = keys[0]!
   for (const k of keys) if (step.reached(k)) current = k
   const ref = useRef<HTMLCanvasElement>(null)
-  const st = useRef<State | null>(null)
-  const live = useRef<{ key: string; targets: Map<string, Float32Array>; w: number; h: number; rand: Float32Array } | null>(null)
+  const eng = useRef<Engine | null>(null)
+  const layer = useRef<HTMLDivElement>(null)
+  const currentRef = useRef(current)
+  currentRef.current = current
+  const [ready, setReady] = useState(0)
+
+  const sharpOf = (k: string) => {
+    const s = shapes[k]!
+    return isText(s) && s.sharp === true ? 1 : 0
+  }
+  const applySharp = (v: number) => {
+    const e = eng.current
+    if (!e) return
+    e.live.alpha = 1 - v
+    e.live.sizeK = 1 - 0.35 * v
+    if (layer.current) layer.current.style.opacity = String(v)
+  }
 
   useLayoutEffect(() => {
     const canvas = ref.current
     if (!canvas) return
-    const w = canvas.offsetWidth
-    const h = canvas.offsetHeight
-    const targets = new Map<string, Float32Array>()
-    let ready: () => void = () => {}
-    trackAsset('particles', new Promise<void>((r) => (ready = r)))
-    const rng = random(`particles:${seed}`)
-    const rand = new Float32Array(count * 4)
-    for (let i = 0; i < rand.length; i++) rand[i] = rng()
-    const first = sampleShape(shapes[current]!, w, h, count, `${seed}`)
-    targets.set(current, first)
-    st.current = { from: first, to: first, mix: 1, tween: null }
-    live.current = { key: current, targets, w, h, rand }
+    let dead = false
     let detach: (() => void) | null = null
-    // Fonts first, so that text is cut from the right letters; the dots appear (already gathered) once they are ready.
+    let stopPointer: (() => void) | null = null
+    let ready_: () => void = () => {}
+    trackAsset('particles', new Promise<void>((r) => (ready_ = r)))
     const start = async () => {
-      await (document.fonts?.ready ?? Promise.resolve())
-      if (!ref.current) return
-      targets.clear()
-      const f = sampleShape(shapes[live.current!.key]!, w, h, count, `${seed}`)
-      targets.set(live.current!.key, f)
-      st.current = { from: f, to: f, mix: 1, tween: null }
-      detach = attachSurface(canvas, new ParticlePainter(canvas, st.current, count, size, spread, colors, rand), { seed })
+      const w = canvas.offsetWidth
+      const h = canvas.offsetHeight
+      const family = getComputedStyle(canvas).getPropertyValue('--font-display').trim() || 'sans-serif'
+      const loads: Promise<unknown>[] = [document.fonts?.ready ?? Promise.resolve()]
+      for (const s of Object.values(shapes)) if (isText(s)) loads.push(document.fonts?.load(`${s.weight ?? 800} 64px ${s.family ?? family}`, s.text) ?? Promise.resolve())
+      await Promise.all(loads)
+      const images = await loadImages(shapes)
+      if (dead) return
+      const software = isSoftwareGL()
+      const n = count
+      const env: BuildEnv = { w, h, count: n, seed, palette: colors.map((c) => cssColor(c, canvas)), family, el: canvas, images }
+      const built = new Map<string, ReturnType<typeof buildCloud>>()
+      for (const k of keys) built.set(k, buildCloud(shapes[k]!, env))
+      const rng = random(`particles:${seed}`)
+      const rand = new Float32Array(n * 4)
+      for (let i = 0; i < rand.length; i++) rand[i] = rng()
+      const first = built.get(currentRef.current)!.cloud
+      const live: Live = { from: first, to: first, mix: 1, dir: 1, alpha: 1, sizeK: 1, time: 0, trail: new PointerTrail() }
+      const e: Engine = { key: currentRef.current, built, w, h, rand, live, tween: null, sharpen: { v: sharpOf(currentRef.current) }, sharpTween: null, alphaTween: null, spread, flightDir: 1 }
+      eng.current = e
+      applySharp(e.sharpen.v)
+      setReady((r) => r + 1)
+      const draw = software ? Math.min(n, 5000) : n
+      detach = attachSurface(canvas, new ParticlePainter(canvas, live, size, spread, depth, rand, draw), { seed, scale: software ? 0.5 : 1 })
+      if (play && detach) stopPointer = live.trail.attach(canvas)
     }
-    void start().finally(ready)
+    void start().finally(ready_)
     return () => {
-      st.current?.tween?.kill()
+      dead = true
+      const e = eng.current
+      e?.tween?.kill()
+      e?.sharpTween?.kill()
+      e?.alphaTween?.kill()
+      stopPointer?.()
       detach?.()
-      st.current = null
-      live.current = null
+      eng.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [count, size, seed, spread, JSON.stringify(shapes), colors.join('|'), preview])
+  }, [count, size, seed, spread, depth, play, preview, keys.map((k) => k + shapeKey(shapes[k]!)).join('|'), colors.join('|')])
 
   // A new step: fly from where the dots are now to the new shape.
   useLayoutEffect(() => {
-    const s = st.current
-    const l = live.current
-    if (!s || !l || l.key === current) return
-    s.tween?.kill()
-    // Bake where every dot is right now (it may be mid-flight) so that the next move starts there.
-    const m = s.mix
-    const baked = m >= 1 ? s.to : bake(s, l.rand, spread, m)
-    const target = l.targets.get(current) ?? sampleShape(shapes[current]!, l.w, l.h, count, `${seed}`)
-    l.targets.set(current, target)
-    l.key = current
-    s.from = baked
-    s.to = target
-    s.mix = 0
-    const state = { v: 0 }
+    const e = eng.current
+    if (!e || e.key === current) return
     const reduced = prefersReducedMotion()
-    s.tween = gsap.to(state, {
-      v: 1,
-      duration: reduced ? 0.15 : duration,
-      delay: 0,
+    e.tween?.kill()
+    e.sharpTween?.kill()
+    e.alphaTween?.kill()
+    const l = e.live
+    // Where every dot is right now (it may be mid-flight), so that the next move starts there.
+    const here = l.mix >= 1 ? l.to : bakeFlight(l.from, l.to, l.mix, e.rand, { w: e.w, h: e.h, time: l.time, dir: e.flightDir, spread: e.spread })
+    const target = e.built.get(current)!.cloud
+    e.key = current
+    e.flightDir = step.direction
+    l.dir = step.direction
+    const sharp = sharpOf(current)
+    if (reduced) {
+      // A short fade in place: the new picture appears where it belongs, never the same move played faster.
+      l.from = l.to = target
+      l.mix = 1
+      const a = { v: 0 }
+      e.sharpen.v = sharp
+      e.alphaTween = gsap.to(a, { v: 1, duration: 0.15, ease: 'power1.out', onUpdate: () => { l.alpha = a.v * (1 - sharp); if (layer.current) layer.current.style.opacity = String(sharp * a.v) }, onComplete: () => applySharp(sharp) })
+      return
+    }
+    l.from = here
+    l.to = target
+    l.mix = 0
+    const m = { v: 0 }
+    e.tween = gsap.to(m, { v: 1, duration, ease: 'none', onUpdate: () => (l.mix = m.v), onComplete: () => (l.mix = 1) })
+    // The real, sharp text takes over near the end of the move (and lets go at its start).
+    e.sharpTween = gsap.to(e.sharpen, {
+      v: sharp,
+      duration: sharp ? 0.8 : 0.35,
+      delay: sharp ? duration * 0.85 : 0,
       ease: 'power1.inOut',
-      onUpdate: () => (s.mix = state.v),
-      onComplete: () => (s.mix = 1),
+      onUpdate: () => applySharp(e.sharpen.v),
     })
   }, [current])
 
   if (preview) return <div className={className} style={{ ...FILL, ...style }} />
-  return <canvas ref={ref} className={className} style={{ ...FILL, ...style }} aria-hidden="true" />
-}
-
-/** Where every dot is at progress `m`, computed as the vertex shader does, so that an interrupted flight continues without a jump. */
-function bake(s: State, rand: Float32Array, spread: number, m: number): Float32Array {
-  const out = new Float32Array(s.from.length)
-  for (let i = 0; i < out.length / 2; i++) {
-    const r = rand.subarray(i * 4, i * 4 + 4)
-    const t = Math.min(1, Math.max(0, m * 1.5 - r[0]! * 0.5))
-    const e = t * t * (3 - 2 * t)
-    const dx = s.to[i * 2]! - s.from[i * 2]!
-    const dy = s.to[i * 2 + 1]! - s.from[i * 2 + 1]!
-    const len = Math.hypot(dx, dy)
-    const nx = -dy / (len + 1e-4)
-    const ny = dx / (len + 1e-4)
-    const bow = Math.sin(Math.PI * e) * (r[1]! - 0.5) * Math.min(len, 700) * 0.6 * spread
-    out[i * 2] = s.from[i * 2]! + dx * e + nx * bow
-    out[i * 2 + 1] = s.from[i * 2 + 1]! + dy * e + ny * bow
-  }
-  return out
+  const b = eng.current?.built.get(current)
+  const t = b?.text
+  const s = shapes[current]!
+  const label = typeof s === 'object' && !isText(s) ? s.label : undefined
+  void ready
+  return (
+    <div className={className} style={{ ...FILL, ...style }} role={label ? 'img' : undefined} aria-label={label}>
+      <canvas ref={ref} style={FILL} aria-hidden="true" />
+      {t && isText(s) && (
+        <div
+          ref={layer}
+          style={{
+            position: 'absolute',
+            left: t.align === 'center' ? 0 : t.left,
+            width: t.align === 'center' ? '100%' : undefined,
+            top: t.baseline - ((t.step - (t.ascent + t.descent)) / 2 + t.ascent),
+            textAlign: t.align === 'center' ? 'center' : 'left',
+            font: t.font,
+            lineHeight: `${t.step}px`,
+            whiteSpace: 'pre',
+            color: s.color ?? 'var(--color-fg)',
+            opacity: eng.current?.sharpen.v ?? 0,
+            pointerEvents: 'none',
+          }}
+        >
+          {t.lines.join('\n')}
+        </div>
+      )}
+    </div>
+  )
 }
