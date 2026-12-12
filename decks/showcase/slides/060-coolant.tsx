@@ -18,7 +18,7 @@ export default defineSlide({
   component: () => (
     <Slide tone={SCORE.coolant.tone} bleed>
       <Thermo slide="coolant" />
-      <PackStage left={720} top={64} width={1136} height={640} states={{ flow: 'flow through the plate', warms: 'flow coloured by temperature, 25 to 31 °C', law: 'flow coloured by temperature' }} note="Flow path with moving dashes; colour from blue at the inlet to warmer at the outlet" />
+      <PackStage left={720} top={64} width={1136} height={620} states={{ flow: 'flow through the plate', warms: 'flow coloured by temperature, 25 to 31 °C', law: 'flow coloured by temperature' }} note="Flow path with moving dashes; colour from blue at the inlet to warmer at the outlet" />
       <div className="sc-abs" style={{ left: 232, top: 112, width: 470 }}>
         <Swap
           items={[
@@ -28,7 +28,7 @@ export default defineSlide({
           ]}
         />
       </div>
-      <div className="sc-abs" style={{ left: 232, top: 712, width: 1584 }}>
+      <div className="sc-abs" style={{ left: 232, top: 724, width: 1584 }}>
         <Reveal at="law">
           <div className="sc-h sc-num" style={{ fontSize: 120, whiteSpace: 'nowrap' }}>
             <span style={{ color: 'var(--hot)' }}>Q</span> = ṁ · c · ΔT
