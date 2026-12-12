@@ -15,7 +15,7 @@ export default defineSlide({
       <Scene>
         <Rig rig={pack} names={NAMES} object={() => buildBatteryPack()} state={{ pack: 'assembled' }} lighting="dark-rim" />
       </Scene>
-      <h1 className="sc-h sc-abs" style={{ left: 226, top: 64, fontSize: 168, width: 1100 }}>
+      <h1 className="sc-h sc-abs" style={{ left: 226, top: 84, fontSize: 168, width: 1100 }}>
         <SplitText as="span" by="words" effect="rise">Keeping a battery cool</SplitText>
       </h1>
       <p className="sc-p sc-abs" style={{ left: 1360, top: 100, width: 460, color: 'var(--color-muted)', fontWeight: 600 }}>How an electric car’s battery pack handles heat</p>

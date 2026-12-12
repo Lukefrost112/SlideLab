@@ -18,7 +18,7 @@ export const SCORE = score({
   title: { title: 'Keeping a battery cool', section: 'Cover', tone: 'dark', temps: [['pack', 25]] },
   window: { title: 'The comfort window', section: 'Window', tone: 'light', band: [20, 40], temps: [['window', 30], ['cold', -8], ['hot', 55]] },
   heat: { title: 'Where heat comes from', section: 'Heat', tone: 'light', temps: [['law', 30], ['current', 30], ['resistance', 30], ['double', 52]] },
-  pack: { title: 'Inside the pack', section: 'Pack', tone: 'dark', temps: [['assembled', 25], ['exploded', 25], ['plate', 25], ['cut', 30], ['field', 50], ['flow', 25], ['warms', 28], ['law', 28]] },
+  pack: { title: 'Inside the pack', section: 'Pack', tone: 'dark', temps: [['assembled', 25], ['exploded', 25], ['plate', 25], ['cut', 30], ['field', 55], ['flow', 25], ['warms', 28], ['law', 28]] },
   ways: { title: 'Three ways to cool', section: 'Cooling', tone: 'light', band: [20, 40], temps: [['air', 48], ['liquid', 34], ['pcm', 38]] },
   phase: { title: 'Phase change', section: 'Cooling', tone: 'light', temps: [['solid', 28], ['melting', 35], ['liquid', 44]] },
   charge: { title: 'The heat of a fast charge', section: 'Fast charge', tone: 'accent', temps: [['sources', 58], ['sinks', 36]] },

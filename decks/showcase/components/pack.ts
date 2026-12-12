@@ -13,14 +13,14 @@ export const COOLANT = { range: [25, 28] as [number, number], ramp: rampStops(8,
 /** Plain liquid, before it carries a temperature: one calm blue from the ramp. */
 export const LIQUID = [rampStops(10, 10)[0]!, rampStops(10, 10)[1]!]
 
-/** Sample data. Hottest cell about 50, coolest about 27: warmer toward the outlet end, hot spots in the middle modules. */
+/** Sample data. Hottest cell about 55, coolest about 26: warmer toward the outlet end, hot spots in the middle modules. */
 const field: HeatField = {
-  base: 27,
-  axis: { dir: [1, 0, 0], from: -0.8, to: 0.8, low: 0, high: 5 },
+  base: 26,
+  axis: { dir: [1, 0, 0], from: -0.8, to: 0.8, low: 0, high: 4 },
   spots: [
-    { at: [-0.1, L.y.cellsTop, L.rowCentre(0)], radius: 0.24, value: 18 },
-    { at: [0.28, L.y.cellsTop, L.rowCentre(1)], radius: 0.22, value: 20 },
-    { at: [-0.45, L.y.cellsTop, L.rowCentre(1)], radius: 0.16, value: 8 },
+    { at: [-0.1, L.y.cellsTop, L.rowCentre(0)], radius: 0.24, value: 26 },
+    { at: [0.28, L.y.cellsTop, L.rowCentre(1)], radius: 0.22, value: 28 },
+    { at: [-0.45, L.y.cellsTop, L.rowCentre(1)], radius: 0.16, value: 12 },
   ],
 }
 
@@ -35,14 +35,14 @@ const coolantView = { hide: [...outside, 'modules', 'busbars', 'electronics', 'p
  *  Each state carries its frame, and the frame moves with the camera between states. */
 export const FRAMES: Record<string, NonNullable<SceneProps['frame']>> = {
   // title and assembled: the model fills the width under the headline, so a move from the title keeps it in place
-  assembled: { left: 0.12, right: 0.03, top: 0.37, bottom: 0.04 },
+  assembled: { left: 0.12, right: 0.03, top: 0.41, bottom: 0.04 },
   exploded: { left: 0.12, right: 0.2, top: 0.27, bottom: 0.05 },
   plate: { left: 0.12, right: 0.2, top: 0.27, bottom: 0.05 },
   cut: { left: 0.12, right: 0.2, top: 0.27, bottom: 0.05 },
-  field: { left: 0.12, right: 0.21, top: 0.27, bottom: 0.05 },
-  flow: { left: 0.12, right: 0.03, top: 0.27, bottom: 0.05 },
-  warms: { left: 0.12, right: 0.21, top: 0.27, bottom: 0.05 },
-  law: { left: 0.12, right: 0.21, top: 0.34, bottom: 0.05 },
+  field: { left: 0.12, right: 0.21, top: 0.27, bottom: 0.11 },
+  flow: { left: 0.12, right: 0.03, top: 0.27, bottom: 0.11 },
+  warms: { left: 0.12, right: 0.21, top: 0.27, bottom: 0.11 },
+  law: { left: 0.12, right: 0.21, top: 0.35, bottom: 0.11 },
 }
 
 export const pack = defineRig({
@@ -62,7 +62,7 @@ export const pack = defineRig({
     plate: { frame: FRAMES.plate, focus: 'coolantPlate', camera: { fit: 'all', from: 'low', yaw: -50, margin: 1.0 } },
     cutaway: { frame: FRAMES.cut, camera: { fit: 'all', from: 'front', yaw: 14, pitch: 28, margin: 1.0 }, cut: { normal: [0, 0, 1], at: L.rowCentre(1), cap: 'solid' } },
     field: { frame: FRAMES.field,
-      hide: outside, focus: 'cells', camera: { fit: 'cells', from: 'top', yaw: 50, margin: 1.05 },
+      hide: outside, focus: 'cells', camera: { fit: ['tray', 'modules'], from: 'top', yaw: 50, margin: 1.05 },
       heat: { field, range: CELLS.range, ramp: CELLS.ramp },
     },
     flow: { frame: FRAMES.flow, ...coolantView, camera: { fit: ['coolantPlate'], from: 'top', yaw: 0, margin: 1.05 } },

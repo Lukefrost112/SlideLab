@@ -69,16 +69,17 @@ export default defineSlide({
         </div>
 
         {/* Right strip: one legend at a time, each with its own numbers. */}
-        <div className="sc-abs" style={{ left: 1600, top: 330, display: 'grid' }}>
-          <div style={{ gridArea: '1 / 1' }}><HeatLegend range={CELLS.range} ramp={CELLS.ramp} unit={CELLS.unit} label="Cells" ticks={5} height={380} at="field" until="flow" /></div>
-          <div style={{ gridArea: '1 / 1' }}><HeatLegend range={COOLANT.range} ramp={COOLANT.ramp} unit={COOLANT.unit} label="Liquid, own scale" ticks={4} height={380} at="warms" /></div>
+        <div className="sc-abs" style={{ left: 1560, top: 330, width: 290, display: 'grid' }}>
+          <div style={{ gridArea: '1 / 1' }}><HeatLegend range={CELLS.range} ramp={CELLS.ramp} unit={CELLS.unit} label="Cells" ticks={5} height={340} at="field" until="flow" /></div>
+          <div style={{ gridArea: '1 / 1' }}><HeatLegend range={COOLANT.range} ramp={COOLANT.ramp} unit={COOLANT.unit} label="Liquid, own scale" ticks={4} height={340} at="warms" /></div>
         </div>
-        <div className="sc-abs" style={{ left: 1560, top: 790, width: 280 }}>
+        <div className="sc-abs" style={{ left: 1560, top: 760, width: 300 }}>
           <Reveal at="law">
             <p className="sc-small sc-num" style={{ fontWeight: 700 }}>0.1 kg/s × 3 500 J/(kg·K) × 3 K ≈ 1 kW</p>
           </Reveal>
         </div>
-        <Sample at="field">Sample data. Cells about 27 to 50 °C</Sample>
+        <Sample at="field" until="flow">Sample data. Cells about 26 to 55 °C</Sample>
+        <Sample at="warms">Sample data. Liquid 25 to 28 °C</Sample>
       </Slide>
     )
   },
