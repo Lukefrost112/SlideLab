@@ -27,6 +27,20 @@ lab/                    CLI, dev-server plugin, browser driver, inspect, export 
 .lab/                   generated output, git-ignored
 ```
 
+### Decks outside this repo
+
+`decks/` holds samples only. Real decks live in their own repo, so private content never enters SlideLab's history.
+Extra deck folders come from `slidelab.local.json` (git-ignored) or the `SLIDELAB_DECKS` variable:
+
+```json
+{ "deckRoots": ["../my-decks"] }
+```
+
+Every deck, built-in or external, imports the framework as `slidelab`, so a deck can move between roots unchanged.
+`npx lab build <deck>` makes a static site holding only that deck.
+
+### Slide numbers
+
 Number slides in tens (010, 020) so that one can be inserted without renaming others.
 
 ## 3. Deck and slide

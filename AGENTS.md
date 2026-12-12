@@ -24,6 +24,9 @@ Never say a slide is done without having opened its inspect PNG.
 - **Colours, sizes and fonts come from theme tokens**, not literals.
 - **One agent per slide file.** Run `npx lab claim <slide>` first when others are working.
 
+- **Keep SlideLab general.** It will be open source. No names, IDs, course details or project text in this repo; those go in
+  the project's own deck folder (see "Decks outside this repo" in `docs/ARCHITECTURE.md`).
+
 ## Docs
 
 | Need | Read |
