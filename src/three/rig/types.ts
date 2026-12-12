@@ -49,7 +49,7 @@ export interface HeatSpec {
   field?: HeatField
   parts?: Record<string, number> // a number per part instead of (or over) the field
   range: [number, number]
-  ramp?: RampName
+  ramp?: RampName | string[] // a name, or your own colours cold to hot (hex, or CSS variables)
 }
 
 export type NameList = string | string[]
@@ -96,7 +96,7 @@ export interface PartValues {
 
 export interface CameraFrame { target: Vec3; yaw: number; pitch: number; dist: number; fov: number; shift: [number, number] }
 export interface CutFrame { active: boolean; normal: Vec3; at: number; cap: 'solid' | 'hatch' } // at is NaN when inactive
-export interface HeatFrame { amount: number; range: [number, number]; ramp: RampName; field: Required<HeatField> } // amount: 0 no colour .. 1 full
+export interface HeatFrame { amount: number; range: [number, number]; ramp: RampName | string[]; field: Required<HeatField> } // amount: 0 no colour .. 1 full
 export interface Frame {
   parts: Record<string, PartValues>
   camera: CameraFrame
