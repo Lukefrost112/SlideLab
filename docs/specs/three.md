@@ -6,17 +6,17 @@ Owns: `src/three/`, `lab/model.ts` (and its registration in `lab/cli.ts`), `deck
 
 ## Rig: named parts, named states
 ```tsx
-const engine = defineRig({
-  parts: { fan: 'Fan', casing: ['Casing_*'] },        // friendly name -> node name(s), wildcards allowed
+const pack = defineRig({
+  parts: { lid: 'Lid', modules: ['Module_*'] },        // friendly name -> node name(s), wildcards allowed
   cameras: { hero: { position, target, fov }, side: {...} },
   states: {
     assembled: { camera: 'hero' },
-    exploded:  { explode: { axis: 'x', gap: 0.4 }, camera: 'side' },
-    cutaway:   { cut: { normal: [0,0,1], at: 0, except: ['shaft'] } },
-    hot:       { heat: { field: ..., range: [300, 1800], ramp: 'thermal' } },
+    exploded:  { explode: { axis: 'y', gap: 0.4 }, camera: 'side' },
+    cutaway:   { cut: { normal: [0,0,1], at: 0, except: ['modules'] } },
+    hot:       { heat: { field: ..., range: [20, 60], ramp: 'thermal' } },
   },
 })
-<Scene><Rig rig={engine} src={url} state={{ intro: 'assembled', parts: 'exploded', inside: ['cutaway', 'hot'] }} /></Scene>
+<Scene><Rig rig={pack} src={url} state={{ intro: 'assembled', parts: 'exploded', inside: ['cutaway', 'hot'] }} /></Scene>
 ```
 A step maps to one state or a list that combines (later wins). Resolving states to per-part values is a pure, unit-tested function; moving between any two states
 tweens those values, so any state can follow any other. `src` is a GLB (Draco and Meshopt decoders local) or `object` builds one in code.
@@ -31,7 +31,7 @@ What a state can set, per part or for all:
 - **camera**: named shot or `fit: 'part'`, travels on an arc, never through the model.
 
 ## Around the rig
-- `PartLabel part="fan"`: real DOM text with a leader line to the part, placed by itself so labels do not overlap each other or the model, hidden when the part is hidden. Text goes into the PDF as text.
+- `PartLabel part="lid"`: real DOM text with a leader line to the part, placed by itself so labels do not overlap each other or the model, hidden when the part is hidden. Text goes into the PDF as text.
 - `Dimension`: measured line between two points or across a part.
 - `FlowPath`: moving particles, dashes or ribbons along curves, coloured by a value along the way, speed as a function of position. Position is a formula of time and seed.
 - `Instances`: thousands of molecules or cells from a formula; state-driven (solid, melting, liquid).
@@ -47,5 +47,12 @@ The next step always starts from wherever the presenter left it and ends exactly
 - The probe lists for each part: state values, on-screen box, share of the part that is visible. New inspect rules: `part-off-screen`, `label-overlap`, `unknown-part`.
 
 ## Demo model
-A turbofan engine built in code from the building blocks, with at least: nacelle, fan, spinner, splitter, low and high pressure compressor stages, combustor, turbine stages, two shafts, nozzle.
-Parts must touch where they touch in a real engine, blades must be twisted aerofoils, and nothing may intersect wrongly. It must look good in a close-up.
+An electric car battery pack built in code from the building blocks, reusable by any deck (`src/three/models/battery-pack.ts`), at three nested levels:
+1. **Pack**: lid, tray with side rails and cross members, modules, high-voltage busbars, control electronics, coolant plate with inlet and outlet, service plug, seals, bolts.
+2. **Module**: cell rows, cell holders, side plates, busbar links, coolant channel between cells, and a swappable filler (air, cold plate, phase change material around the cells).
+3. **Cell**: cylindrical, with can, cap, vent, gasket, wound layers visible in the cutaway, terminals.
+
+Each level explodes on its own, and the camera can dive from pack to module to cell in consecutive steps.
+Parts must touch where they touch in a real pack, nothing may intersect wrongly, and it must look good in a close-up. Dimensions are parameters with
+realistic defaults (cylindrical cell 21 x 70 mm or 46 x 80 mm). Cells use instancing: a pack has thousands.
+Demo states: exploded, section cut through a module, cell temperatures, coolant flow changing colour as it warms, filler melting.
