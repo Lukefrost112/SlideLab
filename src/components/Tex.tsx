@@ -50,6 +50,7 @@ function render(tex: string, display: boolean): string {
   return katex.renderToString(tex, {
     displayMode: display,
     throwOnError: false,
+    strict: (code) => (code === 'htmlExtension' ? 'ignore' : 'warn'),
     macros: { ...MACROS },
     trust: (ctx) => ctx.command === '\\htmlData' || ctx.command === '\\htmlClass',
   })
@@ -85,8 +86,8 @@ export function Tex(props: TexProps) {
       {labelled.length > 0 && (
         <ul className="sl-tex-legend">
           {labelled.map(([id, d]) => (
-            <li key={id} style={{ opacity: focused && !focused.includes(id) ? 0.4 : 1 }}>
-              <i style={{ background: colour(d.color, 'var(--color-accent)') }} />
+            <li key={id}>
+              <i style={{ background: colour(d.color, 'var(--color-accent)'), opacity: focused && !focused.includes(id) ? 0.25 : 1 }} />
               {d.label}
             </li>
           ))}

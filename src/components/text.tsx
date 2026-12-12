@@ -111,7 +111,7 @@ export interface StatProps {
   label: ReactNode
   /** Smaller line under the label: a source, a date, a condition. */
   note?: ReactNode
-  size?: 'hero' | 'large' | 'medium'
+  size?: 'hero' | 'large' | 'medium' | number // a name, or the number's font size in pixels
   tone?: 'plain' | 'card'
 }
 const nf = (v: number, d: number) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d })
@@ -122,14 +122,15 @@ export function Stat(props: StatProps) {
   const from = props.from ?? 0
   const p = useReached(props.at, 0, 1, { duration: 1.4, ease: 'power2.out' })
   const shown = from + (props.value - from) * p
-  const size = oneOf('Stat', 'size', props.size, ['hero', 'large', 'medium'] as const, 'large')
+  const px = typeof props.size === 'number' ? props.size : undefined
+  const size = px ? 'custom' : oneOf('Stat', 'size', props.size as 'hero' | 'large' | 'medium' | undefined, ['hero', 'large', 'medium'] as const, 'large')
   return (
-    <div className={cx('sl-stat', `sl-stat-${size}`, props.tone === 'card' && 'sl-card')}>
+    <div className={cx('sl-stat', `sl-stat-${size}`, props.tone === 'card' && 'sl-card')} style={px ? ({ '--stat-size': `${px}px` } as CSSProperties) : undefined}>
       <div className="sl-stat-value">
-        {props.prefix && <span className="sl-stat-unit">{props.prefix}</span>}
+        {props.prefix && <span className="sl-stat-prefix">{props.prefix}</span>}
         <span className="sl-num">{nf(shown, d)}</span>
-        {props.unit && <span className="sl-stat-unit">{props.unit}</span>}
       </div>
+      {props.unit && <div className="sl-stat-unit">{props.unit}</div>}
       <div className="sl-stat-label">{props.label}</div>
       {props.note && <div className="sl-stat-note">{props.note}</div>}
     </div>
