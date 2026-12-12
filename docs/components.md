@@ -653,3 +653,23 @@ Not for: values that depend on each other over time (use `Plot`), more than 12 t
 
 Errors: a value of zero or below on a log scale, a negative value on a linear one, repeated names, a span of more than 14 powers of ten, a ratio naming something that is not there, too many things crowded in one place for 4 lanes, a picture under about 400 px tall.
 PDF: the line as drawn at the last step.
+
+### Units
+A quantity as countable things: 36 of 100 squares, 24 of 96 battery cells. The things fill one after another in reading order, the number beside them counts up with them, and a fractional count fills one thing part-way (36.5 fills the 37th half). The grid shape is chosen to make the things as large as the room allows, and a grid with no empty place is preferred (100 makes 10 by 10).
+
+Not for: quantities that are not counts or shares (use `Gauge` or `Plot`), more than 400 things.
+
+```tsx
+<Units total={96} shape="cell" things="cells" filled={{ start: 0, warm: 7, hot: 24, fixed: 3 }} />
+```
+
+| Prop | Meaning |
+|---|---|
+| `total` | Number of things drawn, a whole number 1 to 400 |
+| `filled` | `{ step: count }`; the count may go down as well as up |
+| `shape` | `square` (default), `dot` or `cell` (a battery cell, upright) |
+| `things` | The plural name, written under the number |
+| `percent` | Also write the percent (default true) |
+
+Errors: a total that is not a whole number from 1 to 400, a count outside 0 to total, no count.
+PDF: the grid of the last step.

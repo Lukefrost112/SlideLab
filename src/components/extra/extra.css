@@ -203,3 +203,14 @@
 .sl-sc-val { font-size: 30px; fill: var(--color-muted) !important; }
 .sl-sc-span { stroke: var(--color-accent); stroke-width: 12; stroke-linecap: round; opacity: 0.9; }
 .sl-sc-ratio { font-size: 56px; font-weight: 800; font-family: var(--font-display) !important; letter-spacing: var(--title-tracking); fill: var(--color-accent) !important; }
+
+/* Units */
+.sl-un { position: relative; flex: none; }
+.sl-un-grid { position: absolute; left: 0; top: 0; }
+.sl-un-read { position: absolute; top: 0; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+.sl-un-num { font-family: var(--font-display); font-weight: var(--title-weight); letter-spacing: var(--title-tracking); font-size: 200px; line-height: 0.95; color: var(--color-accent); }
+.sl-un-of { font-size: var(--text-body); line-height: 1.1; color: var(--color-fg); }
+.sl-un-pct { font-size: var(--text-body); line-height: 1.1; color: var(--color-muted); }
+.sl-un-empty { fill: color-mix(in srgb, var(--color-fg) 12%, var(--color-bg)); }
+.sl-un-full { fill: var(--color-accent); }
+.sl-un-cap { fill: color-mix(in srgb, var(--color-fg) 30%, var(--color-bg)); }
