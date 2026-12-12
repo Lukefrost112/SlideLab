@@ -1,0 +1,5 @@
+// More components (track A2). Re-exported by ../index.ts.
+import './extra.css'
+
+export { LayerStack } from './LayerStack.tsx'
+export type { LayerStackProps, Layer, LayerCurve } from './LayerStack.tsx'

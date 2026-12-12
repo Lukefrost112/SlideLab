@@ -226,3 +226,31 @@ Boxes on a grid joined by arrows that route around other boxes. Not for free-for
 
 ## Master and themes
 See `themes.md`. `ThemeScope` draws children in another theme and exists for specimen slides only.
+
+## More components (track A2)
+
+Same rules as above: `at` shows a part at a step, a step-keyed record is read as "from this step on", a wrong value throws an error that names the allowed ones, and the last step is what the PDF shows. Sample data in the demo deck `demo-components-2` is invented.
+
+### LayerStack
+A cross-section: layers top to bottom with name, thickness and a short note, and optionally a curve through them (temperature against depth, for example). It always says whether it is drawn to scale. Names stand beside the layers and are pushed apart so they never touch; thin layers get a leader line.
+
+Not for: more than about eight layers, or layers that are not stacked (use `Diagram`).
+
+```tsx
+<LayerStack unit="mm" toScale
+  layers={[{ name: 'Plaster', thickness: 15 }, { name: 'Brick', thickness: 215, color: 'series-4' }, { name: 'Wool', thickness: 100, color: 'accent', at: 'wool' }]}
+  curve={{ label: 'Temperature', unit: '°C', values: [20, 19.8, 17.3, -4.8], at: 'curve' }}
+  focus={{ start: [0, 1, 2], wool: 2 }} />
+```
+
+| Prop | Meaning |
+|---|---|
+| `layers` | `{ name, thickness, color, note, at }`; thickness above 0, colour is a theme role, `series-N` or CSS (default: quiet greys) |
+| `unit` | Written after each thickness |
+| `toScale` | `true`: heights in the ratio of the thicknesses, with a scale bar. `false` (default): thin layers are drawn thicker, "Not to scale" is written under the stack |
+| `curve` | `{ label, unit, values, at, decimals }`; `values` has one entry per boundary: layers + 1 (top, between each pair, bottom). Straight between boundaries |
+| `labels` | `left` or `right`: the side of the names. Default `left` with a curve, `right` without |
+| `focus` | Per step, the layer index (or list) that stays lit; the others recede |
+
+Errors: a layer thickness that is 0, negative or not a number, no layers, or a curve with the wrong number of values.
+PDF: names, thicknesses and the curve values are text; layers and curve are in the picture.

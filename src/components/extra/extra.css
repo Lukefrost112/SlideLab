@@ -1,0 +1,16 @@
+/* Track A2 components. Same tokens as components.css; nothing here names a colour or a size that the theme owns. */
+
+/* ---- LayerStack ---- */
+.sl-ls { position: relative; flex: none; }
+.sl-ls-svg { position: absolute; inset: 0; overflow: visible; font-family: var(--font-sans); }
+.sl-ls-rect { stroke: var(--color-fg); stroke-width: var(--rule-thin); }
+.sl-ls-leader { fill: none; stroke: var(--color-fg); stroke-width: 2px; }
+.sl-ls-labels { position: absolute; top: 0; }
+.sl-ls-label { position: absolute; left: 0; right: 0; }
+.sl-ls-name { font-family: var(--font-display); font-size: calc(var(--text-body) * 0.82); font-weight: var(--title-weight); letter-spacing: var(--title-tracking); line-height: 1.04; }
+.sl-ls-meta { font-size: var(--text-label); line-height: 1.25; color: var(--color-muted); margin-top: 4px; }
+.sl-ls-thick { color: var(--color-fg); font-weight: 600; }
+.sl-ls-guide { stroke: var(--color-grid); stroke-width: var(--rule-thin); stroke-dasharray: 3 9; }
+.sl-ls-curve { fill: none; stroke: var(--color-accent); stroke-width: var(--stroke); stroke-linecap: round; stroke-linejoin: round; }
+.sl-ls-scale { font-size: 26px; fill: var(--color-muted); font-family: var(--font-sans); font-weight: 500; }
+.sl-ls-bar { stroke: var(--color-fg); stroke-width: 3px; }
