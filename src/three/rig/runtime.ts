@@ -108,7 +108,11 @@ export class RigRuntime {
       if (solid) sources.push({ mesh: r.mesh, cap: String(r.materials[0]!.userData.cap ?? '#cfd3da') })
     }
     const radius = new Vector3(...this.rest.max).distanceTo(new Vector3(...this.rest.min))
-    this.sections = new Sections(opts.scene, sources, this.cutPlane, radius * 3)
+    this.sections = new Sections(opts.scene, sources, this.cutPlane, radius * 3, (m) => {
+      const u = makeMeshUniforms()
+      u.uHeatMix.value = 0.62 // the layers still show through the colour
+      install(m, this.globals, u)
+    })
     opts.gl.localClippingEnabled = true
     const g = new BufferGeometry()
     g.setAttribute('position', new BufferAttribute(new Float32Array(this.parts.length * 6), 3))
