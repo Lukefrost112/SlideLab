@@ -199,7 +199,7 @@ Not for: two y-axes (use two charts), or pie charts.
 | `Line.label, dashed, color` | Direct label at the end, style, `series-N` or a theme role |
 | `Bars.data, values, highlight` | Bars grow in; `values` writes the numbers; `highlight` names bars to keep lit |
 | `Points.data, names` | `[x, y]` or `[x, y, size]` |
-| `Rule.x/y, Band.x/y, Note.x,y,dx,dy` | Reference line, shaded span, short text with a leader |
+| `Rule.x/y, Rule.labelAt, Band.x/y, Note.x,y,dx,dy` | Reference line (its label at the `end`, or the `start`, of a horizontal one), shaded span, short text with a leader |
 | any child: `at, until` | Appear and disappear by step (lines draw on) |
 
 ### Sankey
