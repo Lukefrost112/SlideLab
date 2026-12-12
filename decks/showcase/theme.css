@@ -119,3 +119,4 @@
 .stage[data-deck='showcase'] .sc-sankey svg path { fill-opacity: 0.9; }
 .stage[data-deck='showcase'] .sc-sankey .sl-halo { stroke: none; }
 .stage[data-deck='showcase'] .sc-window { background: color-mix(in srgb, var(--color-fg) 7%, transparent); }
+.stage[data-deck='showcase'] .sc-sankey .sl-sk-value { fill: var(--color-fg) !important; }

@@ -34,7 +34,7 @@ export default defineSlide({
         <Thermo slide="ways" />
         <WindowFrame left={LEFT - 12} top={yOfTemp(40)} width={1816 - LEFT + 12} height={yOfTemp(20) - yOfTemp(40)} thick={4} />
         <h1 className="sc-h sc-abs" style={{ left: LEFT, top: 96, fontSize: 124, whiteSpace: 'nowrap' }}>Three ways to cool</h1>
-        <p className="sc-label sc-abs" style={{ right: 104, top: yOfTemp(40) + 18, textAlign: 'right', fontSize: 30 }}>Comfort window<br />20 to 40 °C</p>
+        <p className="sc-label sc-abs" style={{ left: 440, top: yOfTemp(40) + 22, fontSize: 30 }}>Comfort window<br />20 to 40 °C</p>
         <div className="sc-abs" style={{ left: LEFT - 12, width: 1816 - LEFT + 12, top: BASE, height: 4, background: 'var(--color-fg)' }} />
         {WAYS.map((w, i) => {
           const on = k[w.id]
