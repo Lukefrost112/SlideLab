@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 import { findDeck, findSlide } from '../core/registry.ts'
 import { MasterLayer } from '../components/Master.tsx'
+import { deckPosition, inFrame, isStepMessage } from './embed.ts'
+import type { StateMessage } from './embed.ts'
 import { navigate } from './router.ts'
 import { FitStage } from './Stage.tsx'
 import { SlideSwitcher } from './SlideSwitcher.tsx'
@@ -41,8 +43,25 @@ export function Present(props: { deck: string; slide: string; step?: string; epo
       else return
       e.preventDefault()
     }
+    // A page that shows this deck in a frame can step it (the demo website's buttons).
+    const onMessage = (e: MessageEvent) => {
+      if (e.source === parent && isStepMessage(e.data)) go(e.data.dir)
+    }
     addEventListener('keydown', onKey)
-    return () => removeEventListener('keydown', onKey)
+    addEventListener('message', onMessage)
+    return () => {
+      removeEventListener('keydown', onKey)
+      removeEventListener('message', onMessage)
+    }
+  }, [props.deck, props.slide, stepIndex, props.still, slide])
+
+  // ...and is told where the deck is, so it can show "3 / 12" and keep its full-screen link on the current slide.
+  useEffect(() => {
+    if (props.still || !slide || !inFrame()) return
+    const deck = findDeck(props.deck)
+    if (!deck) return
+    const msg: StateMessage = { type: 'slidelab:state', deck: props.deck, slide: props.slide, step: slide.steps[stepIndex]!.id, ...deckPosition(deck.slides, props.slide, stepIndex) }
+    parent.postMessage(msg, '*')
   }, [props.deck, props.slide, stepIndex, props.still, slide])
 
   if (!slide) return <p className="message">No slide "{props.slide}" in deck "{props.deck}".</p>
