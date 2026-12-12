@@ -231,3 +231,16 @@ export async function setScreenshot(deck: DeckEntry, id: string, result: { file:
     } else c.screenshotError = result.error.slice(0, 300)
   })
 }
+
+/** The author may change the words of their own comment (names are not logins: this is for mistakes, not for security). */
+export async function editText(deck: DeckEntry, id: string, input: { author: string; text: string }): Promise<DesignComment> {
+  const text = clean(input.text ?? '', 20000)
+  if (!text) throw new LabError('The comment cannot be empty. Discard it instead.')
+  return updateComment(deck, id, (c) => {
+    if (c.author !== clean(input.author ?? '', 60)) throw new LabError(`Only ${c.author} can change this comment. Reply to it instead.`)
+    if (c.text !== text) {
+      c.text = text
+      c.editedAt = new Date().toISOString()
+    }
+  })
+}

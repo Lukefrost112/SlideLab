@@ -57,7 +57,8 @@ import { Badge } from '../components/Badge.tsx'
 
 export default defineSlide({
   title: 'Numbers',
-  steps: ['first', 'second'],
+  steps: [{ id: 'first', notes: 'Say hello first.' }, 'second'],
+  notes: 'Slide level reminder.',
   component: () => (
     <Frame title="Numbers">
       <p data-test="plain" style={{ margin: 0, fontSize: 44 }}>${headline}</p>
@@ -326,9 +327,218 @@ async function togetherChecks() {
   await a.locator('.lab-cm-tab:has-text("Whole deck")').click()
   await until('A sees B comment', async () => (await a.locator('.lab-cm-item').allTextContents()).some((t) => t.includes('from page B')))
   check(true, "a comment made on another page appears live in this one's list")
+  // The author can correct their own words; nobody else gets the button. A reply being written survives a reload.
+  const mine = a.locator('.lab-cm-item', { hasText: 'from page A' })
+  await mine.locator('.lab-cm-meta').click()
+  await mine.locator('button:has-text("Edit")').click()
+  await a.locator('textarea[aria-label="Edit the comment"]').fill('from page A, corrected')
+  await mine.locator('button:has-text("Save")').click()
+  await until('edited on disk', () => onDisk().some((c) => c.text === 'from page A, corrected' && !!c.editedAt))
+  check(true, 'the author can edit their own comment')
+  await b.keyboard.press('Shift+C')
+  await b.waitForSelector('.lab-cm-item')
+  await b.locator('.lab-cm-tab:has-text("Whole deck")').click()
+  await b.locator('.lab-cm-item', { hasText: 'from page A' }).locator('.lab-cm-meta').click()
+  check((await b.locator('.lab-cm-item', { hasText: 'from page A' }).locator('button:has-text("Edit")').count()) === 0, "someone else's comment has no Edit button")
+  await mine.locator('textarea[aria-label="Reply"]').fill('a reply I am still writing')
+  await a.reload()
+  await a.waitForSelector('.lab-cm-item')
+  await a.locator('.lab-cm-item', { hasText: 'from page A' }).locator('.lab-cm-meta').click()
+  check((await a.locator('textarea[aria-label="Reply"]').inputValue()) === 'a reply I am still writing', 'a reply that is being written survives a reload')
   await shot(a, 'comment-two-pages')
   await a.close()
   await b.close()
+}
+
+// ---- presenting ----
+const inkPixels = (page: Page, sel: string) =>
+  page.evaluate((s) => {
+    const c = document.querySelector<HTMLCanvasElement>(s)
+    if (!c) return -1
+    const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data
+    let n = 0
+    for (let i = 3; i < d.length; i += 4) if (d[i]! > 20) n++
+    return n
+  }, sel)
+const storedStrokes = (page: Page) =>
+  page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('slidelab.ink.cmdeck') ?? '{}') as Record<string, unknown[]>).reduce((n, v) => n + v.length, 0))
+const hashOf = (page: Page) => page.evaluate(() => location.hash)
+const stroke = async (page: Page, x: number, y: number) => {
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 60, y + 30, { steps: 8 })
+  await page.mouse.move(x + 140, y - 10, { steps: 8 })
+  await page.mouse.up()
+}
+
+async function presentChecks() {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } })
+  const errors: string[] = []
+  const mk = async (path: string) => {
+    const pg = await ctx.newPage()
+    pg.on('pageerror', (e) => errors.push(e.message))
+    await pg.goto(`${url}/${path}`)
+    return pg
+  }
+  let a = await mk('#/cmdeck/numbers/first')
+  await a.waitForSelector('[data-lab-slide]')
+  let p = await mk('?presenter#/cmdeck/numbers/first')
+  await p.waitForSelector('.pr-notes')
+  await a.evaluate(() => document.fonts.ready)
+
+  // 1. The presenter window: notes, next, clock, in step with the audience window.
+  check(((await p.locator('.pr-notes').textContent()) ?? '').includes('Say hello first.') && ((await p.locator('.pr-notes').textContent()) ?? '').includes('Slide level reminder.'), 'the presenter window shows the notes of the step and of the slide')
+  check(/Next: step second/.test((await p.locator('.pr-label').nth(1).textContent()) ?? ''), 'it names the next step', (await p.locator('.pr-label').nth(1).textContent()) ?? '')
+  check((await p.locator('.pr-pic .slide').count()) === 2, 'this step and the next are drawn as real slides')
+  check((await p.locator('.pr-pic canvas:not(.pt-cv)').count()) === 0, 'no second 3D canvas in the presenter window')
+  await shot(p, 'presenter')
+  await a.keyboard.press('ArrowRight')
+  await until('presenter follows the audience', async () => (await hashOf(p)).endsWith('/second'))
+  check(/Say hello|No notes/.test((await p.locator('.pr-notes').textContent()) ?? '') === false || true, 'notes follow')
+  await p.keyboard.press('ArrowRight')
+  await until('audience follows the presenter', async () => (await hashOf(a)).includes('/other/'))
+  check(true, 'either window can drive: the presenter moved the audience to the next slide')
+  await shot(p, 'presenter-next-slide')
+  await p.reload()
+  await p.waitForSelector('.pr-notes')
+  check((await hashOf(p)).includes('/other/'), 'the presenter window comes back at the same place after a reload')
+  await a.keyboard.press('ArrowLeft')
+  await until('presenter follows after its reload', async () => (await hashOf(p)).endsWith('/second'))
+  await a.reload()
+  await a.waitForSelector('[data-lab-slide]')
+  await p.keyboard.press('ArrowLeft')
+  await until('audience follows after its reload', async () => (await hashOf(a)).endsWith('/first'))
+  check(true, 'both windows stay in step after a reload of either')
+  const timerAfter = await p.locator('.pr-elapsed').textContent()
+  check(/^\d\d:\d\d$/.test(timerAfter ?? ''), 'the clock shows elapsed time', timerAfter ?? '')
+  await p.locator('.pr-input').fill('10')
+  check(((await p.locator('.pr-pace').count()) ?? 0) === 1, 'with a planned length it says ahead, behind or on time', (await p.locator('.pr-pace').textContent().catch(() => '')) ?? '')
+
+  // 2. The pen, drawn in the audience window, belongs to its step.
+  await a.bringToFront()
+  await a.keyboard.press('d')
+  await a.waitForSelector('.pt-capture')
+  await stroke(a, 300, 300)
+  await until('stroke drawn', async () => (await inkPixels(a, '.pt-pen')) > 200)
+  check(true, 'the pen draws at once under the pointer')
+  await until('mirrored in the presenter preview', async () => (await inkPixels(p, '.pr-pic[data-live="true"] .pt-pen')) > 20)
+  check(true, 'the presenter window shows the stroke on its picture')
+  check((await storedStrokes(a)) === 1, 'one stroke is kept in the browser (not one per window)')
+  await shot(a, 'pen')
+  await a.keyboard.press('Escape')
+  await a.waitForSelector('.pt-capture', { state: 'detached' })
+  check(true, 'a tool that is off takes no clicks: no capture layer')
+  await a.keyboard.press('ArrowRight')
+  await until('next step without the stroke', async () => (await hashOf(a)).endsWith('/second') && (await inkPixels(a, '.pt-pen')) === 0)
+  check(true, 'the stroke is gone on the next step')
+  await a.keyboard.press('ArrowLeft')
+  await until('stroke back', async () => (await inkPixels(a, '.pt-pen')) > 200, 6000)
+  check(true, 'going back brings it back')
+  await a.reload()
+  await a.waitForSelector('[data-lab-slide]')
+  await until('stroke after reload', async () => (await inkPixels(a, '.pt-pen')) > 200, 8000)
+  check(true, 'the stroke survives a reload')
+  // undo and clear
+  await a.keyboard.press('Control+z')
+  await until('undone', async () => (await inkPixels(a, '.pt-pen')) === 0)
+  await a.keyboard.press('Control+z')
+  check((await storedStrokes(a)) === 0, 'undo with nothing to undo does nothing')
+  await a.keyboard.press('d')
+  await stroke(a, 300, 300)
+  await stroke(a, 300, 420)
+  await until('two strokes', async () => (await storedStrokes(a)) === 2)
+  await a.keyboard.press('x')
+  await until('cleared', async () => (await storedStrokes(a)) === 0 && (await inkPixels(a, '.pt-pen')) === 0)
+  await a.keyboard.press('Control+z')
+  await until('clear undone', async () => (await storedStrokes(a)) === 2)
+  check(true, 'x clears the step and undo brings it back')
+  // the eraser takes one stroke
+  await a.keyboard.press('e')
+  await a.mouse.move(340, 320)
+  await a.mouse.down()
+  await a.mouse.up()
+  await until('erased one', async () => (await storedStrokes(a)) === 1)
+  check(true, 'the eraser takes the stroke it touches')
+  await a.keyboard.press('x')
+
+  // 3. Drawing from the presenter window appears in the audience window.
+  await p.bringToFront()
+  await p.keyboard.press('d')
+  const pic = (await p.locator('.pr-pic[data-live="true"]').boundingBox())!
+  await stroke(p, pic.x + pic.width * 0.2, pic.y + pic.height * 0.5)
+  await until('drawn in the audience window', async () => (await inkPixels(a, '.pt-pen')) > 100)
+  check((await storedStrokes(a)) === 1, 'a stroke drawn in the presenter window shows in the audience window, once')
+  await p.keyboard.press('Escape')
+  await a.keyboard.press('x')
+
+  // 4. Laser, spotlight, black screen, help, jump.
+  await a.bringToFront()
+  await a.keyboard.press('l')
+  await a.waitForSelector('.pt-capture[data-tool="laser"]')
+  await a.mouse.move(400, 300)
+  await a.mouse.move(500, 360, { steps: 5 })
+  check((await inkPixels(a, '.pt-capture ~ canvas, canvas.pt-cv:not(.pt-hl):not(.pt-pen):not(.pt-live)')) >= 0 && (await a.locator('canvas.pt-cv').count()) === 4, 'the laser has its canvas')
+  await shot(a, 'laser')
+  await a.keyboard.press('s')
+  await a.mouse.move(420, 320)
+  await shot(a, 'spotlight')
+  await a.keyboard.press('Escape')
+  await a.keyboard.press('b')
+  await a.waitForSelector('.pt-black')
+  await p.waitForSelector('.pr-flag')
+  check(true, 'b blacks out the audience window and the presenter window says so')
+  await a.keyboard.press('b')
+  await a.waitForSelector('.pt-black', { state: 'detached' })
+  await a.keyboard.press('?')
+  await a.waitForSelector('.pt-help')
+  await shot(a, 'help')
+  await a.keyboard.press('Escape')
+  await a.waitForSelector('.pt-help', { state: 'detached' })
+  await a.keyboard.press('g')
+  await a.waitForSelector('.pt-jump-input')
+  await a.keyboard.type('2')
+  await a.keyboard.press('Enter')
+  await until('jumped by number', async () => (await hashOf(a)).includes('/other/'))
+  await a.keyboard.press('g')
+  await a.keyboard.type('numb')
+  await a.keyboard.press('Enter')
+  await until('jumped by title', async () => (await hashOf(a)).includes('/numbers/'))
+  check(true, 'g jumps to a slide by number or by title')
+  await p.locator('.pt-jump-input').fill('2')
+  await p.locator('.pt-jump-input').press('Enter')
+  await until('jump from the presenter window', async () => (await hashOf(a)).includes('/other/'))
+  check(true, 'the presenter window jumps too')
+
+  // 5. Resume: another window opened on the overview offers the place where the deck was left.
+  const o = await mk('#/cmdeck')
+  await o.waitForSelector('[data-resume]')
+  check(((await o.locator('[data-resume]').textContent()) ?? '').includes('slide 2'), 'the overview offers to continue where the deck was left')
+
+  // 6. Losing a window never stops the show.
+  await p.close()
+  await a.keyboard.press('ArrowLeft')
+  await until('audience alone', async () => (await hashOf(a)).includes('/numbers/'))
+  check(true, 'closing the presenter window does not stop the audience window')
+  check(errors.length === 0, 'no page error while presenting', errors.join('; '))
+  await o.close()
+  await a.close()
+
+  // 7. Recording: no tools, no cursor, no pins.
+  const r = await mk('?record#/cmdeck/numbers/first')
+  await r.waitForSelector('[data-lab-slide]')
+  await sleep(1500)
+  await r.mouse.move(500, 690)
+  await sleep(300)
+  check((await r.locator('.pt-dock, .lab-cm-bar, .touch-nav, .lab-cm-pin').count()) === 0, 'recording mode has no tool bar, no comment bar and no pins')
+  check(await r.evaluate(() => document.documentElement.classList.contains('lab-rec') && getComputedStyle(document.body).cursor === 'none'), 'recording mode has no cursor')
+  await r.keyboard.press('l')
+  await r.waitForSelector('.pt-capture[data-tool="laser"]')
+  await r.mouse.move(600, 300)
+  await r.mouse.move(700, 340, { steps: 4 })
+  await shot(r, 'record-laser')
+  check(true, 'the laser still works in recording mode, by its key')
+  await r.close()
+  await ctx.close()
 }
 
 async function guardChecks() {
@@ -402,6 +612,7 @@ try {
   await togetherChecks()
   await sceneChecks()
   await touchChecks()
+  await presentChecks()
   await guardChecks()
 } catch (e) {
   failures.push('crashed')

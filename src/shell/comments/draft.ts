@@ -57,3 +57,20 @@ export const setAuthor = (name: string): void => {
     /* ignore */
   }
 }
+
+/** Small unsent texts (a reply being written) kept the same way as a comment: until the server has them. */
+export function loadText(key: string): string {
+  try {
+    return localStorage.getItem(`slidelab.text.${key}`) ?? ''
+  } catch {
+    return ''
+  }
+}
+export function saveText(key: string, text: string): void {
+  try {
+    if (text) localStorage.setItem(`slidelab.text.${key}`, text)
+    else localStorage.removeItem(`slidelab.text.${key}`)
+  } catch {
+    /* ignore */
+  }
+}

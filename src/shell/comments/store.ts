@@ -79,6 +79,10 @@ export async function reply(deck: string, id: string, author: string, text: stri
   merge(deck, c)
 }
 
+export async function editComment(deck: string, id: string, author: string, text: string): Promise<void> {
+  merge(deck, await post(`/${encodeURIComponent(deck)}/${id}/edit`, { author, text }))
+}
+
 export const pictureUrl = (c: DesignComment): string | null => (c.screenshot ? `/__lab/api/comments/${encodeURIComponent(c.deck)}/${c.id}.png?v=${encodeURIComponent(c.updatedAt)}` : null)
 
 export function useComments(deck: string): State {

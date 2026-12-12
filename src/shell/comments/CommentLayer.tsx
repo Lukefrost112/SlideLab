@@ -3,9 +3,9 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { CommentBox, DesignComment } from '../comment-types.ts'
 import { useNearBottom } from '../idle.ts'
 import { navigate } from '../router.ts'
-import { clearDraft, getAuthor, loadDraft, saveDraft, setAuthor as rememberAuthor } from './draft.ts'
+import { clearDraft, getAuthor, loadDraft, loadText, saveDraft, saveText, setAuthor as rememberAuthor } from './draft.ts'
 import type { Draft } from './draft.ts'
-import { addComment, pictureUrl, reply, useComments, watchDeck } from './store.ts'
+import { addComment, editComment, pictureUrl, reply, useComments, watchDeck } from './store.ts'
 import { chainAt, describeElement, slideRoot, STAGE_W } from './trace.ts'
 import type { Hit } from './trace.ts'
 import './comments.css'
@@ -77,6 +77,10 @@ export default function CommentLayer(props: Props) {
 
   useEffect(() => watchDeck(deck), [deck])
   useEffect(() => store.set('slidelab.cm.mode', mode ? '1' : '0'), [mode])
+  useEffect(() => {
+    document.documentElement.classList.toggle('lab-commenting', mode) // the pointer tools and the hidden cursor stand aside
+    return () => document.documentElement.classList.remove('lab-commenting')
+  }, [mode])
   useEffect(() => store.set('slidelab.cm.panel', panel ? '1' : '0'), [panel])
 
   // The slide moves on screen (window resize, a new slide mounting, a transition ending): redraw outlines and pins.
@@ -380,8 +384,15 @@ function Panel(props: {
 
 function Item(props: { c: DesignComment; n: number | undefined; open: boolean; onToggle: () => void; author: string; setAuthor: (s: string) => void; deck: string }) {
   const { c } = props
-  const [text, setText] = useState('')
+  const draftKey = `${props.deck}.${c.id}`
+  const [text, setTextState] = useState(() => loadText(draftKey))
+  const setText = (t: string) => {
+    setTextState(t)
+    saveText(draftKey, t) // a reload does not cost the reply
+  }
   const [err, setErr] = useState<string | null>(null)
+  const [editing, setEditing] = useState<string | null>(null)
+  const mine = props.author.trim() !== '' && props.author.trim() === c.author
   const pic = pictureUrl(c)
   const act = async (status?: 'open' | 'done' | 'wontfix') => {
     const name = props.author.trim()
@@ -406,7 +417,17 @@ function Item(props: { c: DesignComment; n: number | undefined; open: boolean; o
         <span className="lab-cm-mono">{c.slide} · {c.step}</span>
         <span style={{ marginLeft: 'auto' }}>{c.status === 'open' ? c.author : `${c.status} · ${c.author}`}, {when(c.createdAt)}</span>
       </button>
-      <p className="lab-cm-text" style={props.open ? undefined : { display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{c.text}</p>
+      {editing !== null ? (
+        <>
+          <textarea className="lab-cm-input" style={{ height: 80, marginTop: 6 }} value={editing} aria-label="Edit the comment" onChange={(e) => setEditing(e.target.value)} onKeyDown={(e) => e.stopPropagation()} />
+          <div className="lab-cm-row">
+            <button type="button" className="lab-cm-ghost" onClick={() => setEditing(null)}>Cancel</button>
+            <button type="button" className="lab-cm-go" disabled={!editing.trim()} onClick={() => editComment(props.deck, c.id, props.author.trim(), editing).then(() => setEditing(null), (e: unknown) => setErr(e instanceof Error ? e.message : String(e)))}>Save</button>
+          </div>
+        </>
+      ) : (
+      <p className="lab-cm-text" style={props.open ? undefined : { display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{c.text}{c.editedAt && <span className="lab-cm-mono" style={{ opacity: 0.6 }}> (edited)</span>}</p>
+      )}
       {props.open && (
         <>
           <p className="lab-cm-src lab-cm-mono" title={c.target.src}>{c.target.label} · {c.target.src}</p>
@@ -424,6 +445,7 @@ function Item(props: { c: DesignComment; n: number | undefined; open: boolean; o
           }} />
           {err && <p className="lab-cm-error">{err}</p>}
           <div className="lab-cm-row" style={{ flexWrap: 'wrap' }}>
+            {mine && editing === null && <button type="button" className="lab-cm-ghost" onClick={() => setEditing(c.text)}>Edit</button>}
             <button type="button" className="lab-cm-ghost" disabled={!text.trim()} onClick={() => void act()}>Reply</button>
             {c.status === 'open' ? <button type="button" className="lab-cm-go" onClick={() => void act('done')}>Mark done</button> : <button type="button" className="lab-cm-go" onClick={() => void act('open')}>Reopen</button>}
           </div>

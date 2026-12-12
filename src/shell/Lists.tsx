@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { prefersReducedMotion, systemAsksForLess, toggleMotion } from '../core/motion.ts'
 import { MasterLayer } from '../components/Master.tsx'
 import { Stage } from './Stage.tsx'
+import { resumePoint } from './router.ts'
 import { SlideHost } from './SlideHost.tsx'
 
 export function DeckList() {
@@ -55,6 +56,20 @@ function MotionNote() {
   )
 }
 
+/** After a crash or a closed window: one link back to where the deck was left. */
+function Resume(props: { deck: string }) {
+  const at = resumePoint(props.deck)
+  const deck = findDeck(props.deck)
+  const i = deck && at ? deck.slides.findIndex((s) => s.id === at.slide) : -1
+  if (!deck || !at || i < 0 || !deck.slides[i]!.steps.some((s) => s.id === at.step)) return null
+  if (i === 0 && deck.slides[0]!.steps[0]!.id === at.step) return null
+  return (
+    <p>
+      <a data-resume href={`#/${deck.id}/${at.slide}/${at.step}`}>Continue where you left off: slide {i + 1}, {deck.slides[i]!.title}{deck.slides[i]!.steps.length > 1 ? ` (${at.step})` : ''}</a>
+    </p>
+  )
+}
+
 export function Overview(props: { deck: string }) {
   const thumb = useThumbScale()
   const deck = findDeck(props.deck)
@@ -66,6 +81,7 @@ export function Overview(props: { deck: string }) {
       </p>
       <h1>{deck.def.title}</h1>
       <MotionNote />
+      <Resume deck={deck.id} />
       {deck.error && <p className="problem-note">{deck.file}: {deck.error}</p>}
       <ul className="grid">
         {deck.slides.map((s, i) => (

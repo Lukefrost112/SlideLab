@@ -8,6 +8,8 @@ import { navigate } from './router.ts'
 import { FitStage } from './Stage.tsx'
 import { SlideSwitcher } from './SlideSwitcher.tsx'
 import { TouchNav, useSwipe } from './TouchNav.tsx'
+import { isRecording } from './mode.ts'
+import { Tools } from './present/Tools.tsx'
 
 // Design comments exist only with the dev server: in a build this is null and the module is not part of the site.
 const CommentLayer = import.meta.env.DEV ? lazy(() => import('./comments/CommentLayer.tsx')) : null
@@ -24,7 +26,7 @@ export function stepIndexOf(slideSteps: { id: string }[], id?: string): number {
 }
 
 /** Step or slide that comes `dir` positions from here, or null at the ends of the deck. */
-function neighbour(deckId: string, slideId: string, stepIndex: number, dir: 1 | -1): { slide: string; step: string } | null {
+export function neighbour(deckId: string, slideId: string, stepIndex: number, dir: 1 | -1): { slide: string; step: string } | null {
   const deck = findDeck(deckId)!
   const at = deck.slides.findIndex((s) => s.id === slideId)
   const cur = deck.slides[at]!
@@ -93,12 +95,13 @@ export function Present(props: { deck: string; slide: string; step?: string; epo
         <MasterLayer deck={props.deck} slide={props.slide} />
       </FitStage>
     </div>
-    {CommentLayer && !props.still && (
+    {CommentLayer && !props.still && !isRecording && (
       <Suspense fallback={null}>
         <CommentLayer deck={props.deck} slideId={props.slide} slideFile={slide.file} step={slide.steps[stepIndex]!.id} still={props.still} />
       </Suspense>
     )}
-    {!props.still && !inFrame() && <TouchNav deck={props.deck} {...deckPosition(findDeck(props.deck)!.slides, props.slide, stepIndex)} onStep={go} />}
+    {!props.still && !inFrame() && !isRecording && <TouchNav deck={props.deck} {...deckPosition(findDeck(props.deck)!.slides, props.slide, stepIndex)} onStep={go} />}
+    {!props.still && !inFrame() && <Tools deck={props.deck} slide={props.slide} step={slide.steps[stepIndex]!.id} />}
     </>
   )
 }

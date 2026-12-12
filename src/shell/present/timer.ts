@@ -31,9 +31,32 @@ export function pace(elapsedMs: number, targetMs: number, index: number, count: 
   return over > 0 ? { due, over, label: `${formatElapsed(over)} behind`, state: 'behind' } : { due, over, label: `${formatElapsed(-over)} ahead`, state: 'ahead' }
 }
 
-export interface TimerState { startedAt: number | null; pausedAt: number | null; carried: number }
+export interface TimerState {
+  running: boolean
+  /** Time on the clock, counted only while the presenter window was ticking. */
+  carried: number
+  /** When the last tick happened (wall clock, ms). */
+  beat: number
+  /** Time spent on each slide, by slide id. */
+  slideMs: Record<string, number>
+}
 
-export const elapsedOf = (t: TimerState, now: number): number => t.carried + (t.startedAt === null ? 0 : (t.pausedAt ?? now) - t.startedAt)
+export const freshTimer = (): TimerState => ({ running: false, carried: 0, beat: 0, slideMs: {} })
+
+/** Longest gap between two ticks that counts as time spent. A longer one is a sleeping laptop or a crash: it is not time on the talk. */
+export const MAX_GAP = 20_000
+
+/** Move the clock to `now`. While running, the time since the last tick goes to the total and to the slide on show. */
+export function tick(t: TimerState, now: number, slide: string | null): TimerState {
+  if (!t.running) return { ...t, beat: now }
+  const gap = t.beat > 0 ? now - t.beat : 0
+  const add = gap > 0 && gap <= MAX_GAP ? gap : 0
+  const slideMs = slide && add ? { ...t.slideMs, [slide]: (t.slideMs[slide] ?? 0) + add } : t.slideMs
+  return { ...t, carried: t.carried + add, beat: now, slideMs }
+}
+
+export const startTimer = (t: TimerState, now: number): TimerState => ({ ...t, running: true, beat: now })
+export const pauseTimer = (t: TimerState, now: number, slide: string | null): TimerState => ({ ...tick(t, now, slide), running: false })
 
 /** Which slides a jump box finds: a number is a position (1-based), words are matched against titles and ids. Best matches first. */
 export function findSlides(slides: { id: string; title: string }[], query: string): number[] {
