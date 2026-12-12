@@ -35,7 +35,9 @@ export function writeRuntimeFixtures(extRoot: string): void {
   )
   bad('040-nodefault.tsx', `export const x = 1\n`)
   bad('050-dupsteps.tsx', `import { defineSlide, Frame } from 'slidelab'\nexport default defineSlide({ title: 'Dup', steps: ['a', 'a'], component: () => <Frame title="Dup"><p>x</p></Frame> })\n`)
-  bad(
+  slide('rtthrow', '010-ok.tsx', ok)
+  slide(
+    'rtthrow',
     '060-late.tsx',
     `import { defineSlide, Frame, useStep } from 'slidelab'
 function Late() {
@@ -188,7 +190,7 @@ export async function brokenSlideChecks(env: RuntimeEnv): Promise<void> {
   check(/rtbad/.test(listed.out) && /stage1/.test(listed.out), 'lab list still lists every deck when a slide is broken', listed.out.slice(0, 300))
   check(/syntax\s+BROKEN\s+\S*rtbad\/slides\/020-syntax\.tsx:.*JSX/.test(listed.out), 'lab list shows the broken slide with its file and the parser\'s message')
   check(/nodefault\s+BROKEN.*040-nodefault\.tsx:.*no default export/.test(listed.out) && /dupsteps\s+BROKEN.*050-dupsteps\.tsx:.*Duplicate step id "a"/.test(listed.out), 'lab list: a missing default export and a duplicate step id are named too')
-  check(/^ {2}ok {2}Fine/m.test(listed.out) && /^ {2}late {2}Late {2}steps: a, b/m.test(listed.out), 'lab list: the good slides of that deck are listed as usual')
+  check(/^ {2}ok {2}Fine/m.test(listed.out) && /^ {2}late {2}Late {2}steps: a, b/m.test(listed.out) && /^rtthrow/m.test(listed.out), 'lab list: the good slides of that deck are listed as usual')
 
   const good = await lab('inspect', 'rtbad/ok')
   check(good.code === 0, 'lab inspect of a good slide next to broken ones works', good.out.slice(0, 300))
@@ -199,7 +201,7 @@ export async function brokenSlideChecks(env: RuntimeEnv): Promise<void> {
     ['throws', '030-throws.tsx', 'TypeError: kaboom from the slide'],
     ['late@b', '060-late.tsx', 'step b cannot be drawn'],
   ] as const) {
-    const r = await lab('inspect', `rtbad/${slide}`)
+    const r = await lab('inspect', `${slide.startsWith('late') ? 'rtthrow' : 'rtbad'}/${slide}`)
     check(r.code === 1 && r.out.includes(file) && r.out.includes(text) && !stack.test(r.out), `lab inspect ${slide}: exit 1, names ${file} and "${text}", no stack`, r.out.slice(0, 300))
   }
   const noStep = await lab('inspect', 'rtbad/ok@nostep')
@@ -211,7 +213,7 @@ export async function brokenSlideChecks(env: RuntimeEnv): Promise<void> {
     'lab export of a deck with a broken slide refuses, names the files and writes nothing',
     exported.out.slice(0, 400),
   )
-  const lateExport = await lab('export', 'rtbad', '--slides', 'ok,late')
+  const lateExport = await lab('export', 'rtthrow')
   check(lateExport.code === 1 && lateExport.out.includes('060-late.tsx') && !stack.test(lateExport.out), 'lab export names a slide that throws while rendering', lateExport.out.slice(0, 300))
 
   // The page: overview, presenting, stepping, and getting well again without a restart.
@@ -220,7 +222,7 @@ export async function brokenSlideChecks(env: RuntimeEnv): Promise<void> {
   page.on('pageerror', (e) => pageErrors.push(e.message))
   await page.goto(`${url}/#/rtbad`)
   await page.waitForSelector('.grid > li')
-  check((await page.locator('.grid > li').count()) === 6 && (await page.locator('vite-error-overlay').count()) === 0, 'the overview shows all six slides, broken ones included, with no Vite error overlay')
+  check((await page.locator('.grid > li').count()) === 5 && (await page.locator('vite-error-overlay').count()) === 0, 'the overview shows all five slides, broken ones included, with no Vite error overlay')
   const notes = await page.locator('.grid .problem-note').allTextContents()
   check(notes.length === 3 && notes.some((n) => n.includes('020-syntax.tsx')), 'the overview says what is wrong under each broken slide', notes.join(' | '))
   const bodyOf = () => page.locator('.slide').innerText()
@@ -235,7 +237,7 @@ export async function brokenSlideChecks(env: RuntimeEnv): Promise<void> {
   await page.waitForFunction(() => location.hash.endsWith('/throws/main'))
   text = await bodyOf()
   check(text.includes('030-throws.tsx') && text.includes('kaboom from the slide'), 'a slide that throws while rendering shows the panel with the exception')
-  await page.goto(`${url}/#/rtbad/late/a`)
+  await page.goto(`${url}/#/rtthrow/late/a`)
   await page.waitForFunction(() => document.body.innerText.includes('step a is fine'))
   await page.keyboard.press('ArrowRight')
   await page.waitForFunction(() => document.body.innerText.includes('step b cannot be drawn'))

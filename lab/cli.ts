@@ -92,13 +92,13 @@ async function inspectCmd(args: Args): Promise<number> {
 }
 
 /** A PDF is the thing that gets submitted: never make one that quietly lacks a slide. */
-function refuseIfBroken(decks: DeckListing[], id: string, only?: string[]): void {
+function refuseIfBroken(decks: DeckListing[], id: string): void {
   const deck = decks.find((d) => d.id === id)
   if (!deck) return // exportDeck says which decks exist
-  const bad = deck.slides.filter((s) => s.error && (!only || only.includes(s.id)))
+  const bad = deck.slides.filter((s) => s.error)
   if (!deck.error && bad.length === 0) return
   const lines = [...(deck.error ? [problemLine(deck.file ?? 'deck.ts', deck.error)] : []), ...bad.map((s) => problemLine(s.file, s.error!))]
-  throw new LabError(`Not exporting "${id}": ${lines.length === 1 ? 'a file does not load' : `${lines.length} files do not load`}.\n  ${lines.join('\n  ')}\nFix ${lines.length === 1 ? 'it' : 'them'} (npx lab list shows what is broken) or leave ${lines.length === 1 ? 'it' : 'them'} out with --slides.`)
+  throw new LabError(`Not exporting "${id}": ${lines.length === 1 ? 'a file does not load' : `${lines.length} files do not load`}.\n  ${lines.join('\n  ')}\nFix ${lines.length === 1 ? 'it' : 'them'} first (npx lab list shows what is broken).`)
 }
 
 async function exportCmd(args: Args): Promise<number> {
@@ -110,7 +110,7 @@ async function exportCmd(args: Args): Promise<number> {
   try {
     return await withServer(async (url) => {
       const decks = await fetchDecks(url)
-      refuseIfBroken(decks, deck, flag(args, 'slides')?.split(','))
+      refuseIfBroken(decks, deck)
       const maxMB = flag(args, 'max-mb')
       const report = await exportDeck({
         baseUrl: url,

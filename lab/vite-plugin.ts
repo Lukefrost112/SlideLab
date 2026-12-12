@@ -79,7 +79,8 @@ export function labPlugin(options: LabPluginOptions = {}): Plugin {
         resolve: { alias: { slidelab: resolve(repoRoot, 'src/index.ts') }, dedupe: DEDUPE },
         optimizeDeps: { include: ['react', 'react-dom/client', 'react/jsx-runtime', 'react/jsx-dev-runtime', 'three', '@react-three/fiber', 'gsap', 'katex'] },
         ssr: { noExternal: ['three', '@react-three/fiber'] }, // Node would load their CommonJS build and warn
-        server: { fs: { allow: [repoRoot, ...roots.map((r) => r.path)] } },
+        // What the lab itself writes (pictures, temp PDFs, exports) must not make open pages and running commands reload.
+        server: { fs: { allow: [repoRoot, ...roots.map((r) => r.path)] }, watch: { ignored: ['**/.lab/**', '**/exports/**'] } },
       }
     },
 
