@@ -40,7 +40,7 @@ export default defineSlide({
       <Beam paths={IN} line={false} flow={{ still: { amount: 0 }, charge: { amount: 3, speed: 0.5 }, drive: { amount: 0 }, hot: { amount: 0 } }} color="var(--color-accent-2)" length={110} width={8} />
       <Beam paths={[OUT[0]!]} line={false} flow={{ still: { amount: 0 }, charge: { amount: 0 }, drive: { amount: 4, speed: 0.55 }, hot: { amount: 2, speed: 0.4 } }} length={110} width={8} />
       <Beam paths={[OUT[1]!]} line={false} flow={{ still: { amount: 0 }, charge: { amount: 0 }, drive: { amount: 1, speed: 0.3 }, hot: { amount: 5, speed: 0.7 } }} color="var(--color-accent)" length={110} width={8} />
-      <p data-lab-allow="contrast" style={label}>07 / BEAM</p>
+      <p data-lab-allow="contrast" style={label}>11 / BEAM</p>
       <SplitText as="p" at="charge" until="drive" by="chars" effect="fade" style={cap}>CHARGING: ENERGY FLOWS INTO THE PACK</SplitText>
       <SplitText as="p" at="drive" until="hot" by="chars" effect="fade" style={cap}>DRIVING: MOST OF IT GOES TO THE MOTOR</SplitText>
       <SplitText as="p" at="hot" by="chars" effect="fade" style={cap}>WHEN IT IS HOT, MORE GOES TO HEAT</SplitText>

@@ -27,7 +27,7 @@ export default defineSlide({
           </div>
         ))}
       </Stack3D>
-      <p data-lab-allow="contrast" style={label}>08 / STACK</p>
+      <p data-lab-allow="contrast" style={label}>12 / STACK</p>
       <SplitText as="p" at="a" until="c" by="chars" effect="fade" style={cap}>EACH STEP BRINGS THE NEXT CARD FORWARD</SplitText>
       <SplitText as="p" at="c" by="chars" effect="fade" style={cap}>THE ONE BEFORE SWINGS UP AND AWAY</SplitText>
     </div>

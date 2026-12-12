@@ -27,7 +27,7 @@ export default defineSlide({
       <TypeWindow text="CELL" size={620} through={{ outside: 0, inside: 1 }}>
         <Core />
       </TypeWindow>
-      <p data-lab-allow="contrast" style={label}>12 / WINDOW</p>
+      <p data-lab-allow="contrast" style={label}>16 / WINDOW</p>
       <SplitText as="p" at="outside" until="inside" by="chars" effect="fade" style={cap}>THE LETTERS ARE A WINDOW</SplitText>
       <SplitText as="p" at="inside" by="chars" effect="fade" style={{ ...cap, color: '#1a0a06' }}>THE CAMERA WENT THROUGH THE STROKE OF THE C</SplitText>
     </div>

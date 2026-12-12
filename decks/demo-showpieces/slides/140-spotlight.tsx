@@ -42,7 +42,7 @@ export default defineSlide({
           </div>
         ))}
       </Spotlight>
-      <p data-lab-allow="contrast" style={label}>06 / SPOTLIGHT</p>
+      <p data-lab-allow="contrast" style={label}>10 / SPOTLIGHT</p>
       <SplitText as="p" at="heat" until="fast" by="chars" effect="fade" style={cap}>THE LIGHT GOES TO ONE CAUSE AT A TIME</SplitText>
       <SplitText as="p" at="fast" until="full" by="chars" effect="fade" style={cap}>THE REST OF THE ROOM STAYS DARK</SplitText>
       <SplitText as="p" at="full" until="deep" by="chars" effect="fade" style={cap}>MOVE THE POINTER OR A FINGER TO CARRY IT</SplitText>

@@ -123,11 +123,15 @@ All of these take the model the same way Particles does: `{ points, normals, col
 
 ## The numbered gallery
 
-The first slides of `decks/demo-showpieces` (`010-gallery.tsx`, `020-gallery-2.tsx`) are a menu: six large live tiles per slide, each with a number and a caption in plain words ("A word melts").
+The first slides of `decks/demo-showpieces` (`010-gallery.tsx` to `040-gallery-4.tsx`) are a menu: six large live tiles per slide, each with a number and a caption in plain words ("A word melts").
 Say a number to pick one; click or tap a tile to open that effect's own slide (for transitions, the slide before the move: open it and press next).
 Each tile loops its effect on its own from the lab clock. In stills (inspect, export, video) and under reduced motion it holds the most telling moment of the effect instead.
 Without a GPU only the tile under the pointer (or focused, or touched) plays, so a weak laptop stays light; on a GPU all six play (measured 60 fps at 1080p with six tiles on the RTX 4070 laptop GPU).
 Tiles are links (`<a href="#/...">`): they work with the keyboard (tab, enter) and by touch, and a click on one never steps the deck.
+
+The numbers (each slide carries its number in the top corner):
+1 dots turn into a thing, 2 a word melts, 3 layers pull apart (depth), 4 light runs through a model, 5 dive, 6 rise, 7 tower, 8 lift, 9 drop (transitions: open the slide and press next), 10 spotlight, 11 beam, 12 stack of cards,
+13 type that moves, 14 parts fly together, 15 curtains, 16 fly through a letter, 17 flow round a cylinder, 18 old tape (retro looks), 19 glass lens.
 
 Building blocks, reusable for any gallery:
 
@@ -166,3 +170,31 @@ Maths in `kinetic.ts` (`waveOffset`, `reelOffsets`, `tickerOffset`, `fitSize`) i
 - `<Assemble assembled={{ step: 0|1 }} spread stagger seed>children</Assemble>`: an exploded view that comes together. Each child starts scattered in space (seeded: always the same), turned and blurred, and flies to its place, one after another; going back scatters it again.
   Children keep their own layout and stay real elements. Demo `180-assemble.tsx` (the five parts of a cell).
 - `<Curtain open={{ step: 0..1 }} kind="sides|rise">content</Curtain>`: two curtains (or one that lifts) with drawn folds part to show the content and close again. Demo `190-curtain.tsx`.
+
+## FlowField
+
+`<FlowField flow="cylinder" | { step: name } count speed trail width ramp solids />`: thousands of short bright streaks that follow a flow. It explains, so each flow is a closed formula (`src/effects/show/flow.ts`), steady and incompressible, in flow units (the box is 2 high, x to the right):
+
+| flow | what it is |
+|---|---|
+| `cylinder` | Potential flow past a circle of radius 0.3, with a small circulation: u = U(1 - a^2 (x^2 - y^2) / r^4), v = -U a^2 2xy / r^4. The streaks bunch and speed up over the top, nearly stop at the front. |
+| `channel` | A parabolic profile in a duct that narrows in the middle. From a stream function psi = Q (3e - e^3) / 4 with e = y / h(x), so the flow speeds up where h gets small. Walls drawn. |
+| `jet` | A planar jet from the left (Bickley), psi = x^(1/3) tanh(y / x^(2/3)), widening and drawing in air from the sides. |
+| `plume` | Warm air rising (the jet turned upright, spreading faster). |
+| `vortices` | Two counter-rotating Lamb-Oseen vortices side by side, with a weak drift. |
+
+How it works: streamlines are traced once (second order Runge-Kutta, with the time each point takes). Every streak is then a pure function of the lab clock: its place on its line at time `t`, with a short tail drawn behind it, brightest in the middle of its trip so the jump back to the start is never seen. Colour is by local speed along `ramp` (slow to fast). Giving `flow` as a record by step id fades one flow out as the next fades in. Without a GPU the streak count halves and the canvas renders at half size. Reduced motion holds the streaks still.
+Own flows: not in this first version (the formulas are the point); add a name and a function to `flow.ts`.
+
+## TypeWindow
+
+`<TypeWindow text="CELL" size through={{ outside: 0, inside: 1 }}>scene</TypeWindow>`: giant letters are a window onto the scene given as children (any elements: a picture, a gradient, a 3D canvas). The scene is cut by a mask made from the real font; the step flies the camera through the thickest stroke of the letters (found with a distance transform, `windowMath.ts`) until the scene fills the screen. The scene itself is counter-scaled so it never grows, only the window does.
+For slide changes use the existing `zoom-through` transition; `TypeWindow` is the in-slide version. The text stays real and selectable (a transparent copy above the mask) and is in the PDF. Demo: `175-type-window.tsx`.
+
+## Retro
+
+`<Retro kind="crt|vhs|duotone|print" amount={{ step: 0..1 }} duo={[dark, light]}>content</Retro>`: the content seen through an old screen (`crt`: scanlines, vignette, a touch of colour fringe), a tape (`vhs`: red and blue pulled apart with a wobble, a bright tracking band creeping down, from the lab clock), two colours (`duotone`: luminance mapped from `duo[0]` to `duo[1]`, default the theme's background and accent) or a halftone print (`print`: the same with a dot screen). It is SVG filters and overlays on top of the real content, so the words stay real text (and sharp in the PDF); `amount` fades the look in and out by step. Looks can be nested (the demo steps through all four). Demo `177-retro.tsx`.
+
+## Lens
+
+`<Lens targets={{ step: { x, y, r, show } }}>content</Lens>`: a disc of liquid glass. What is behind the disc is bent as by a thick lens and magnified (an SVG displacement map as `backdrop-filter`, so the content is not copied and stays one set of real text), with a bright rim and a soft highlight. A step moves it (or hides it with `show: 0`); presenting live, a finger or the pointer carries it and it floats back to the step's place when the pointer rests. In a browser that cannot bend the backdrop it is plain frosted glass. Maths of the pull in `lensMath.ts`. Demo `178-lens.tsx`.

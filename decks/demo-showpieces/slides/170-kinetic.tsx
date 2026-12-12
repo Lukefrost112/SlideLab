@@ -21,7 +21,7 @@ export default defineSlide({
         <StackType at="stack" lines={['HEAT', 'SHORTENS', 'LIFE']} width={470} />
       </div>
       <Ticker items={['CHARGE', 'DISCHARGE', 'REST', 'REPEAT']} speed={{ wave: 0.06, roll: 0.1, stack: 0.18 }} style={{ position: 'absolute', left: 0, right: 0, top: 880, fontFamily: 'var(--font-mono)', fontSize: 40, letterSpacing: '0.2em', color: 'var(--color-muted)' }} />
-      <p data-lab-allow="contrast" style={label}>09 / TYPE</p>
+      <p data-lab-allow="contrast" style={label}>13 / TYPE</p>
       <SplitText as="p" at="wave" until="roll" by="chars" effect="fade" style={cap}>LETTERS RIDE A WAVE, A TICKER RUNS BELOW</SplitText>
       <SplitText as="p" at="roll" until="stack" by="chars" effect="fade" style={cap}>A NUMBER ROLLS LIKE AN ODOMETER</SplitText>
       <SplitText as="p" at="stack" by="chars" effect="fade" style={cap}>LINES STACK UP TO THE SAME WIDTH</SplitText>

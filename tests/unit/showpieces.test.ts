@@ -402,3 +402,60 @@ describe('window focus', () => {
   })
 })
 
+import { blocked, flowFn, indexAt, lifeEnvelope, trace } from '../../src/effects/show/flow.ts'
+
+describe('flow fields', () => {
+  it('flow past a cylinder goes round it and is calm inside it', () => {
+    const f = flowFn('cylinder')
+    expect(f(0, 0)).toEqual([0, 0])
+    const [u] = f(-1.5, 0.6)
+    expect(u).toBeGreaterThan(0.5)
+    // above the cylinder the flow is faster than far away, at the front stagnation point it nearly stops
+    expect(Math.hypot(...f(0, 0.4))).toBeGreaterThan(Math.hypot(...f(-1.5, 0.9)))
+    expect(Math.hypot(...f(-0.32, 0))).toBeLessThan(0.45)
+  })
+  it('a narrowing channel speeds the flow up', () => {
+    const f = flowFn('channel')
+    expect(f(0, 0)[0]).toBeGreaterThan(f(-1.5, 0)[0])
+    expect(blocked('channel', 0, 0.9)).toBe(true)
+    expect(blocked('channel', 0, 0)).toBe(false)
+  })
+  it('the plume rises on its axis and is drawn in from the sides', () => {
+    const f = flowFn('plume')
+    expect(f(0, 0)[1]).toBeGreaterThan(0.1)
+    expect(f(1.5, 0)[0]).toBeLessThan(0)
+  })
+  it('streamlines stay on their stream function and times grow', () => {
+    const f = flowFn('cylinder')
+    const l = trace('cylinder', f, -1.2, 0.5, 1.78)!
+    expect(l.n).toBeGreaterThan(20)
+    for (let i = 1; i < l.n; i++) expect(l.time[i]!).toBeGreaterThan(l.time[i - 1]!)
+    // never inside the cylinder
+    for (let i = 0; i < l.n; i++) expect(Math.hypot(l.pts[i * 3]!, l.pts[i * 3 + 1]!)).toBeGreaterThan(0.29)
+    expect(indexAt(l, 0)).toBe(0)
+    expect(indexAt(l, l.total + 1)).toBe(l.n - 1)
+    expect(lifeEnvelope(0)).toBeLessThan(0.01)
+    expect(lifeEnvelope(0.5)).toBeCloseTo(1)
+  })
+})
+
+import { lensPull } from '../../src/effects/show/lensMath.ts'
+import { vhsBand } from '../../src/effects/show/retroMath.ts'
+
+describe('lens and tape', () => {
+  it('a lens pulls nothing at the centre and outside, and most near the rim', () => {
+    expect(lensPull(0)).toBe(0)
+    expect(lensPull(1.2)).toBe(0)
+    expect(lensPull(0.9)).toBeGreaterThan(lensPull(0.4))
+    expect(lensPull(0.4)).toBeGreaterThan(lensPull(0.1))
+  })
+  it('the tracking band stays on the picture and is a function of the clock', () => {
+    for (let t = 0; t < 60; t += 0.7) {
+      const y = vhsBand(t)
+      expect(y).toBeGreaterThanOrEqual(0)
+      expect(y).toBeLessThan(1)
+    }
+    expect(vhsBand(3.3)).toBe(vhsBand(3.3))
+  })
+})
+

@@ -18,7 +18,7 @@ export default defineSlide({
           </div>
         </div>
       </Curtain>
-      <p data-lab-allow="contrast" style={label}>11 / CURTAIN</p>
+      <p data-lab-allow="contrast" style={label}>15 / CURTAIN</p>
       <SplitText as="p" at="open" until="closed-again" by="chars" effect="fade" style={cap}>THE CURTAINS PART AND CLOSE AGAIN</SplitText>
     </div>
   ),

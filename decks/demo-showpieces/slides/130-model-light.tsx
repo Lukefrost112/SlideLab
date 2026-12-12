@@ -26,7 +26,7 @@ export default defineSlide({
       >
         <Reveal at="car"><div data-lab-allow="contrast text-covered" style={word}>HEAT</div></Reveal>
       </ModelStage>
-      <p data-lab-allow="contrast" style={label}>05 / MODEL</p>
+      <p data-lab-allow="contrast" style={label}>04 / MODEL</p>
       <SplitText as="p" at="car" until="light" by="chars" effect="fade" style={cap}>THE WORD SITS BETWEEN THE BACK AND THE FRONT OF THE CAR</SplitText>
       <SplitText as="p" at="light" until="pack" by="chars" effect="fade" style={cap}>LIGHT SPREADS FROM THE MIDDLE, PART BY PART</SplitText>
       <SplitText as="p" at="pack" by="chars" effect="fade" style={cap}>OR RUNS ALONG A PACK, CELL AFTER CELL</SplitText>

@@ -55,7 +55,7 @@ export function Assemble(props: AssembleProps): ReactElement {
     <div className={className} style={{ position: 'absolute', inset: 0, perspective: `${perspective}px`, ...style }}>
       <div style={{ position: 'absolute', inset: 0, transformStyle: 'preserve-3d' }}>
         {kids.map((k, i) => (
-          <div key={i} data-lab-allow="text-overlap text-covered off-stage contrast outside-safe-area text-clipped" ref={(el) => { els.current[i] = el }} style={{ position: 'absolute', inset: 0, willChange: 'transform' }}>
+          <div key={i} data-lab-allow="text-overlap text-covered off-stage contrast outside-safe-area text-clipped" ref={(el) => { els.current[i] = el }} style={{ position: 'absolute', inset: 0, transformStyle: 'preserve-3d', willChange: 'transform' }}>
             {k}
           </div>
         ))}

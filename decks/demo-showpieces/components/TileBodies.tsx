@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Assemble, Beam, Curtain, RollNumber, Spotlight, Stack3D, StackType, WaveType } from 'slidelab'
+import { Assemble, Beam, Curtain, FlowField, Lens, Retro, RollNumber, Spotlight, Stack3D, StackType, TypeWindow, WaveType } from 'slidelab'
 import { TILE } from './Tile.tsx'
 
 // Small versions of the demo slides, for the gallery: a 1920x1080 stage scaled to the tile, so the same units and the same real components
@@ -83,11 +83,11 @@ export function TypeBody() {
 }
 
 export function AssembleBody() {
-  const parts = [['#6d6a62', 180], ['#5aa4ba', 330], ['#ff7a2f', 480], ['#d8d2c4', 630]] as const
+  const parts = [['#6d6a62', 1], ['#5aa4ba', 0], ['#ff7a2f', -1], ['#d8d2c4', -2]] as const
   return (
     <Stage>
       <Assemble assembled={{ a: 0, b: 1 }} spread={1100} stagger={0.7} duration={1.6}>
-        {parts.map(([c, y]) => <div key={y} style={{ position: 'absolute', left: 460, top: y, width: 1000, height: 120, borderRadius: 24, background: c }} />)}
+        {parts.map(([c, z]) => <div key={z} style={{ position: 'absolute', left: 560, top: 250, width: 800, height: 480, borderRadius: 36, background: c, transform: `rotateX(58deg) rotateZ(-32deg) translateZ(${z * 95}px)` }} />)}
       </Assemble>
     </Stage>
   )
@@ -99,6 +99,55 @@ export function CurtainBody() {
       <Curtain open={{ a: 0, b: 1 }} duration={1.4}>
         <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', ...big, fontSize: 420, letterSpacing: '-0.04em', color: 'var(--color-accent)' }}>92 %</div>
       </Curtain>
+    </Stage>
+  )
+}
+
+export function WindowBody() {
+  return (
+    <Stage>
+      <TypeWindow text="CELL" size={620} through={{ a: 0, b: 1 }} duration={2}>
+        <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(circle at 50% 50%, #ffb066 0%, #ff7a2f 18%, #8a2f12 42%, #2a0f12 70%, #0e0f12 100%)' }} />
+      </TypeWindow>
+    </Stage>
+  )
+}
+
+export function FlowBody() {
+  return (
+    <Stage>
+      <FlowField flow="cylinder" count={1500} />
+    </Stage>
+  )
+}
+
+export function RetroBody() {
+  return (
+    <Stage>
+      <Retro kind="vhs" amount={{ a: 0, b: 1, c: 0 }}>
+        <Retro kind="duotone" amount={{ a: 0, b: 0, c: 1 }}>
+          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, #1b2a34 0%, #0e0f12 60%)' }}>
+            <div style={{ ...big, position: 'absolute', left: 120, top: 250, width: 1680, fontSize: 280, lineHeight: 0.95, letterSpacing: '-0.03em' }}>
+              Charging <span style={{ color: 'var(--color-accent)' }}>80 %</span> in 18 minutes
+            </div>
+          </div>
+        </Retro>
+      </Retro>
+    </Stage>
+  )
+}
+
+export function LensBody() {
+  const cells = Array.from({ length: 24 }, (_, i) => i)
+  return (
+    <Stage>
+      <Lens targets={{ a: { x: 520, y: 400, r: 230 }, b: { x: 1280, y: 640, r: 230 }, c: { x: 520, y: 400, r: 230 } }} duration={1.4}>
+        <div style={{ position: 'absolute', inset: 0 }}>
+          {cells.map((i) => (
+            <div key={i} style={{ position: 'absolute', left: 190 + (i % 6) * 250, top: 190 + Math.floor(i / 6) * 190, width: 210, height: 140, borderRadius: 20, background: i === 8 ? '#ff7a2f' : '#2a3038', border: '4px solid rgba(239,233,221,0.35)', display: 'grid', placeItems: 'center', ...big, fontSize: 50 }}>{i === 8 ? 58 : 28 + ((i * 7) % 6)}</div>
+          ))}
+        </div>
+      </Lens>
     </Stage>
   )
 }
