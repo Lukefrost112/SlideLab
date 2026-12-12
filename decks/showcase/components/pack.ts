@@ -31,6 +31,20 @@ export const NAMES = { electronics: 'Control electronics', coolantPlate: 'Coolin
 
 const coolantView = { hide: [...outside, 'modules', 'busbars', 'electronics', 'plateTop'], ghost: ['tray'] }
 
+/** The part of the stage kept free for text and labels, per step. The model is framed in what is left, so the pictures keep the model clear of the words.
+ *  Each state carries its frame, and the frame moves with the camera between states. */
+export const FRAMES: Record<string, NonNullable<SceneProps['frame']>> = {
+  // title and assembled: the model fills the width under the headline, so a move from the title keeps it in place
+  assembled: { left: 0.12, right: 0.03, top: 0.37, bottom: 0.04 },
+  exploded: { left: 0.12, right: 0.2, top: 0.27, bottom: 0.05 },
+  plate: { left: 0.12, right: 0.2, top: 0.27, bottom: 0.05 },
+  cut: { left: 0.12, right: 0.2, top: 0.27, bottom: 0.05 },
+  field: { left: 0.12, right: 0.21, top: 0.27, bottom: 0.05 },
+  flow: { left: 0.12, right: 0.03, top: 0.27, bottom: 0.05 },
+  warms: { left: 0.12, right: 0.21, top: 0.27, bottom: 0.05 },
+  law: { left: 0.12, right: 0.21, top: 0.34, bottom: 0.05 },
+}
+
 export const pack = defineRig({
   parts: batteryPackParts,
   cameras: {
@@ -40,36 +54,22 @@ export const pack = defineRig({
     top: { position: [0.35, 2.3, 1.2], target: [0, 0.03, 0], fov: 28 },
   },
   states: {
-    assembled: { camera: { fit: 'all', from: 'hero', yaw: 34, margin: 0.97 } },
-    exploded: {
+    assembled: { frame: FRAMES.assembled, camera: { fit: 'all', from: 'hero', yaw: 34, margin: 0.97 } },
+    exploded: { frame: FRAMES.exploded,
       camera: { fit: 'all', from: 'low', yaw: -14, margin: 1.0 },
       explode: { axis: 'y', gap: 0.11, stagger: 0.5, follow: { servicePlug: 'tray', coolantPorts: 'coolantPlate' } },
     },
-    plate: { focus: 'coolantPlate', camera: { fit: 'all', from: 'low', yaw: -50, margin: 1.0 } },
-    cutaway: { camera: { fit: 'all', from: 'front', yaw: 14, pitch: 28, margin: 1.0 }, cut: { normal: [0, 0, 1], at: L.rowCentre(1), cap: 'solid' } },
-    field: {
+    plate: { frame: FRAMES.plate, focus: 'coolantPlate', camera: { fit: 'all', from: 'low', yaw: -50, margin: 1.0 } },
+    cutaway: { frame: FRAMES.cut, camera: { fit: 'all', from: 'front', yaw: 14, pitch: 28, margin: 1.0 }, cut: { normal: [0, 0, 1], at: L.rowCentre(1), cap: 'solid' } },
+    field: { frame: FRAMES.field,
       hide: outside, focus: 'cells', camera: { fit: 'cells', from: 'top', yaw: 50, margin: 1.05 },
       heat: { field, range: CELLS.range, ramp: CELLS.ramp },
     },
-    flow: { ...coolantView, camera: { fit: ['coolantPlate'], from: 'top', yaw: 0, margin: 1.05 } },
-    warms: { ...coolantView, camera: { fit: ['coolantPlate'], from: 'top', yaw: -34, margin: 1.05 } },
-    law: { ...coolantView, camera: { fit: ['coolantPlate'], from: 'top', yaw: 14, margin: 1.05 } },
+    flow: { frame: FRAMES.flow, ...coolantView, camera: { fit: ['coolantPlate'], from: 'top', yaw: 0, margin: 1.05 } },
+    warms: { frame: FRAMES.warms, ...coolantView, camera: { fit: ['coolantPlate'], from: 'top', yaw: -34, margin: 1.05 } },
+    law: { frame: FRAMES.law, ...coolantView, camera: { fit: ['coolantPlate'], from: 'top', yaw: 14, margin: 1.05 } },
   },
 })
-
-/** The part of the stage kept free for text and labels, per step. The model is framed in what is left, so the pictures keep the model clear of the words.
- *  (Scene takes one frame, not one per state, so the slide passes the one of the step it is on. The camera flies from one framing to the next.) */
-export const FRAMES: Record<string, NonNullable<SceneProps['frame']>> = {
-  // title and assembled: the model fills the width under the headline, so a move from the title keeps it in place
-  assembled: { left: 0.3, right: 0.24 },
-  exploded: { left: 0.12, right: 0.2, top: 0.27, bottom: 0.05 },
-  plate: { left: 0.12, right: 0.2, top: 0.27, bottom: 0.05 },
-  cut: { left: 0.12, right: 0.2, top: 0.27, bottom: 0.05 },
-  field: { left: 0.12, right: 0.21, top: 0.27, bottom: 0.05 },
-  flow: { left: 0.12, right: 0.03, top: 0.27, bottom: 0.05 },
-  warms: { left: 0.12, right: 0.21, top: 0.27, bottom: 0.05 },
-  law: { left: 0.12, right: 0.21, top: 0.34, bottom: 0.05 },
-}
 
 /** The coolant's way through the plate: in at one port, up and down the lanes, out at the other. */
 export const coolantRoute: [number, number, number][] = (() => {

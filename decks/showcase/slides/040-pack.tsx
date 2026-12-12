@@ -1,20 +1,10 @@
-import { buildBatteryPack, defineSlide, FlowPath, HeatLegend, PartLabel, Rig, Scene, Slide, useStep } from 'slidelab'
+import { buildBatteryPack, defineSlide, FlowPath, HeatLegend, PartLabel, Rig, Scene, Slide } from 'slidelab'
 import { Thermo } from '../components/thermo.tsx'
 import { SCORE } from '../components/score.ts'
-import { COOLANT, CELLS, FRAMES, LIQUID, NAMES, coolantFlat, coolantRadius, coolantRoute, pack } from '../components/pack.ts'
+import { COOLANT, CELLS, LIQUID, NAMES, coolantFlat, coolantRadius, coolantRoute, pack } from '../components/pack.ts'
 import { Reveal } from 'slidelab'
 import { Swap } from '../components/Swap.tsx'
 import { Sample } from '../components/Sample.tsx'
-
-const STEPS = ['assembled', 'exploded', 'plate', 'cut', 'field', 'flow', 'warms', 'law'] as const
-
-/** The frame of the step the slide is on. */
-function useFrame() {
-  const step = useStep()
-  let id: string = STEPS[0]
-  for (const s of STEPS) if (step.reached(s)) id = s
-  return FRAMES[id]
-}
 
 const Text = (p: { h: string; sub: string }) => (
   <div>
@@ -40,11 +30,10 @@ export default defineSlide({
   ],
   pdf: ['exploded', 'field', 'warms', 'law'],
   component: () => {
-    const frame = useFrame()
     return (
       <Slide tone={SCORE.pack.tone} bleed>
         <Thermo slide="pack" />
-        <Scene frame={frame}>
+        <Scene>
           <Rig
             rig={pack}
             names={NAMES}

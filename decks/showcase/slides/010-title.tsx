@@ -1,7 +1,7 @@
 import { buildBatteryPack, defineSlide, Rig, Scene, Slide, SplitText } from 'slidelab'
 import { Thermo } from '../components/thermo.tsx'
 import { SCORE } from '../components/score.ts'
-import { FRAMES, NAMES, pack } from '../components/pack.ts'
+import { NAMES, pack } from '../components/pack.ts'
 
 // The pack, lit in the dark, under the title. The next slide starts from exactly this picture (same frame, same camera), so the model stays where it is.
 export default defineSlide({
@@ -12,7 +12,7 @@ export default defineSlide({
   component: () => (
     <Slide tone={SCORE.title.tone} bleed>
       <Thermo slide="title" />
-      <Scene frame={FRAMES.assembled}>
+      <Scene>
         <Rig rig={pack} names={NAMES} object={() => buildBatteryPack()} state={{ pack: 'assembled' }} lighting="dark-rim" />
       </Scene>
       <h1 className="sc-h sc-abs" style={{ left: 226, top: 64, fontSize: 168, width: 1100 }}>
