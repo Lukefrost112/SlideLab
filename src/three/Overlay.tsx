@@ -78,7 +78,8 @@ function place(
     let alpha = spec.alpha.current
     let a: { x: number; y: number; z: number } | null = null
     if (rig) {
-      const world = rig.anchor(spec.part, spec.anchor ?? [0, 1, 0], spec.point)
+      const seen = alpha > 0.01 ? rig.visiblePoint(spec.part, spec.point) : null
+      const world = rig.anchor(spec.part, spec.anchor ?? [0, 1, 0], seen ?? spec.point)
       const v = rig.values(spec.part)
       if (world && v) {
         alpha *= v.show
@@ -93,7 +94,7 @@ function place(
     state.set(spec.id, { spec, alpha, ax: a.x, ay: a.y })
     items.push({ id: spec.id, ax: a.x, ay: a.y, w: node.offsetWidth, h: node.offsetHeight, side: spec.side })
   }
-  for (const out of layoutLabels(items, { x0, x1 }, { w: W, h: H })) {
+  for (const out of layoutLabels(items, { x0, x1 }, { w: W, h: H, x0: (runtime.frame?.left ?? 0) * W, x1: W * (1 - (runtime.frame?.right ?? 0)) })) {
     const node = labels.get(out.id)!
     const s = state.get(out.id)!
     node.style.transform = `translate(${Math.round(out.x)}px, ${Math.round(out.y)}px)`

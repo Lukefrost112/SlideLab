@@ -20,6 +20,8 @@ export interface CameraShot { position: Vec3; target: Vec3; fov?: number }
 /** A camera that frames parts by itself. `from` is the shot (or angles, degrees) whose viewing direction it keeps. */
 export interface CameraFit {
   fit: 'all' | string | string[]
+  /** Frame this box (two corners, in the model's own coordinates) instead of whole parts: a close-up of a region. */
+  box?: [Vec3, Vec3]
   from?: string
   yaw?: number
   pitch?: number
@@ -113,3 +115,6 @@ export interface PartInfo {
   parent: string | null // nearest ancestor part (nested levels)
   family?: string // set on `name.N` members of an `each` family
 }
+
+/** Parts of the stage kept free for text, as fractions of its width and height. The model is framed inside what is left. */
+export interface FrameInsets { left?: number; right?: number; top?: number; bottom?: number }

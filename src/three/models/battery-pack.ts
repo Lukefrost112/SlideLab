@@ -113,6 +113,8 @@ export const batteryPackParts: PartMap = {
   modules: { each: 'Module_*' },
   pads: { each: 'Pad_*' },
   cells: { each: 'Cells_*' },
+  cans: { each: 'Cans_*' },
+  windings: { each: 'Windings_*' },
   holders: { each: 'Holders_*' },
   strips: { each: 'Strips_*' },
   sidePlates: { each: 'SidePlates_*' },

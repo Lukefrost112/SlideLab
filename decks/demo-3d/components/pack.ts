@@ -1,10 +1,13 @@
-import { batteryPackParts, defaultPack, defineRig, packLayout } from 'slidelab'
+import { batteryPackParts, coolantLanes, defaultPack, defineRig, packLayout } from 'slidelab'
 import type { HeatField } from 'slidelab'
 
 // One rig for the whole deck. Cameras are named shots; states say what the model does in each step.
 export const L = packLayout(defaultPack)
+export const C = coolantLanes(L)
+
+// One ramp for every temperature in the deck, heat and flow alike: deep blue, pale, amber, red.
 export const TEMPERATURE = { range: [25, 55] as [number, number], ramp: 'thermal' as const, unit: '°C' }
-export const COOLANT = { range: [22, 38] as [number, number], ramp: 'coolant' as const }
+export const COOLANT = { range: [22, 38] as [number, number], ramp: 'thermal' as const }
 
 /** Cell temperatures: warmer toward the outlet end, hot spots in the middle modules, cooler near the plate. */
 const field: HeatField = {
@@ -19,42 +22,49 @@ const field: HeatField = {
 
 const outside = ['lid', 'seal', 'bolts', 'ventValve']
 
-const place = { shift: [-0.17, 0.02] as [number, number] } // leaves the left of the picture for the title and the labels
+/** A window at the -x end of the pack, across the cut: the layers from the cooling plate up to the lid, about a dozen cells wide. */
+const detail: [[number, number, number], [number, number, number]] = [
+  [-L.outerX / 2 - 0.01, -0.004, L.rowCentre(0) - 0.03],
+  [-L.outerX / 2 + 0.17, L.y.flangeTop + 0.012, L.rowCentre(0) + 0.03],
+]
 
 export const pack = defineRig({
   parts: batteryPackParts,
   cameras: {
     hero: { position: [1.2, 1.25, 1.9], target: [0, 0.03, 0], fov: 28 },
-    front: { position: [0.45, 1.3, 1.9], target: [0, 0.03, 0], fov: 28 },
+    low: { position: [1.5, 0.75, 1.9], target: [0, 0.03, 0], fov: 28 },
+    front: { position: [0.45, 1.0, 1.9], target: [0, 0.03, 0], fov: 28 },
     top: { position: [0.35, 2.3, 1.2], target: [0, 0.03, 0], fov: 28 },
   },
   states: {
-    assembled: { camera: { fit: 'all', from: 'hero', margin: 1.25, ...place } },
-    exploded: { camera: { fit: 'all', from: 'hero', margin: 1.15, ...place }, explode: { axis: 'y', gap: 0.075, stagger: 0.5, follow: { servicePlug: 'tray', coolantPorts: 'coolantPlate' } } },
-    cutaway: { camera: { fit: 'all', from: 'front', margin: 1.3, ...place }, cut: { normal: [0, 0, 1], at: L.rowCentre(0), cap: 'solid' } },
+    assembled: { camera: { fit: 'all', from: 'hero', margin: 1.1 } },
+    exploded: {
+      camera: { fit: 'all', from: 'low', margin: 1.06 },
+      explode: { axis: 'y', gap: 0.11, stagger: 0.5, follow: { servicePlug: 'tray', coolantPorts: 'coolantPlate' } },
+    },
+    cutaway: { camera: { fit: 'all', from: 'front', margin: 1.08 }, cut: { normal: [0, 0, 1], at: L.rowCentre(0), cap: 'solid' } },
+    detail: { camera: { fit: 'all', box: detail, from: 'front', yaw: -14, pitch: 12, margin: 1.04 }, cut: { normal: [0, 0, 1], at: L.rowCentre(0), cap: 'solid' } },
     temperatures: {
-      hide: outside, focus: 'cells', camera: { fit: 'cells', from: 'top', margin: 1.25, ...place },
+      hide: outside, focus: 'cells', camera: { fit: 'cells', from: 'top', margin: 1.1 },
       heat: { field, range: TEMPERATURE.range, ramp: TEMPERATURE.ramp },
     },
     coolant: {
-      hide: [...outside, 'modules', 'busbars', 'electronics'], ghost: ['tray', 'coolantPlate'],
-      camera: { fit: ['coolantPlate'], from: 'top', margin: 1.3, ...place },
+      hide: [...outside, 'modules', 'busbars', 'electronics'], ghost: ['tray'],
+      camera: { fit: ['coolantPlate'], from: 'top', margin: 1.1 },
     },
   },
 })
 
-/** The coolant route inside the plate: four passes along the pack, in at one port and out at the other. */
-const lane = 0.14
-const x0 = -L.outerX / 2 + 0.05
-const x1 = L.outerX / 2 - 0.05
-const y = 0.006
+/** The coolant's way through the plate: in at one port, up and down the lanes, out at the other. Follows the ribs of the plate itself. */
 export const coolantRoute: [number, number, number][] = (() => {
-  const zs = [-5, -3, -1, 1, 3, 5].map((k) => (k * lane) / 2)
-  const route: [number, number, number][] = [[-L.outerX / 2 - 0.06, y, zs[0]!]]
-  zs.forEach((z, i) => {
-    const [from, to] = i % 2 === 0 ? [x0, x1] : [x1, x0]
-    route.push([from, y, z], [to, y, z])
+  const turn = C.channel * 1.3
+  const out = -C.plateW / 2 - 0.045
+  const pts: [number, number, number][] = [[out, C.y, C.z[0]!]]
+  C.z.forEach((z, k) => {
+    const [a, b] = k % 2 === 0 ? [k === 0 ? C.xMin : C.xMin + turn / 2, C.xMax - turn / 2] : [C.xMax - turn / 2, k === C.lanes - 1 ? C.xMin : C.xMin + turn / 2]
+    pts.push([a, C.y, z], [b, C.y, z])
   })
-  route.push([-L.outerX / 2 - 0.06, y, zs[5]!])
-  return route
+  pts.push([out, C.y, C.z[C.lanes - 1]!])
+  return pts
 })()
+export const coolantRadius = Math.min(C.channel * 0.32, C.height * 0.3)

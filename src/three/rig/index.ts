@@ -1,4 +1,4 @@
-export { defineRig, resolveState, stateNames, fitBox, farAlong, shotToFrame, cameraPosition, cameraTarget, unionBounds, neutralPart, emptyField, fullField, normalise, basis } from './resolve.ts'
+export { defineRig, resolveState, frameRegion, stateNames, fitBox, farAlong, shotToFrame, cameraPosition, cameraTarget, unionBounds, neutralPart, emptyField, fullField, normalise, basis } from './resolve.ts'
 export type { ResolveInput } from './resolve.ts'
 export { blendFrames, blendCamera, blendField, easeInOut } from './tween.ts'
 export type { BlendOptions } from './tween.ts'

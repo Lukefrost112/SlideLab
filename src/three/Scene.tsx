@@ -1,3 +1,4 @@
+import type { FrameInsets } from './rig/types.ts'
 import { Canvas, useThree } from '@react-three/fiber'
 import type { RootState } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
@@ -20,6 +21,8 @@ const MAX_RATIO = 2 // drawing-buffer pixels per stage pixel, at most
 export interface SceneProps {
   children: ReactNode
   camera?: { position: [number, number, number]; fov?: number }
+  /** Parts of the stage kept free for text (fractions of its width/height). The model and its labels stay in the rest, so text and model never overlap. e.g. `{ left: 0.36 }` */
+  frame?: FrameInsets
   style?: React.CSSProperties
   labsrc?: string // added by the dev transform: where this scene is used
 }
@@ -30,6 +33,7 @@ export function Scene(props: SceneProps) {
   const created = useRef<(() => void) | null>(null)
   const runtime = useRef<SceneRuntime>(null)
   runtime.current ??= new SceneRuntime()
+  runtime.current.frame = props.frame
   const ready = useRef<Promise<void>>(null)
   // ready() must wait for the canvas to exist: it measures its container first, so it appears a frame or two late.
   if (!preview && !ready.current) {

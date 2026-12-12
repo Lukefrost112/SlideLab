@@ -1,7 +1,8 @@
 import { gsap } from 'gsap'
 import {
-  Box3, BufferAttribute, BufferGeometry, Color, EdgesGeometry, Euler, InstancedMesh, LineBasicMaterial, LineSegments, Mesh, PerspectiveCamera, Plane, Quaternion, Raycaster, Vector2, Vector3,
+  Box3, BufferAttribute, BufferGeometry, Color, DoubleSide, EdgesGeometry, Euler, InstancedMesh, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, NearestFilter, PerspectiveCamera, Plane, Quaternion, Raycaster, Vector2, Vector3, WebGLRenderTarget,
 } from 'three'
+import { LinearSRGBColorSpace } from 'three'
 import type { Material, Object3D, Scene, WebGLRenderer } from 'three'
 import { Sections } from '../look/sections.ts'
 import type { CapSource } from '../look/sections.ts'
@@ -11,7 +12,7 @@ import { Studio } from '../look/studio.ts'
 import type { LightingName } from '../look/lighting.ts'
 import { cameraPosition, cameraTarget, resolveState, unionBounds } from './resolve.ts'
 import { blendFrames, easeInOut } from './tween.ts'
-import type { Bounds, CameraFrame, Frame, PartInfo, RigDef, Vec3 } from './types.ts'
+import type { Bounds, CameraFrame, Frame, FrameInsets, PartInfo, RigDef, Vec3 } from './types.ts'
 
 // The live half of a rig: owns the model, applies resolved frames to it, draws the shadows and caps, drives the camera.
 // Everything it draws is a function of (frame, clock time): there is no state that depends on how a frame was reached.
@@ -27,6 +28,7 @@ export interface RigRuntimeOptions {
   shadows: boolean
   driveCamera: boolean
   titles?: Record<string, string>
+  frame?: () => FrameInsets | undefined
 }
 
 interface PartRT { name: string; nodes: Object3D[]; family?: string; suffix?: string; info: PartInfo }
@@ -62,6 +64,10 @@ export class RigRuntime {
   private rest: Bounds
   private shown: CameraFrame
   readonly raycaster = new Raycaster()
+  private lastMs = 0
+  private idTarget: WebGLRenderTarget | null = null
+  private idMats = new Map<number, MeshBasicMaterial>()
+  private anchors = new Map<string, Vec3 | null>()
 
   constructor(opts: RigRuntimeOptions) {
     this.opts = opts
@@ -192,7 +198,7 @@ export class RigRuntime {
 
   private resolve(names: string[]): Frame {
     const fov = this.opts.camera.fov
-    return resolveState({ rig: this.def, states: names, parts: this.infos(), aspect: this.aspect(), fov })
+    return resolveState({ rig: this.def, states: names, parts: this.infos(), aspect: this.aspect(), fov, frame: this.opts.frame?.() })
   }
 
   private aspect(): number {
@@ -249,6 +255,7 @@ export class RigRuntime {
 
   /** Bring the scene to the state it has at clock time `ms`. Called before every render. */
   update(ms: number): void {
+    this.lastMs = ms
     const aspect = this.aspect()
     if (Math.abs(aspect - this.lastAspect) > 1e-3 && this.names.length > 0) {
       // The picture changed shape: framing that came from a fit has to be worked out again.
@@ -367,15 +374,7 @@ export class RigRuntime {
     cam.dist *= o.zoom
     this.shown = cam
     if (!this.opts.driveCamera) return
-    const c = this.opts.camera
-    c.position.set(...cameraPosition(cam))
-    c.up.set(0, 1, 0)
-    c.lookAt(new Vector3(...cameraTarget(cam)))
-    if (c.fov !== cam.fov) { c.fov = cam.fov; c.updateProjectionMatrix() }
-    c.near = Math.max(0.01, cam.dist * 0.05)
-    c.far = cam.dist * 40
-    c.updateProjectionMatrix()
-    c.updateMatrixWorld(true)
+    poseCamera(this.opts.camera, cam)
   }
 
   // ---- reading ----
@@ -432,6 +431,138 @@ export class RigRuntime {
     return null
   }
 
+  // ---- what is actually visible ----
+
+  /**
+   * A small flat-colour picture of a state, drawn off screen, in which every pixel holds the mesh drawn there. `use` runs while the scene
+   * is posed in that state (so it can ray-cast); afterwards the scene goes back to what is on screen. Ghosted and hidden parts are not drawn.
+   */
+  private withIdPicture<T>(frame: Frame, use: (ids: Uint16Array, w: number, h: number, cam: PerspectiveCamera) => T, width = 360): T {
+    const gl = this.opts.gl
+    const scene = this.opts.scene
+    const w = width
+    const h = Math.max(1, Math.round(width / this.aspect()))
+    if (!this.idTarget || this.idTarget.width !== w || this.idTarget.height !== h) {
+      this.idTarget?.dispose()
+      this.idTarget = new WebGLRenderTarget(w, h, { minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: true, samples: 0 })
+    }
+    this.applyParts(frame, this.lastMs)
+    this.applyLook(frame)
+    const cam = new PerspectiveCamera()
+    cam.aspect = w / h
+    poseCamera(cam, frame.camera)
+    scene.updateMatrixWorld(true)
+    const restore: (() => void)[] = []
+    for (const o of scene.children) if (o !== this.opts.root) { const v = o.visible; o.visible = false; restore.push(() => { o.visible = v }) }
+    this.meshes.forEach((r, i) => {
+      const v = r.mesh.visible
+      const material = r.mesh.material
+      const solid = v && r.uniforms.uShow.value > 0.5 && r.uniforms.uGhost.value < 0.5
+      r.mesh.visible = solid
+      if (solid) {
+        let m = this.idMats.get(i)
+        if (!m) {
+          m = new MeshBasicMaterial({ side: DoubleSide, toneMapped: false })
+          m.color.setRGB(Math.floor((i + 1) / 256) / 255, ((i + 1) % 256) / 255, 0, LinearSRGBColorSpace)
+          this.idMats.set(i, m)
+        }
+        m.clippingPlanes = r.materials[0]?.clippingPlanes ?? null
+        r.mesh.material = m
+      }
+      const edgeV = r.edges?.visible
+      if (r.edges) r.edges.visible = false
+      restore.push(() => { r.mesh.visible = v; r.mesh.material = material; if (r.edges) r.edges.visible = edgeV ?? false })
+    })
+    const saved = { bg: scene.background, target: gl.getRenderTarget(), clear: gl.getClearColor(new Color()), alpha: gl.getClearAlpha() }
+    scene.background = null
+    gl.setRenderTarget(this.idTarget)
+    gl.setClearColor(0x000000, 0)
+    gl.clear(true, true, true)
+    gl.render(scene, cam)
+    const px = new Uint8Array(w * h * 4)
+    gl.readRenderTargetPixels(this.idTarget, 0, 0, w, h, px)
+    const ids = new Uint16Array(w * h)
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const src = ((h - 1 - y) * w + x) * 4 // the target is bottom-up
+      ids[y * w + x] = px[src]! * 256 + px[src + 1]!
+    }
+    let out: T
+    try { out = use(ids, w, h, cam) } finally {
+      scene.background = saved.bg
+      gl.setRenderTarget(saved.target)
+      gl.setClearColor(saved.clear, saved.alpha)
+      for (const f of restore) f()
+      if (this.lastFrame) { this.applyParts(this.lastFrame, this.lastMs); this.applyLook(this.lastFrame) }
+    }
+    return out
+  }
+
+  /**
+   * A point on the part that can be seen in the state the rig is heading for, as a point at rest (it travels with the part). Starts from
+   * `hint` when that spot is visible, otherwise picks the middle of the part's visible area. `null` when none of the part shows.
+   */
+  visiblePoint(part: string, hint?: Vec3): Vec3 | null {
+    const p = this.byName.get(part)
+    if (!p || this.names.length === 0) return null
+    const key = `${this.names.join('+')}|${this.lastAspect.toFixed(3)}|${part}|${hint?.join(',') ?? ''}`
+    const known = this.anchors.get(key)
+    if (known !== undefined) return known
+    const frame = this.to
+    const v = frame.parts[part]
+    let result: Vec3 | null = null
+    if (v && v.show > 0.5 && v.ghost < 0.5) {
+      result = this.withIdPicture(frame, (ids, w, h, cam) => {
+        const mine = new Set<number>()
+        this.meshes.forEach((r, i) => { if (r.contrib.includes(p)) mine.add(i + 1) })
+        const at = (x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : ids[y * w + x]!)
+        const hit = (x: number, y: number): Vec3 | null => {
+          const id = at(x, y)
+          if (!mine.has(id)) return null
+          this.raycaster.setFromCamera(new Vector2(((x + 0.5) / w) * 2 - 1, 1 - ((y + 0.5) / h) * 2), cam)
+          const hits = this.raycaster.intersectObject(this.meshes[id - 1]!.mesh, false)
+          const q = hits[0]?.point
+          return q ? [q.x - v.offset[0], q.y - v.offset[1], q.z - v.offset[2]] : null
+        }
+        if (hint) {
+          const s = new Vector3(hint[0] + v.offset[0], hint[1] + v.offset[1], hint[2] + v.offset[2]).project(cam)
+          const x = Math.round(((s.x + 1) / 2) * w - 0.5), y = Math.round(((1 - s.y) / 2) * h - 0.5)
+          // The hint counts when its spot is the part and the part is the first thing in front of it.
+          if (mine.has(at(x, y)) && mine.has(at(x - 2, y)) && mine.has(at(x + 2, y)) && mine.has(at(x, y - 2)) && mine.has(at(x, y + 2))) return hint
+        }
+        let sx = 0, sy = 0, n = 0
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (mine.has(ids[y * w + x]!)) { sx += x; sy += y; n++ }
+        if (n === 0) return null
+        const cx = sx / n, cy = sy / n
+        // The pixel nearest the centre of the visible area whose neighbourhood is all this part: a point well inside it, not on an edge.
+        let best = -1, bd = Infinity
+        for (let y = 3; y < h - 3; y++) for (let x = 3; x < w - 3; x++) {
+          if (!mine.has(ids[y * w + x]!)) continue
+          if (!mine.has(at(x - 3, y)) || !mine.has(at(x + 3, y)) || !mine.has(at(x, y - 3)) || !mine.has(at(x, y + 3))) continue
+          const d = (x - cx) ** 2 + (y - cy) ** 2
+          if (d < bd) { bd = d; best = y * w + x }
+        }
+        if (best < 0) return null
+        return hit(best % w, Math.floor(best / w))
+      })
+    }
+    this.anchors.set(key, result)
+    return result
+  }
+
+  /** The share of a part's on-screen box that shows the part itself, from 0 (hidden behind other things) to 1, in the state being shown. */
+  visibleShare(part: string): number {
+    const p = this.byName.get(part)
+    const v = this.frame.parts[part]
+    if (!p || !v || v.show < 0.5) return 0
+    return this.withIdPicture(this.frame, (ids) => {
+      const mine = new Set<number>()
+      this.meshes.forEach((r, i) => { if (r.contrib.includes(p)) mine.add(i + 1) })
+      let n = 0
+      for (const id of ids) if (mine.has(id)) n++
+      return n
+    })
+  }
+
   title(part: string): string {
     return this.opts.titles?.[part] ?? part.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase())
   }
@@ -444,3 +575,15 @@ export class RigRuntime {
   }
 }
 
+
+/** Put a camera where a camera frame says. */
+function poseCamera(c: PerspectiveCamera, cam: CameraFrame): void {
+  c.position.set(...cameraPosition(cam))
+  c.up.set(0, 1, 0)
+  c.lookAt(new Vector3(...cameraTarget(cam)))
+  c.fov = cam.fov
+  c.near = Math.max(0.01, cam.dist * 0.05)
+  c.far = cam.dist * 40
+  c.updateProjectionMatrix()
+  c.updateMatrixWorld(true)
+}

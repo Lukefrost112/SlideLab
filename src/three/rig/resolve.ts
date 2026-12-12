@@ -1,6 +1,6 @@
 import { MAX_SPOTS } from './types.ts'
 import type {
-  Axis, HeatField, Bounds, CameraFit, CameraFrame, CameraShot, CutFrame, ExplodeSpec, Frame, HeatFrame, NameList, PartInfo, PartValues, RigDef, StateDef, Vec3,
+  Axis, FrameInsets, HeatField, Bounds, CameraFit, CameraFrame, CameraShot, CutFrame, ExplodeSpec, Frame, HeatFrame, NameList, PartInfo, PartValues, RigDef, StateDef, Vec3,
 } from './types.ts'
 
 // Pure: (rig, state names, part bounds) -> the flat numbers every part and the camera should have. Tweening is in tween.ts.
@@ -15,6 +15,21 @@ export interface ResolveInput {
   parts: PartInfo[]
   aspect: number // width / height of the picture
   fov?: number // default vertical field of view, degrees
+  frame?: FrameInsets // the part of the picture the model may use
+}
+
+/** Size of the free region relative to the picture, and where its centre is (picture coordinates, -1 to 1, up positive). */
+export function frameRegion(f: FrameInsets | undefined, aspect: number): { aspect: number; cx: number; cy: number } {
+  const l = f?.left ?? 0, r = f?.right ?? 0, t = f?.top ?? 0, b = f?.bottom ?? 0
+  if (l + r >= 0.9 || t + b >= 0.9) throw new Error('frame: left + right and top + bottom must each stay under 0.9 of the stage')
+  return { aspect: (aspect * (1 - l - r)) / (1 - t - b), cx: l - r, cy: b - t }
+}
+
+function withFrame(c: CameraFrame, f: FrameInsets | undefined, aspect: number): CameraFrame {
+  if (!f) return c
+  const g = frameRegion(f, aspect)
+  // A pan moves the camera, so the model moves the other way.
+  return { ...c, shift: [c.shift[0] - g.cx * aspect, c.shift[1] - g.cy] }
 }
 
 export function defineRig<S extends string>(rig: RigDef<S>): RigDef<S> {
@@ -293,11 +308,12 @@ function resolveCamera(ref: NonNullable<StateDef['camera']>, input: ResolveInput
   if (typeof ref === 'string') {
     const s = rig.cameras[ref]
     if (!s) throw new Error(`Unknown camera "${ref}". Cameras: ${Object.keys(rig.cameras).join(', ')}`)
-    return shotToFrame(s, fov)
+    return withFrame(shotToFrame(s, fov), input.frame, input.aspect)
   }
   const fromShot = ref.from ? rig.cameras[ref.from] : defaultShot
   if (!fromShot) throw new Error(`camera.from "${ref.from}" is not a camera. Cameras: ${Object.keys(rig.cameras).join(', ')}`)
   const base = shotToFrame(fromShot, fov)
+  const region = frameRegion(input.frame, input.aspect)
   const yaw = ref.yaw !== undefined ? ref.yaw * RAD : base.yaw
   const pitch = ref.pitch !== undefined ? ref.pitch * RAD : base.pitch
   const wanted = ref.fit === 'all' ? parts.filter((p) => p.parent === null && !p.family).map((p) => p.name) : list(ref.fit)
@@ -305,8 +321,10 @@ function resolveCamera(ref: NonNullable<StateDef['camera']>, input: ResolveInput
   const boxes = wanted
     .filter((n) => values[n]!.show > 0.01)
     .map((n) => shift(parts.find((p) => p.name === n)!.bounds, values[n]!.offset))
-  if (boxes.length === 0) return base
-  return fitBox(unionBounds(boxes), { yaw, pitch, fov: base.fov, aspect: input.aspect, margin: ref.margin ?? 1.12, shift: ref.shift ?? [0, 0] })
+  if (ref.box) boxes.splice(0, boxes.length, { min: [...ref.box[0]] as Vec3, max: [...ref.box[1]] as Vec3 })
+  if (boxes.length === 0) return withFrame(base, input.frame, input.aspect)
+  const own = ref.shift ?? [0, 0]
+  return withFrame(fitBox(unionBounds(boxes), { yaw, pitch, fov: base.fov, aspect: region.aspect, margin: ref.margin ?? 1.12, shift: own }), input.frame, input.aspect)
 }
 
 /** The camera distance and target that put a box in the middle of the frame with a margin, looking from yaw and pitch. */

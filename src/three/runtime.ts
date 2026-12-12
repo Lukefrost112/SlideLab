@@ -1,3 +1,4 @@
+import type { FrameInsets } from './rig/types.ts'
 import { createContext, useContext } from 'react'
 import type { ReactNode } from 'react'
 import type { PerspectiveCamera } from 'three'
@@ -45,6 +46,8 @@ export class SceneRuntime {
   readonly updaters = new Set<(ms: number) => void>()
   readonly afters = new Set<(ms: number) => void>()
   camera: PerspectiveCamera | null = null
+  /** The part of the stage the model may use (set by <Scene frame>). */
+  frame: FrameInsets | undefined = undefined
   /** The rig that gets the labels and the camera when a component does not name one. */
   get rig(): RigRuntime | null {
     return [...this.rigs][0] ?? null
