@@ -251,3 +251,41 @@ describe('melt', () => {
     expect(puddleSurface(p, 960, 5000)).toBe(0)
   })
 })
+
+import { SPECS, layerStyle, specOf } from '../../src/effects/transitions.ts'
+import { TRANSITION_NAMES } from '../../src/core/define.ts'
+import type { TransitionName } from '../../src/core/types.ts'
+
+describe('vertical and depth transitions', () => {
+  const names = ['rise', 'drop', 'lift', 'dive', 'tower', 'push:up', 'push:down', 'cover:up', 'cover:down', 'wipe:up', 'wipe:down'] as TransitionName[]
+  it('are registered everywhere a transition name is checked', () => {
+    for (const n of names) {
+      expect(TRANSITION_NAMES as readonly string[]).toContain(n)
+      expect(SPECS[n]).toBeDefined()
+      expect(specOf(n).duration).toBeGreaterThan(0)
+    }
+  })
+  it('leave a settled layer untouched (pos 0), so the still is the plain slide', () => {
+    for (const n of names) expect(layerStyle(n, 0)).toEqual({})
+  })
+  it('move on the vertical axis: up and down are opposites, rise comes from below and drop from above', () => {
+    expect(layerStyle('push:up', 1).transform).toContain('0, 100%')
+    expect(layerStyle('push:down', 1).transform).toContain('0, -100%')
+    expect(layerStyle('rise', 1).transform).toContain('0, 100%')
+    expect(layerStyle('drop', 1).transform).toContain('0, -100%')
+  })
+  it('push the old slide back in depth (rise, drop) and put a lifted sheet above the one beneath it', () => {
+    expect(layerStyle('rise', -1).transform).toMatch(/-520px/)
+    expect(layerStyle('drop', -1).transform).toMatch(/-300px/)
+    expect(layerStyle('lift', -0.5).z).toBeGreaterThan(1000)
+    expect(layerStyle('lift', 0.5).z).toBeUndefined()
+  })
+  it('are a plain fade under reduced motion', () => {
+    for (const n of names) expect(layerStyle(n, 0.5, true)).toEqual({ opacity: 0.5 })
+  })
+  it('end fully hidden or fully shown at pos 1 (nothing left half way)', () => {
+    expect(layerStyle('dive', -1).opacity).toBe(0)
+    expect(layerStyle('lift', -1).opacity).toBe(0)
+    expect(layerStyle('dive', 1).opacity).toBe(0)
+  })
+})

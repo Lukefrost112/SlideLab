@@ -15,6 +15,7 @@ export interface LayerStyle {
   maskSize?: string
   filter?: string
   scrim?: number // 0..1 black laid over the layer, to push the old slide back
+  z?: number // paint order, when the layer must be above or below where its place in the deck puts it
 }
 
 export interface TransitionSpec {
@@ -35,6 +36,17 @@ export const SPECS: Record<string, TransitionSpec> = {
   'zoom-through': { duration: 0.9, ease: 'power3.inOut', settleAt: 0.6 },
   dissolve: { duration: 0.7, ease: 'power2.inOut', settleAt: 0.6 },
   morph: { duration: 0.8, ease: 'power3.inOut', settleAt: 0.7 },
+  rise: { duration: 1.0, ease: 'power2.inOut', settleAt: 0.62 },
+  drop: { duration: 0.85, ease: 'power3.in', settleAt: 0.8 },
+  lift: { duration: 0.95, ease: 'power2.inOut', settleAt: 0.6 },
+  dive: { duration: 1.0, ease: 'power2.inOut', settleAt: 0.6 },
+  tower: { duration: 1.1, ease: 'power2.inOut', settleAt: 0.65 },
+  'push:up': { duration: 0.75, ease: 'power3.inOut', settleAt: 0.65 },
+  'push:down': { duration: 0.75, ease: 'power3.inOut', settleAt: 0.65 },
+  'cover:up': { duration: 0.8, ease: 'power3.inOut', settleAt: 0.65 },
+  'cover:down': { duration: 0.8, ease: 'power3.inOut', settleAt: 0.65 },
+  'wipe:up': { duration: 0.8, ease: 'power3.inOut', settleAt: 0.6 },
+  'wipe:down': { duration: 0.8, ease: 'power3.inOut', settleAt: 0.6 },
   'shader:halftone': { duration: 0.9, ease: 'power2.inOut', settleAt: 0.6 },
   'shader:blinds': { duration: 0.8, ease: 'power3.inOut', settleAt: 0.6 },
 }
@@ -100,6 +112,51 @@ export function layerStyle(kind: TransitionName, pos: number, reduced = false): 
       const s = 120
       const w = (1 - a) * (s + 2)
       return { mask: `linear-gradient(90deg, #000 ${px(Math.max(0, w - 2))}, transparent ${px(w)})`, maskSize: `${s}px 100%` }
+    }
+    case 'push:up':
+    case 'push:down': {
+      const k = kind === 'push:up' ? 1 : -1
+      return { transform: `translate3d(0, ${pct(pos * 100 * k)}, 0)` }
+    }
+    case 'cover:up':
+    case 'cover:down': {
+      const k = kind === 'cover:up' ? 1 : -1
+      return later ? { transform: `translate3d(0, ${pct(pos * 100 * k)}, 0)` } : { transform: `translate3d(0, ${pct(pos * 30 * k)}, 0)`, scrim: 0.45 * a }
+    }
+    case 'wipe:up':
+    case 'wipe:down': {
+      const down = kind === 'wipe:down'
+      if (!later) return { transform: `translate3d(0, ${pct(pos * 7 * (down ? -1 : 1))}, 0)`, scrim: 0.35 * a }
+      const v = -14 + 114 * (1 - a)
+      return { mask: `linear-gradient(${down ? 188 : 8}deg, #000 ${pct(v)}, transparent ${pct(v + 14)})`, maskSize: '100% 100%' }
+    }
+    case 'rise':
+      // The next slide comes up from below, leaning back a little as it rises; the old one sinks away into the depth.
+      return later
+        ? { transform: `perspective(2200px) translate3d(0, ${pct(pos * 100)}, 0) rotateX(${(-7 * a).toFixed(3)}deg)` }
+        : { transform: `perspective(2200px) translate3d(0, ${pct(pos * 5)}, ${px(-520 * a)}) rotateX(${(5 * a).toFixed(3)}deg)`, scrim: 0.6 * a }
+    case 'drop':
+      // The next slide falls in from above and lands on the old one, which is pressed back.
+      return later
+        ? { transform: `perspective(2200px) translate3d(0, ${pct(-pos * 100)}, ${px(160 * a)}) rotateX(${(5 * a).toFixed(3)}deg)` }
+        : { transform: `perspective(2200px) translate3d(0, ${pct(-pos * 4)}, ${px(-300 * a)})`, scrim: 0.5 * a }
+    case 'lift': {
+      // The old slide is peeled off like a sheet: it swings up towards the viewer around its bottom edge and leaves through the top.
+      if (later) return { transform: `scale(${(1 - 0.07 * a).toFixed(4)})`, scrim: 0.45 * a }
+      const e = a * a
+      return { transform: `perspective(1900px) translate3d(0, ${pct(-30 * e - 55 * a * a * a)}, ${px(520 * a)}) rotateX(${(-58 * a).toFixed(3)}deg)`, opacity: Math.max(0, 1 - 1.15 * a ** 2.2), z: 100000 }
+    }
+    case 'dive': {
+      // The camera plunges into the old slide, down towards its lower edge, and comes out into the next, which rises from beneath.
+      if (!later) return { transform: `translate3d(0, ${pct(-a * a * 16)}, 0) scale(${(1 + 2.4 * a * a).toFixed(4)})`, opacity: a < 0.45 ? 1 : Math.max(0, 1 - (a - 0.45) / 0.45), filter: a > 0.05 ? `blur(${px(14 * a * a)})` : undefined }
+      const o = Math.min(1, Math.max(0, (1 - a - 0.2) / 0.5))
+      return { transform: `translate3d(0, ${pct(a * 14)}, 0) scale(${(1 - 0.4 * a).toFixed(4)})`, opacity: o, filter: a > 0.05 ? `blur(${px(10 * a)})` : undefined }
+    }
+    case 'tower': {
+      // Slides one above the other in a vertical shaft; the camera backs off, travels down and comes in again.
+      const dip = Math.sin(Math.PI * a)
+      const gap = 1.1
+      return { transform: `perspective(2600px) translate3d(0, ${pct(pos * 100 * gap)}, ${px(-260 * dip)}) rotateX(${(later ? -6 : 6) * dip}deg)` }
     }
     default:
       return {}

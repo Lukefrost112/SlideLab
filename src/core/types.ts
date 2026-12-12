@@ -9,6 +9,8 @@ export type PdfPages = 'last' | 'all' | string[] | false
 /** How the presenter moves from the previous slide to this one. See docs/effects.md. */
 export type TransitionName =
   | 'none' | 'fade' | 'push' | 'cover' | 'wipe' | 'iris' | 'zoom-through' | 'dissolve' | 'morph'
+  | 'rise' | 'drop' | 'lift' | 'dive' | 'tower'
+  | `${'push' | 'cover' | 'wipe'}:${'up' | 'down'}`
   | `shader:${string}`
 export type ThemeName = 'signal' | 'instrument' | 'poster'
 export type Tone = 'light' | 'dark' | 'accent'

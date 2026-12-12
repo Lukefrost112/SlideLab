@@ -252,7 +252,7 @@ function paint(l: RtLayer, rt: Runtime): void {
   const moving = l.pos !== 0
   const s: LayerStyle = moving ? layerStyle(l.kind, l.pos, prefersReducedMotion()) : {}
   const st = el.style
-  st.zIndex = String(l.index)
+  st.zIndex = String(s.z ?? l.index)
   st.opacity = s.opacity === undefined ? '' : String(Math.round(s.opacity * 1000) / 1000)
   st.transform = s.transform ?? ''
   st.clipPath = s.clipPath ?? ''

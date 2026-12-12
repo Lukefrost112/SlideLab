@@ -72,3 +72,25 @@ How: the solid word and the puddle are a density field, the pieces that have let
 Everything is a function of the melt amount and the clock: nothing is simulated, so it seeks, reverses and can be interrupted. The puddle keeps the volume of what has landed (flattened by `keep`, 0.8).
 The word exists as real text (transparent) for screen readers and the PDF text layer; at amount 0 the picture is the crisp word. Reduced motion: the amount jumps and the picture fades in place.
 PDF: the picture of the step; put the solid step last if the word must be readable on paper.
+
+## Vertical and depth transitions
+
+Most transitions move sideways. These move up, down and into the depth. Set them like any other: `transition: 'rise'` on the slide you arrive at.
+
+| Name | What happens (going forward; back plays it in reverse) |
+|---|---|
+| `rise` | the next slide comes up from below, leaning back as it rises; the old one sinks away into the depth and darkens |
+| `drop` | the next slide falls in from above and lands on the old one, which is pressed back |
+| `lift` | the old slide is peeled off like a sheet: it swings up towards the viewer around its bottom edge and leaves through the top; the new one is waiting underneath |
+| `dive` | the camera plunges into the old slide towards its lower edge and comes out in the next, which rises from beneath |
+| `tower` | slides stacked one above the other in a vertical shaft; the camera backs off, travels down and comes in again |
+| `push:up` `push:down` `cover:up` `cover:down` `wipe:up` `wipe:down` | the existing push, cover and wipe along the vertical axis: `up` is the new slide arriving from below |
+
+Use them for a story that goes up or down (levels, depth, scale: `tower` for floors, `dive` to go inside, `rise` to come out). One or two per deck: they are strong.
+Interrupting and going back work as for every transition (they are functions of one number). Reduced motion: a short fade. Still, inspect and PDF: only the arrived slide.
+Demo: `decks/demo-showpieces/slides/200-level-*.tsx` (a chain of five levels from vehicle down to material and back up).
+
+Text and layout in the same direction: `<SplitText effect="drop">` lets each word fall in through a mask from above (the opposite of `rise`);
+`<Stagger effect="drop">` lets children fall from above, `<Stagger effect="deep">` brings them forward out of the depth.
+
+Small edits outside `src/effects/show/`: `src/core/types.ts` and `src/core/define.ts` (the new names), `src/shell/SlideSwitcher.tsx` (a layer may set its own paint order: one line, needed by `lift`), `transitions.ts`, `SplitText.tsx`, `Stagger.tsx`.
