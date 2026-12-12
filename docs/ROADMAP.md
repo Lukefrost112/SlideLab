@@ -29,6 +29,21 @@ checks after each merge. QA runs on the merged result, not on the separate branc
 | D. Comments and presenting | `src/shell/`, `lab/comments*`, their docs | Stages 5 and 6 |
 | E. Live models | `src/live/`, their docs | Values a presenter can drag, answered by calculation |
 
+## Queue after the running tracks
+
+In this order. One starts when a worker is free; nothing here may delay a fix to something that already exists.
+
+1. **One continuous zoom.** Nested 3D models in one scene: vehicle, pack, module, cell, phase change material. The camera flies between scales without a cut. Needs a neutral car model and a cell close-up.
+2. **Failure and what-if scenes.** Heat spreading from one cell to its neighbours, with and without a barrier, calculated with the live models.
+3. **Side by side.** The same 3D model twice with one camera: two designs, or before and after, with a draggable divider.
+4. **Video export** (`lab video`) with frame-exact motion, and **narration**: one audio file per slide, steps timed to it.
+5. **Deck review** (`lab review <deck>`): one contact sheet and one report over the whole deck: story order, repeated layouts, text size, colour use, unlabelled numbers, missing sources, talk length from the notes.
+6. **Readable version**: the same deck as a page to scroll through, with the notes as text. For people who missed the talk.
+7. **Model on your own phone**: a QR code opens one 3D model alone, light enough for a phone.
+8. **History**: earlier pictures of a slide next to the current one, and bringing one slide back.
+9. **Phone as remote**: next, back, notes, timer, laser. Only on request, over the local network, with a pairing code.
+10. **Audience questions**: a poll or a guess ("how hot does it get?") answered on phones and shown on the slide. Needs a small server, so last.
+
 ### Final review
 
 After the last merge the orchestrator does the integration and a full review itself, not through a worker: reads all the code,
