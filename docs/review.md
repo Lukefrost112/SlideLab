@@ -18,7 +18,8 @@ The password is in `.lab/review/password.txt` (git-ignored). Send it separately 
 ## For the person who reviews
 
 Open the link, type the password (tick "Slow laptop" if 3D is slow), use the arrow keys. `c` starts commenting: click something, write, Ctrl+Enter.
-`Shift+C` opens the list: reply, mark done, reopen. The page renews itself about 4 seconds after an edit, on the same slide, and never while you type.
+`Shift+C` opens the list: reply, mark done, reopen. The page renews itself about 4 seconds after an edit to the slide you are looking at,
+never while you type. Edits to other slides come in when you go to the next slide.
 
 ## For agents
 

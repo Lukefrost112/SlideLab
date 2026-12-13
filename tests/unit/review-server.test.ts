@@ -7,7 +7,7 @@ import { absoluteFile, findDeckEntry, listComments } from '../../lab/comments.ts
 import { pagesOf } from '../../lab/export.ts'
 import { LIMITS, readCopy, startReviewServer } from '../../lab/review-server.ts'
 import type { ReviewServer } from '../../lab/review-server.ts'
-import { withoutPrivateSlides } from '../../lab/vite-plugin.ts'
+import { slideVersions, withoutPrivateSlides } from '../../lab/vite-plugin.ts'
 import type { SlideListing } from '../../src/core/types.ts'
 
 // What a stranger who finds the link, and a visitor with the password, can try.
@@ -145,6 +145,19 @@ describe('with the password', () => {
 })
 
 describe('around it', () => {
+  it('knows which slides a change touches, so that only their viewers get a new page', () => {
+    const dir = join(tmp, 'ext/rdeck')
+    writeFileSync(join(dir, 'part.ts'), 'export const a = 1\n')
+    writeFileSync(join(dir, 'slides/030-more.tsx'), "import { a } from '../part.ts'\n")
+    const look = () => slideVersions([withoutPrivateSlides(findDeckEntry('rdeck'))])
+    const before = look()
+    expect(Object.keys(before)).toEqual(['rdeck/intro', 'rdeck/more'])
+    writeFileSync(join(dir, 'part.ts'), 'export const a = 2\n')
+    const after = look()
+    expect(after['rdeck/intro']).toBe(before['rdeck/intro'])
+    expect(after['rdeck/more']).not.toBe(before['rdeck/more'])
+    rmSync(join(dir, 'slides/030-more.tsx'))
+  })
   it('the dev server reads no file outside the decks for a comment either', () => {
     for (const f of ['/etc/passwd', '../../etc/passwd', 'package.json', '.lab/review/password.txt', 'ext/rdeck/team.private.json', 'ext/../../x.tsx']) expect([f, absoluteFile(f)]).toEqual([f, null])
     expect(readFileSync(absoluteFile('ext/rdeck/slides/010-intro.tsx')!, 'utf8')).toBe('<h1 />\n')

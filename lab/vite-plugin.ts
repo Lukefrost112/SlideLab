@@ -1,4 +1,5 @@
-import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
+import { createReadStream, existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { basename, dirname, resolve, sep } from 'node:path'
 import type { Plugin, ViteDevServer } from 'vite'
@@ -82,6 +83,7 @@ export function labPlugin(options: LabPluginOptions = {}): Plugin {
       isBuild = env.command === 'build'
       isReview = isBuild && env.mode === 'review'
       return {
+        ...(isReview ? { define: { __LAB_SLIDE_VERSIONS__: JSON.stringify(slideVersions(entries().map(withoutPrivateSlides))) } } : {}),
         resolve: { alias: { slidelab: resolve(repoRoot, 'src/index.ts') }, dedupe: DEDUPE },
         optimizeDeps: { include: ['react', 'react-dom/client', 'react/jsx-runtime', 'react/jsx-dev-runtime', 'three', '@react-three/fiber', 'gsap', 'katex'] },
         ssr: { noExternal: ['three', '@react-three/fiber'] }, // Node would load their CommonJS build and warn
@@ -91,6 +93,11 @@ export function labPlugin(options: LabPluginOptions = {}): Plugin {
     },
 
     resolveId: (id) => (id === VIRTUAL ? RESOLVED : null),
+
+    // The page asks the next build for this list, to see whether the slide on show is one of those that changed.
+    generateBundle() {
+      if (isReview) this.emitFile({ type: 'asset', fileName: 'slide-versions.json', source: JSON.stringify(slideVersions(entries().map(withoutPrivateSlides))) })
+    },
 
     async load(id) {
       // A build is made to be given away: a private file is empty in it, whatever imports it.
@@ -176,6 +183,30 @@ export function labPlugin(options: LabPluginOptions = {}): Plugin {
 /** The deck without the slides that read a `*.private.json` file. */
 export function withoutPrivateSlides(deck: DeckEntry): DeckEntry {
   return { ...deck, slides: deck.slides.filter((f) => !/\.private\.json/.test(readFileSync(f, 'utf8'))) }
+}
+
+/** For each slide a short text that changes when its picture can change: its own file and what it imports from the deck, the deck's theme, and SlideLab. */
+export function slideVersions(decks: DeckEntry[]): Record<string, string> {
+  const src = createHash('sha256')
+  for (const e of readdirSync(resolve(repoRoot, 'src'), { recursive: true, withFileTypes: true }).sort((a, b) => (a.parentPath + a.name < b.parentPath + b.name ? -1 : 1))) if (e.isFile()) src.update(readFileSync(resolve(e.parentPath, e.name)))
+  const framework = src.digest('hex')
+  const out: Record<string, string> = {}
+  for (const d of decks) {
+    for (const slide of d.slides) {
+      const files = new Set<string>()
+      const add = (file: string) => {
+        if (files.has(file) || !file.startsWith(d.dir + sep) || !existsSync(file) || !statSync(file).isFile()) return
+        files.add(file)
+        if (!/\.[jt]sx?$/.test(file)) return
+        for (const m of readFileSync(file, 'utf8').matchAll(/(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]/g)) add(resolve(dirname(file), m[1]!))
+      }
+      for (const f of [slide, d.deckFile, ...(d.theme ? [d.theme] : [])]) add(f)
+      const h = createHash('sha256').update(framework)
+      for (const f of [...files].sort()) h.update(f.slice(d.dir.length)).update(readFileSync(f))
+      out[`${d.id}/${slideIdFromFile(slide)}`] = h.digest('hex').slice(0, 12)
+    }
+  }
+  return out
 }
 
 /** Forget the registry module (in the browser's graph and the server's) and have open pages start over. */

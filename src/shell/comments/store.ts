@@ -25,13 +25,29 @@ function set(deck: string, next: State): void {
 export const isReview = import.meta.env.MODE === 'review'
 const build = isReview ? document.querySelector('meta[name="lab-build"]')?.getAttribute('content') : null
 
-/** A newer version of the slides is there: load it, but not while somebody is typing. The address keeps the slide and the step. */
-function catchUp(latest: string | undefined): void {
-  if (!build || !latest || latest === build) return
+/**
+ * A newer version of the slides is there. It is loaded at once when the slide on show changed, and otherwise when the person goes to
+ * another slide, so that work on slide 12 does not disturb somebody who looks at slide 1. Never while somebody is typing.
+ * The address keeps the slide and the step.
+ */
+declare const __LAB_SLIDE_VERSIONS__: Record<string, string>
+const onShow = () => location.hash.replace(/^#\/?/, '').split('/').slice(0, 2).join('/')
+let waiting: { build: string; from: string } | null = null
+function catchUp(): void {
   const at = document.activeElement
   if (at instanceof HTMLTextAreaElement || at instanceof HTMLInputElement) return // the next look is a moment away
   location.reload()
 }
+async function newer(latest: string | undefined): Promise<void> {
+  if (!build || !latest || latest === build) return
+  const here = onShow()
+  if (waiting?.build !== latest) {
+    const next = (await fetch('./slide-versions.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null), () => null)) as Record<string, string> | null
+    if (!next || next[here] !== __LAB_SLIDE_VERSIONS__[here]) return catchUp()
+    waiting = { build: latest, from: waiting?.from ?? here }
+  }
+}
+if (isReview) setInterval(() => waiting && onShow() !== waiting.from && catchUp(), 250)
 
 const api = (path: string) => `/__lab/api/comments${path}`
 
@@ -43,7 +59,7 @@ export async function refresh(deck: string): Promise<void> {
     if (!res.ok || !body.comments) throw new Error(body.error ?? `HTTP ${res.status}`)
     // Keep what we just wrote if the list was read a moment before the file appeared.
     set(deck, { comments: body.comments, broken: body.broken?.length ?? 0, error: null, loaded: true })
-    catchUp(body.build)
+    void newer(body.build)
   } catch (e) {
     set(deck, { ...get(deck), error: `Cannot reach the ${isReview ? 'other computer' : 'dev server'} (${e instanceof Error ? e.message : String(e)})`, loaded: true })
   }
