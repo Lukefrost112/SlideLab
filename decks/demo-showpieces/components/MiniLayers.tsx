@@ -1,6 +1,6 @@
 import { Parallax, ParallaxLayer } from 'slidelab'
 
-// Five thin layers, a small picture of depth: for the gallery tile. Steps `stack` and `apart` come from a Loop.
+// Five thin layers, a small picture of depth: for the gallery tile. Steps `stack` and `apart` come from a StepLoop.
 const COLORS = ['#d8d2c4', '#ff7a2f', '#6fb3c8', '#9a968c', 'rgba(239,233,221,0.14)']
 const z = (k: number) => ({ stack: k * 20, apart: k * 150 })
 const y = (k: number) => ({ stack: 40 - k * 4, apart: 80 - k * 34 })

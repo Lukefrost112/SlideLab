@@ -8,7 +8,7 @@ import { prefersReducedMotion } from '../layerContext.ts'
 // small box such as a gallery tile. It gives its children a private list of steps and moves through them with the lab clock.
 // In a still (inspect, export, video) and under reduced motion it holds one step, the most telling one, so the picture is the same every time.
 
-export interface LoopProps {
+export interface StepLoopProps {
   /** The step ids the children use, in order. */
   steps: string[]
   /** Seconds to stay on each step: one number for all, or one per step. Default 3. */
@@ -33,12 +33,12 @@ export function loopIndex(holds: number[], t: number): { index: number; left: nu
   return { index: holds.length - 1, left: 0 }
 }
 
-export function Loop(props: LoopProps): ReactElement {
+export function StepLoop(props: StepLoopProps): ReactElement {
   const { steps, hold = 3, offset = 0, playing = true, children } = props
-  if (steps.length === 0) throw new Error('<Loop steps> needs at least one step id')
+  if (steps.length === 0) throw new Error('<StepLoop steps> needs at least one step id')
   const holds = steps.map((_, i) => (Array.isArray(hold) ? (hold[i] ?? hold[hold.length - 1] ?? 3) : hold))
   const stillIdx = props.still === undefined ? steps.length - 1 : steps.indexOf(props.still)
-  if (stillIdx < 0) throw new Error(`<Loop still> "${props.still}" is not one of ${steps.join(', ')}`)
+  if (stillIdx < 0) throw new Error(`<StepLoop still> "${props.still}" is not one of ${steps.join(', ')}`)
   const frozen = clock.mode === 'manual' || prefersReducedMotion() || !playing
   const [index, setIndex] = useState(frozen ? stillIdx : loopIndex(holds, offset + clock.seconds).index)
   const key = holds.join(',')

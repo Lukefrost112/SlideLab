@@ -135,7 +135,7 @@ The numbers (each slide carries its number in the top corner):
 
 Building blocks, reusable for any gallery:
 
-- `<Loop steps={[...]} hold={[...]} still="id" offset={s} playing>`: runs any step-driven effect (Particles, Melt, Parallax, Stagger, SplitText, ...) by itself, round and round, by giving its children a private step list moved by the lab clock.
+- `<StepLoop steps={[...]} hold={[...]} still="id" offset={s} playing>`: runs any step-driven effect (Particles, Melt, Parallax, Stagger, SplitText, ...) by itself, round and round, by giving its children a private step list moved by the lab clock.
   In a still it holds `still`. Exported from the library; `loopIndex(holds, t)` is the pure part and is unit tested.
 - Deck components `Tile`, `Grid` (the layout and the link), `TransitionTile` (a small stage that plays the real `layerStyle` of a transition), `MiniLayers` (a depth picture). New effects get a tile by adding one `<Tile>`.
 

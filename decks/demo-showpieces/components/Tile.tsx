@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { Loop, isSoftwareGL } from 'slidelab'
-import type { LoopProps } from 'slidelab'
+import { StepLoop, isSoftwareGL } from 'slidelab'
+import type { StepLoopProps } from 'slidelab'
 
 // One tile of the numbered gallery: a live picture of an effect, its number, and a caption in plain words.
 // The picture loops by itself from the lab clock. On a computer without a GPU only the tile under the pointer (or focused, or touched) plays,
@@ -18,7 +18,7 @@ export function Tile(props: {
   /** What to press once it is open, if the effect needs it. */
   hint?: string
   /** Run these children in a loop (any step-driven effect). Leave out when the child moves on its own. */
-  loop?: Omit<LoopProps, 'children' | 'playing'>
+  loop?: Omit<StepLoopProps, 'children' | 'playing'>
   children?: ReactNode
   /** Children that want to know whether to play (custom moving pictures). */
   render?: (playing: boolean) => ReactNode
@@ -53,7 +53,7 @@ export function Tile(props: {
         }}
         aria-hidden="true"
       >
-        {loop ? <Loop {...loop} offset={(loop.offset ?? 0) + n * 0.9} playing={playing}>{inner}</Loop> : inner}
+        {loop ? <StepLoop {...loop} offset={(loop.offset ?? 0) + n * 0.9} playing={playing}>{inner}</StepLoop> : inner}
         <span
           data-lab-allow="contrast text-overlap text-covered"
           style={{ position: 'absolute', left: 18, top: 10, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 64, lineHeight: 1, letterSpacing: '-0.03em', color: 'var(--color-accent)' }}

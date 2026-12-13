@@ -3,7 +3,7 @@ import { Assemble, Beam, Curtain, FlowField, Lens, Retro, RollNumber, Spotlight,
 import { TILE } from './Tile.tsx'
 
 // Small versions of the demo slides, for the gallery: a 1920x1080 stage scaled to the tile, so the same units and the same real components
-// are used. Each one expects to sit inside a <Loop> that gives it the steps named here.
+// are used. Each one expects to sit inside a <StepLoop> that gives it the steps named here.
 
 export function Stage(props: { children: ReactNode }) {
   const k = TILE.w / 1920
