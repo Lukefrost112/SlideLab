@@ -4,7 +4,7 @@
 }
 .stage[data-deck='tour'] .tour-tag .tour-topic { color: var(--color-muted); }
 .stage[data-deck='tour'] .tour-tag b { min-width: 56px; padding: 8px 10px; border-radius: 6px; background: var(--color-accent); color: var(--color-on-accent); font: 700 34px/1 var(--font-display); text-align: center; }
-.stage[data-deck='tour'] .tour-contents { position: absolute; inset: 72px 72px 64px; display: flex; flex-direction: column; gap: 36px; }
+.stage[data-deck='tour'] .tour-contents { position: absolute; inset: 84px 80px 64px; display: flex; flex-direction: column; gap: 36px; }
 .stage[data-deck='tour'] .tour-contents h1 { margin: 0; font: 700 76px/1 var(--font-display); color: var(--color-fg); }
 .stage[data-deck='tour'] .tour-columns { flex: 1; min-height: 0; columns: 4; column-gap: 40px; }
 .stage[data-deck='tour'] .tour-columns section { break-inside: avoid; margin: 0 0 24px; }
