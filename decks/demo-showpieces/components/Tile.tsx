@@ -24,6 +24,7 @@ export function Tile(props: {
   render?: (playing: boolean) => ReactNode
 }) {
   const { n, title, to, hint, loop, children, render } = props
+  const letter = String.fromCharCode(64 + n) // letters, because numbers are for the tour deck
   const [active, setActive] = useState(false)
   const playing = !weak || active
   const inner = render ? render(playing) : children
@@ -31,7 +32,7 @@ export function Tile(props: {
     <a
       className="tile"
       href={`#/demo-showpieces/${to}`}
-      aria-label={`${n}. ${title}${hint ? `. ${hint}` : ''}`}
+      aria-label={`${letter}. ${title}${hint ? `. ${hint}` : ''}`}
       onPointerEnter={() => setActive(true)}
       onPointerLeave={() => setActive(false)}
       onFocus={() => setActive(true)}
@@ -58,7 +59,7 @@ export function Tile(props: {
           data-lab-allow="contrast text-overlap text-covered"
           style={{ position: 'absolute', left: 18, top: 10, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 64, lineHeight: 1, letterSpacing: '-0.03em', color: 'var(--color-accent)' }}
         >
-          {String(n).padStart(2, '0')}
+          {letter}
         </span>
       </div>
       <div style={{ marginTop: 14, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 38, lineHeight: 1.15, letterSpacing: '-0.01em' }}>{title}</div>

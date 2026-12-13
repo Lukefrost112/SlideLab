@@ -34,8 +34,8 @@ export default defineSlide({
           </Retro>
         </Retro>
       </Retro>
-      <p data-lab-allow="contrast" style={label}>18 / LOOK</p>
-      <SplitText as="p" at="plain" until="crt" by="chars" effect="fade" style={cap}>THE SLIDE AS IT IS</SplitText>
+      <p data-lab-allow="contrast" style={label}>LOOK</p>
+      <SplitText as="p" at="plain" until="crt" by="chars" effect="fade" style={cap}>SAMPLE NUMBERS. THE SLIDE AS IT IS</SplitText>
       <SplitText as="p" at="crt" until="vhs" by="chars" effect="fade" style={cap}>AN OLD SCREEN</SplitText>
       <SplitText as="p" at="vhs" until="duotone" by="chars" effect="fade" style={cap}>A TAPE</SplitText>
       <SplitText as="p" at="duotone" until="print" by="chars" effect="fade" style={cap}>TWO COLOURS</SplitText>

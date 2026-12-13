@@ -18,7 +18,7 @@ export function Level(props: { index: number; transition: string; sentence: stri
   return (
     <div style={{ position: 'absolute', inset: 0, background: `linear-gradient(180deg, ${tint[index]}, var(--color-bg) 120%)` }}>
       <p data-lab-allow="contrast" style={{ position: 'absolute', left: 168, top: 80, margin: 0, fontFamily: 'var(--font-mono)', fontSize: 'var(--text-small)', letterSpacing: '0.08em', color: 'var(--color-fg)' }}>
-        {`03 / ${transition.toUpperCase()}`}
+        {transition.toUpperCase()}
       </p>
       <div aria-hidden="true" style={{ position: 'absolute', left: 96, top: 180, bottom: 120, width: 4, background: 'var(--color-line)' }}>
         {LEVELS.map((_, i) => (

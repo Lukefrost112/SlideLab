@@ -32,7 +32,7 @@ export default defineSlide({
           </li>
         ))}
       </ul>
-      <p data-lab-allow="contrast" style={label}>14 / ASSEMBLE</p>
+      <p data-lab-allow="contrast" style={label}>ASSEMBLE</p>
       <SplitText as="p" at="together" until="apart-again" by="chars" effect="fade" style={cap}>FIVE PARTS FLY IN, ONE AFTER ANOTHER</SplitText>
     </div>
   ),

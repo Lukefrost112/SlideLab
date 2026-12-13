@@ -24,7 +24,7 @@ export default defineSlide({
         }}
       />
       <div aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 200, background: 'linear-gradient(to top, var(--color-bg) 30%, transparent)' }} />
-      <p data-lab-allow="contrast" style={label}>01 / DOTS</p>
+      <p data-lab-allow="contrast" style={label}>DOTS</p>
       <SplitText as="p" at="word" until="cell" by="chars" effect="fade" style={cap}>EACH DOT IS ONE PIXEL OF A LETTER</SplitText>
       <SplitText as="p" at="cell" until="pack" by="chars" effect="fade" style={cap}>THE SAME DOTS, ON A SURFACE IN 3D</SplitText>
       <SplitText as="p" at="pack" until="chart" by="chars" effect="fade" style={cap}>TWELVE CELLS, ONE PACK</SplitText>

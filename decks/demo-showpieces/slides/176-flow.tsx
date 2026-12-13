@@ -13,7 +13,7 @@ export default defineSlide({
     <div style={{ position: 'absolute', inset: 0 }}>
       <FlowField flow={{ cylinder: 'cylinder', channel: 'channel', plume: 'plume', vortices: 'vortices' }} />
       <div style={scrim} />
-      <p data-lab-allow="contrast" style={label}>17 / FLOW</p>
+      <p data-lab-allow="contrast" style={label}>FLOW</p>
       <SplitText as="p" at="cylinder" until="channel" by="chars" effect="fade" style={cap}>AIR FLOWS PAST A CYLINDER</SplitText>
       <SplitText as="p" at="channel" until="plume" by="chars" effect="fade" style={cap}>THE CHANNEL NARROWS, SO THE FLOW SPEEDS UP</SplitText>
       <SplitText as="p" at="plume" until="vortices" by="chars" effect="fade" style={cap}>WARM AIR RISES IN A PLUME</SplitText>

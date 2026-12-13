@@ -4,7 +4,7 @@ const label = { position: 'absolute', left: 96, top: 80, margin: 0, fontFamily: 
 const cap = { position: 'absolute', left: 96, bottom: 72, margin: 0, fontFamily: 'var(--font-mono)', fontSize: 'var(--text-small)', letterSpacing: '0.06em', color: 'var(--color-fg)', zIndex: 60 } as const
 
 const FACTS = [
-  { big: 'Heat', small: 'Every 10 degrees warmer roughly doubles the ageing rate.' },
+  { big: 'Heat', small: 'A rule of thumb: 10 degrees warmer, about twice the ageing.' },
   { big: 'Fast charging', small: 'High current pushes lithium faster than the graphite can take it.' },
   { big: 'Full charge', small: 'Resting at 100 per cent strains both electrodes.' },
   { big: 'Deep discharge', small: 'Running to empty cracks the particles of the cathode.' },
@@ -42,7 +42,7 @@ export default defineSlide({
           </div>
         ))}
       </Spotlight>
-      <p data-lab-allow="contrast" style={label}>10 / SPOTLIGHT</p>
+      <p data-lab-allow="contrast" style={label}>SPOTLIGHT</p>
       <SplitText as="p" at="heat" until="fast" by="chars" effect="fade" style={cap}>THE LIGHT GOES TO ONE CAUSE AT A TIME</SplitText>
       <SplitText as="p" at="fast" until="full" by="chars" effect="fade" style={cap}>THE REST OF THE ROOM STAYS DARK</SplitText>
       <SplitText as="p" at="full" until="deep" by="chars" effect="fade" style={cap}>MOVE THE POINTER OR A FINGER TO CARRY IT</SplitText>

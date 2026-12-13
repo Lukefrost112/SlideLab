@@ -27,9 +27,9 @@ export default defineSlide({
           </div>
         ))}
       </Stack3D>
-      <p data-lab-allow="contrast" style={label}>12 / STACK</p>
-      <SplitText as="p" at="a" until="c" by="chars" effect="fade" style={cap}>EACH STEP BRINGS THE NEXT CARD FORWARD</SplitText>
-      <SplitText as="p" at="c" by="chars" effect="fade" style={cap}>THE ONE BEFORE SWINGS UP AND AWAY</SplitText>
+      <p data-lab-allow="contrast" style={label}>STACK</p>
+      <SplitText as="p" at="a" until="c" by="chars" effect="fade" style={cap}>SAMPLE VALUES. EACH STEP BRINGS A CARD</SplitText>
+      <SplitText as="p" at="c" by="chars" effect="fade" style={cap}>SAMPLE VALUES. THE LAST ONE SWINGS AWAY</SplitText>
     </div>
   ),
 })

@@ -27,7 +27,7 @@ export default defineSlide({
         <Core />
       </TypeWindow>
       <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 200, background: 'linear-gradient(0deg, rgba(14,15,18,0.85), rgba(14,15,18,0))', zIndex: 4 }} />
-      <p data-lab-allow="contrast" style={label}>16 / WINDOW</p>
+      <p data-lab-allow="contrast" style={label}>WINDOW</p>
       <SplitText as="p" at="outside" until="inside" by="chars" effect="fade" style={cap}>THE LETTERS ARE A WINDOW</SplitText>
       <SplitText as="p" at="inside" by="chars" effect="fade" style={cap}>THE CAMERA WENT THROUGH THE STROKE OF THE C</SplitText>
       <div data-lab-allow="contrast"><SplitText as="div" at="inside" by="words" effect="rise" delay={1.5} style={{ position: 'absolute', left: 0, right: 0, top: 440, textAlign: 'center', fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 120, letterSpacing: '-0.02em', color: '#0a0504', zIndex: 4 }}>Inside the cell</SplitText></div>

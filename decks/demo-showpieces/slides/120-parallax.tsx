@@ -65,7 +65,7 @@ export default defineSlide({
         </ParallaxLayer>
       </Parallax>
       <div aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 220, zIndex: 4, background: 'linear-gradient(to top, var(--color-bg) 25%, transparent)' }} />
-      <p data-lab-allow="contrast" style={label}>03 / DEPTH</p>
+      <p data-lab-allow="contrast" style={label}>DEPTH</p>
       <SplitText as="p" at="stack" until="apart" by="chars" effect="fade" style={cap}>A CELL IS A STACK, ROLLED OR FOLDED</SplitText>
       <SplitText as="p" at="apart" until="through" by="chars" effect="fade" style={cap}>FIVE LAYERS, EACH DOING ONE JOB</SplitText>
       <SplitText as="p" at="through" until="together" by="chars" effect="fade" style={cap}>MOVE THE POINTER OR A FINGER TO LOOK AROUND</SplitText>

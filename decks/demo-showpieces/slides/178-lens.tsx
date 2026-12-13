@@ -30,7 +30,7 @@ export default defineSlide({
           })}
         </div>
       </Lens>
-      <p data-lab-allow="contrast" style={label}>19 / LENS</p>
+      <p data-lab-allow="contrast" style={label}>LENS</p>
       <SplitText as="p" at="none" until="hot" by="chars" effect="fade" style={cap}>A PACK OF CELLS, EVERY ONE WITH A READING</SplitText>
       <SplitText as="p" at="hot" until="warm" by="chars" effect="fade" style={cap}>THE GLASS FINDS THE HOTTEST CELL</SplitText>
       <SplitText as="p" at="warm" by="chars" effect="fade" style={cap}>AND THEN THE NEXT ONE</SplitText>

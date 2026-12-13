@@ -12,3 +12,10 @@
 .stage[data-deck='tour'] .tour-columns a { display: flex; gap: 14px; align-items: baseline; font: 500 28px/1.5 var(--font-sans); color: var(--color-fg); text-decoration: none; }
 .stage[data-deck='tour'] .tour-columns a:hover { color: var(--color-accent); }
 .stage[data-deck='tour'] .tour-columns a b { min-width: 36px; text-align: right; color: var(--color-muted); font-weight: 600; }
+/* water is blue */
+.stage[data-deck='tour'] { --color-accent-2: #8fd3e6; }
+/* a page with few topics can use larger lines */
+.stage[data-deck='tour'] .tour-columns[data-few] { columns: 2; }
+.stage[data-deck='tour'] .tour-columns[data-few] h2 { font-size: 36px; margin-bottom: 14px; }
+.stage[data-deck='tour'] .tour-columns[data-few] a { font-size: 38px; gap: 20px; }
+.stage[data-deck='tour'] .tour-columns[data-few] a b { min-width: 52px; }

@@ -4,12 +4,12 @@ import { LensBody } from '../components/TileBodies.tsx'
 import { TransitionTile } from '../components/TransitionTile.tsx'
 
 export default defineSlide({
-  title: 'Showpieces: pick a number (4)',
+  title: 'Showpieces: pick a letter (4)',
   steps: ['menu'],
   transition: 'fade',
   notes: 'The fourth page of the menu.',
   component: () => (
-    <Grid kicker="SHOWPIECES  19-22">
+    <Grid kicker="SHOWPIECES  S-V">
       <Tile n={19} title="A glass lens finds the hot cell" to="lens" loop={{ steps: ['a', 'b', 'c'], hold: [1.6, 2.2, 2.2], still: 'a' }}><LensBody /></Tile>
       <Tile n={20} title="The old page turns over" hint="open, then press next" to="fold-a" render={(p) => <TransitionTile kind="fold" playing={p} offset={0.6} />} />
       <Tile n={21} title="The next slide in squares" hint="open, then press next" to="pixels-a" render={(p) => <TransitionTile kind="pixels" playing={p} offset={0.2} />} />

@@ -18,8 +18,8 @@ export default defineSlide({
           </div>
         </div>
       </Curtain>
-      <p data-lab-allow="contrast" style={label}>15 / CURTAIN</p>
-      <SplitText as="p" at="open" until="closed-again" by="chars" effect="fade" style={cap}>THE CURTAINS PART AND CLOSE AGAIN</SplitText>
+      <p data-lab-allow="contrast" style={label}>CURTAIN</p>
+      <SplitText as="p" at="open" until="closed-again" by="chars" effect="fade" style={cap}>SAMPLE NUMBER. THE CURTAINS CLOSE AGAIN</SplitText>
     </div>
   ),
 })

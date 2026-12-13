@@ -4,15 +4,15 @@ import { TransitionTile } from '../components/TransitionTile.tsx'
 import { MiniLayers } from '../components/MiniLayers.tsx'
 import { model } from '../components/models.ts'
 
-// The menu: live pictures of what the showpieces do. Say the number you like; click or tap a tile to open it.
+// The menu: live pictures of what the showpieces do. Say the letter you like; click or tap a tile to open it.
 
 export default defineSlide({
-  title: 'Showpieces: pick a number',
+  title: 'Showpieces: pick a letter',
   steps: ['menu'],
   transition: 'fade',
   notes: 'A menu of live tiles. Each loops its effect. Click or tap a tile to open the full slide. Transition tiles open the slide before the move: press next.',
   component: () => (
-    <Grid kicker="SHOWPIECES  1-6  (MORE ON THE NEXT SLIDE)">
+    <Grid kicker="SHOWPIECES  A-F  (MORE ON THE NEXT SLIDE)">
       <Tile n={1} title="Dots turn into a thing" to="particles" loop={{ steps: ['dust', 'word', 'car'], hold: [1.8, 2.6, 3.6], still: 'car' }}>
         <Particles
           count={26000}
