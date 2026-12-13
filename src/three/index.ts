@@ -44,4 +44,6 @@ export { buildCompressor, compressorParts, compressorRig, compressorStreamlines,
 export type { CompressorGas, CompressorRigOptions, CompressorParams } from './models/compressor.ts'
 export { loftSolid } from './models/blade.ts'
 export { buildCar, carParts, carRig, CAR_LAYOUT, COOLANT_PATH, COOLANT_STAGES } from './models/car.ts'
+export { buildZoom, zoomParts, zoomRig, zoomHero } from './models/zoom.ts'
+export { carHero, carPackModules } from './models/car.ts'
 export { CAR, AXLE_X, WHEEL_R, body as carBody, greenhouse as carGreenhouse } from './models/carbody.ts'
