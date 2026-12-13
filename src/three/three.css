@@ -18,3 +18,12 @@
 .lab3d-legend-title { font-size: var(--text-label, 26px); font-weight: var(--label-weight, 600); letter-spacing: var(--label-tracking, 0.01em); text-transform: var(--label-case, none); margin-bottom: 14px; }
 
 .lab3d-legend-ticks span { position: absolute; left: 0; transform: translateY(50%); }
+
+/* A measurement: the line and its end marks follow the label's colours, the words sit on the line with the picture's background behind them. */
+.lab3d-dims path.lab3d-dim-line { stroke-width: 2; }
+.lab3d-dims path.lab3d-dim-ends { fill: var(--color-fg); stroke-width: 2; }
+.lab3d-dim {
+  position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform, opacity; padding: 2px 12px 3px; border-radius: var(--radius, 6px);
+  font-family: var(--font-label, var(--font-sans)); font-size: var(--text-label, 26px); line-height: 1.15; font-weight: var(--label-weight, 600);
+  font-variant-numeric: tabular-nums; color: var(--color-fg); background: color-mix(in srgb, var(--color-bg) 92%, transparent);
+}

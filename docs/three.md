@@ -18,7 +18,7 @@ Purpose: the canvas. Not for: a flat picture (use an image).
 | `frame` | `{ left, right, top, bottom }`: fractions of the stage kept free. The model is framed in what is left, so text and model never overlap. Labels may use the right strip, never the left. |
 | `camera` | `{ position, fov }`, only for a scene without a `Rig`. |
 
-In live use: drag turns the model, the wheel moves in and out, hover shows the part's name, `0` returns to the step's shot. None of it exists in still mode or the PDF.
+In live use: drag turns the model, the wheel moves in and out, hover shows the part's name, Shift+click on a part keeps that part, ghosts the rest and moves in on it (Shift+click on it again or on nothing, `0`, or the next step lets it go; a plain click still steps the slide), `[` and `]` scrub the last move back and forth by 4 percent a key press (hold to run; `]` all the way ends exactly on the step), `0` returns to the step's shot. None of it exists in still mode or the PDF.
 
 ## Rig and defineRig
 Purpose: a model with named parts and named states.
@@ -66,6 +66,19 @@ Real DOM text with a leader line to a part. Placed beside the outline of the mod
 | `at`, `until` | Steps it shows in. |
 | `side` | `'left'` or `'right'`; default: the side the part is on, balanced. |
 | `point` | A preferred spot (model coordinates, at rest). Used when visible, else the middle of the part's visible area. |
+
+## Dimension
+A measurement on the model, as on an engineering drawing: a line with an arrowhead and a stroke at each end between two points, and the length written on it (real DOM text, in the PDF). The length is worked out from the two points, so the number cannot disagree with the model. It comes in with the camera like a label and goes first on leaving.
+
+| Prop | Meaning |
+|---|---|
+| `from`, `to` | The two ends in the model's coordinates at rest (metres). |
+| `part` | The part they belong to: the ends follow it when it moves (an exploded part takes its measurement along) and the measurement fades with it. Without it the ends are fixed in the model. |
+| `children` | The words, if the default is not wanted. |
+| `unit`, `digits` | `'mm'` (default), `'cm'` or `'m'`, and the digits after the point (0, 1, 2 by unit). `dimensionText(from, to, unit, digits)` is exported. |
+| `at`, `until` | Steps it shows in. |
+
+The line is drawn over the picture, so keep the ends clear of the model (the cell slides put the line 8 mm outside the case) and give the camera room: the framing does not know about measurements, so a fit with a margin of about 1.3 to 1.5 leaves space. A line shorter than its words puts the words beside it. Reference: the `whole` step of `020-cell`, `021-prismatic`, `022-pouch`.
 
 ## HeatLegend
 A colour bar with numbers (DOM text). `range`, `ramp`, `unit`, `label`, `ticks`, `height`, `at`, `until`. The ticks are always round numbers inside the range (steps of 1, 2, 2.5, 5 or 10 times a power of ten; `ticks` is only how many you would like, default 5), placed at their true height on the bar, so a range of 25 to 60 reads 30, 40, 50, 60. `niceTicks(a, b, count)` is exported from `HeatLegend.tsx` if you need the same numbers elsewhere. Give it the same `range` and `ramp` as the state's `heat`. Two legends in one place: put each in a div in one grid cell, a hidden one still takes room.
@@ -125,13 +138,11 @@ Inspect, export and every manual-clock path (`?mode=still`) always draw at level
 
 Done in part 1: rig core, explode, cameras with `fit`/`box`/`frame`, show/hide/ghost/focus, section with caps, heat field, FlowPath, PartLabel with visible anchors, HeatLegend, ramps, battery pack at pack and module level, live orbit/hover/reset, demo deck of six steps.
 
-Done in part 2 so far: cells (`buildCell`), the journey from pack to one cell, the phase change layer with its melt, camera paths (lift, dive, under), `pick(x, y)`.
+Done in part 2 so far: cells (`buildCell`), the journey from pack to one cell, the phase change layer with its melt, camera paths (lift, dive, under), `pick(x, y)`, `Dimension`, live Shift+click focus and `[` `]` scrub.
 
 Known weak spots: a close-up move that starts or ends at a close-up (section to detail, module to cell) can pass over the text, because `keepClear` only works between states that both show the whole model; the cut face of a section through the wax is one colour (the melt is visible from above, not in the section); the flat cells' section needs a close-up camera to show the layers; the module state in the journey has no ghost of its neighbours (they are hidden, a ghost of the whole pack under the title failed the contrast check).
 
 Next (part 2), in this order:
-1. `Dimension`.
-3. Live: click focuses a part, `[` and `]` scrub between the previous and the current state.
 4. `lab/model.ts` (`lab model info | name | shot`) and its one registration in `lab/cli.ts`.
 5. Inspect rules in `lab/rules.ts`: `part-off-screen`, `label-overlap`, `unknown-part`; probe field for the visible share of each part (`RigRuntime.visibleShare` exists).
 6. `bladeRing`, `joint`, optional bloom and ambient occlusion.

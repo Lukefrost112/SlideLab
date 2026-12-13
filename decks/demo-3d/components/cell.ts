@@ -44,7 +44,7 @@ export function cellRig(kind: CellKind) {
     parts: cellParts(kind),
     cameras: { hero: view },
     states: {
-      whole: { camera: { fit: 'all', from: 'hero', yaw: 18, margin: 1.12 } },
+      whole: { camera: { fit: 'all', from: 'hero', yaw: 18, margin: kind === 'cylindrical' ? 1.5 : 1.3 } }, // room for the measurements
       apart: { camera: { fit: 'all', from: 'hero', yaw: kind === 'cylindrical' ? 6 : 18, margin: kind === 'cylindrical' ? 0.97 : 1.06 }, move: mv },
       cut: layers,
       heat: { camera: { fit: 'all', from: 'hero', yaw: 8, pitch: 10, margin: 1.12 }, cut: { ...core, cap: 'solid' }, heat: { field: coreHeat(kind), range: CELL_TEMPERATURE.range, ramp: CELL_TEMPERATURE.ramp } },

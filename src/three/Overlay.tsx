@@ -13,6 +13,8 @@ export function Overlay(props: { runtime: SceneRuntime }) {
   const labelEls = useRef(new Map<string, HTMLDivElement>())
   const pathEls = useRef(new Map<string, SVGPathElement>())
   const dotEls = useRef(new Map<string, SVGCircleElement>())
+  const dims = useSyncExternalStore(runtime.dims.subscribe, runtime.dims.snapshot)
+  const dimEls = useRef(new Map<string, { text: HTMLDivElement | null; line: SVGPathElement | null; ends: SVGPathElement | null }>())
 
   useEffect(() => {
     const draw = () => {
@@ -20,6 +22,7 @@ export function Overlay(props: { runtime: SceneRuntime }) {
       const camera = runtime.camera
       if (!el || !camera) return
       place(runtime, el, camera, labelEls.current, pathEls.current, dotEls.current)
+      placeDimensions(runtime, el, camera, dimEls.current)
     }
     runtime.afters.add(draw)
     return () => void runtime.afters.delete(draw)
@@ -40,12 +43,82 @@ export function Overlay(props: { runtime: SceneRuntime }) {
           {s.text}
         </div>
       ))}
+      <svg className="lab3d-leaders lab3d-dims" aria-hidden="true">
+        {dims.map((d) => (
+          <g key={d.id}>
+            <path className="lab3d-dim-line" ref={(e) => { slot(dimEls.current, d.id).line = e }} />
+            <path className="lab3d-dim-ends" ref={(e) => { slot(dimEls.current, d.id).ends = e }} />
+          </g>
+        ))}
+      </svg>
+      {dims.map((d) => (
+        <div key={d.id} className="lab3d-dim" ref={(e) => { slot(dimEls.current, d.id).text = e }}>{d.text}</div>
+      ))}
       <div className="lab3d-tip" data-lab3d-tip style={{ visibility: 'hidden' }} />
     </div>
   )
 }
 
 const tmp = new Vector3()
+
+type DimEls = { text: HTMLDivElement | null; line: SVGPathElement | null; ends: SVGPathElement | null }
+const slot = (m: Map<string, DimEls>, id: string): DimEls => {
+  let s = m.get(id)
+  if (!s) { s = { text: null, line: null, ends: null }; m.set(id, s) }
+  return s
+}
+
+/** Measurements: a line between two projected points with an arrowhead and a stroke across at each end, and the length on it (or beside it when the line is shorter than the words). */
+function placeDimensions(runtime: SceneRuntime, el: HTMLElement, camera: import('three').PerspectiveCamera, els: Map<string, DimEls>): void {
+  const W = el.offsetWidth, H = el.offsetHeight
+  if (W === 0 || H === 0) return
+  for (const d of runtime.dims.snapshot()) {
+    const e = els.get(d.id)
+    if (!e || !e.text || !e.line || !e.ends) continue
+    const rig = d.rig ?? runtime.rig
+    let alpha = d.alpha.current
+    const pts: { x: number; y: number }[] = []
+    if (rig && alpha > 0.01) {
+      if (d.part) {
+        const v = rig.values(d.part)
+        if (!v) alpha = 0
+        else alpha *= v.show
+      }
+      for (const p of [d.from, d.to]) {
+        const w = d.part ? rig.anchor(d.part, undefined, p) : new Vector3(p[0], p[1], p[2])
+        if (!w) { alpha = 0; break }
+        tmp.copy(w).project(camera)
+        if (tmp.z > 1) { alpha = 0; break }
+        pts.push({ x: ((tmp.x + 1) / 2) * W, y: ((1 - tmp.y) / 2) * H })
+      }
+    } else alpha = 0
+    const shown = alpha > 0.01 && pts.length === 2
+    for (const n of [e.line, e.ends]) { n.style.opacity = shown ? String(Math.min(1, alpha)) : '0'; n.style.visibility = shown ? 'visible' : 'hidden' }
+    e.text.style.visibility = shown ? 'visible' : 'hidden'
+    e.text.style.opacity = String(Math.min(1, alpha))
+    if (!shown) continue
+    const [a, b] = pts as [{ x: number; y: number }, { x: number; y: number }]
+    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1
+    const ux = (b.x - a.x) / len, uy = (b.y - a.y) / len
+    const nx = -uy, ny = ux // across the line
+    const tick = 11, head = 14
+    e.line.setAttribute('d', `M${a.x.toFixed(1)} ${a.y.toFixed(1)} L${b.x.toFixed(1)} ${b.y.toFixed(1)}`)
+    const arrow = (p: { x: number; y: number }, s: number) => {
+      const bx = p.x + ux * head * s, by = p.y + uy * head * s
+      return `M${p.x.toFixed(1)} ${p.y.toFixed(1)} L${(bx + nx * 5).toFixed(1)} ${(by + ny * 5).toFixed(1)} L${(bx - nx * 5).toFixed(1)} ${(by - ny * 5).toFixed(1)} Z`
+    }
+    const stroke = (p: { x: number; y: number }) => `M${(p.x + nx * tick).toFixed(1)} ${(p.y + ny * tick).toFixed(1)} L${(p.x - nx * tick).toFixed(1)} ${(p.y - ny * tick).toFixed(1)}`
+    e.ends.setAttribute('d', `${arrow(a, 1)} ${arrow(b, -1)} ${stroke(a)} ${stroke(b)}`)
+    const tw = e.text.offsetWidth, th = e.text.offsetHeight
+    let cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2
+    if (len < tw + 2 * head + 16) {
+      // Too short to hold the words: they go beside the line, on the upper side.
+      const side = ny <= 0 ? 1 : -1
+      cx += nx * side * (th / 2 + 18); cy += ny * side * (th / 2 + 18)
+    }
+    e.text.style.transform = `translate(${Math.round(cx - tw / 2)}px, ${Math.round(cy - th / 2)}px)`
+  }
+}
 
 function place(
   runtime: SceneRuntime, el: HTMLElement, camera: import('three').PerspectiveCamera,

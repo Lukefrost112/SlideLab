@@ -1,6 +1,6 @@
-import { buildCell, HeatLegend, Kicker, PartLabel, Rig, Scene, Title } from 'slidelab'
+import { buildCell, Dimension, HeatLegend, Kicker, PartLabel, Rig, Scene, Title } from 'slidelab'
 import type { CellKind } from 'slidelab'
-import { CELL_TEMPERATURE, cellRig } from './cell.ts'
+import { CELL_TEMPERATURE, cellRig, cellSize } from './cell.ts'
 
 const rigs = new Map<CellKind, ReturnType<typeof cellRig>>()
 const rigOf = (k: CellKind) => rigs.get(k) ?? (rigs.set(k, cellRig(k)), rigs.get(k)!)
@@ -10,11 +10,17 @@ export function CellSlide(p: { kind: CellKind; kicker: string; title: string; ca
   const rig = rigOf(p.kind)
   const pouch = p.kind === 'pouch'
   const flat = p.kind !== 'cylindrical' // the heat step shows one colour map on the cut face: the layers are not told apart there
+  const { w, h, t } = cellSize[p.kind]
+  const body = pouch ? 'pouch' : 'can'
+  const z = p.kind === 'cylindrical' ? 0 : t / 2 + 0.002 // on the front of the case, where the camera sees it
+  const gap = 0.008
   return (
     <>
       <Scene frame={{ left: 0.3, right: 0.2 }}>
         <Rig rig={rig} object={() => buildCell({ kind: p.kind })} state={{ whole: 'whole', apart: 'apart', cut: 'cut', heat: 'heat' }} />
-        <PartLabel part={pouch ? 'pouch' : 'can'} at="cut" side="right">{p.case}</PartLabel>
+        <Dimension part={body} from={[w / 2 + gap, 0, z]} to={[w / 2 + gap, h, z]} at="whole" until="apart" />
+        <Dimension part={body} from={[-w / 2, h + gap, z]} to={[w / 2, h + gap, z]} at="whole" until="apart" />
+        <PartLabel part={body} at="cut" side="right">{p.case}</PartLabel>
         <PartLabel part="anode" at="cut" until={flat ? 'heat' : undefined} side="right">Anode</PartLabel>
         <PartLabel part="separator" at="cut" until={flat ? 'heat' : undefined} side="right">Separator</PartLabel>
         <PartLabel part="cathode" at="cut" until={flat ? 'heat' : undefined} side="right">Cathode</PartLabel>

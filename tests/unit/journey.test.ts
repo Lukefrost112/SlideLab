@@ -113,3 +113,15 @@ describe('legend ticks', () => {
     }
   })
 })
+
+import { dimensionText } from '../../src/three/Dimension.tsx'
+
+describe('dimension text', () => {
+  it('is worked out from the two points', () => {
+    expect(dimensionText([0, 0, 0], [0, 0.07, 0])).toBe('70 mm')
+    expect(dimensionText([0.01, 0, 0], [-0.01, 0, 0.0])).toBe('20 mm')
+    expect(dimensionText([0, 0, 0], [0.3, 0.4, 0], 'cm')).toBe('50.0 cm')
+    expect(dimensionText([0, 0, 0], [0.003, 0.004, 0], 'mm', 1)).toBe('5.0 mm')
+    expect(dimensionText([0, 0, 0], [3, 4, 0], 'm')).toBe('5.00 m')
+  })
+})
