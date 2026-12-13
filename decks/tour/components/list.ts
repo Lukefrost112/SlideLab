@@ -26,6 +26,7 @@ export const LIST = [
   { topic: 'Too cold, too hot', id: 'cells', name: 'Uneven row of cells, live' },
   { topic: 'Thermal runaway', id: 'stages', name: 'Stage by stage' },
   { topic: 'Thermal runaway', id: 'balance', name: 'Made against taken away' },
+  { topic: 'Thermal runaway', id: 'spread', name: 'Cell to cell, live' },
   { topic: 'Air and liquid cooling', id: 'pack', name: 'Coolant in the pack (3D)' },
   { topic: 'Air and liquid cooling', id: 'before-after', name: 'Before and after' },
   { topic: 'Air and liquid cooling', id: 'two-inputs', name: 'Two sliders, live' },
