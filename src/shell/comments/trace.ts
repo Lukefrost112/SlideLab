@@ -36,7 +36,7 @@ export function labelFor(o: { via: string[]; tag: string; text?: string; slideFi
   if (o.part) return `part "${o.part}" in ${where}`
   // An element written in the slide file itself is named for what it is, whatever component it sits in.
   const direct = inFile(o.own, o.slideFile) ? undefined : [...o.via].reverse().find((v) => inFile(v.slice(v.indexOf('@') + 1), o.slideFile))
-  if (direct) return `${direct.slice(0, direct.indexOf('@'))} in ${where}`
+  if (direct && direct.indexOf('@') > 2) return `${direct.slice(0, direct.indexOf('@'))} in ${where}`
   const t = o.text ? ` "${o.text.length > 28 ? `${o.text.slice(0, 27)}…` : o.text}"` : ''
   return `<${o.tag}>${t} in ${where}`
 }

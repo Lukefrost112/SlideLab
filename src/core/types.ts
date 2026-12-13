@@ -35,7 +35,8 @@ export interface DeckDef {
   lang?: string
   hidden?: boolean // kept out of the deck list; still reachable by URL (used by test decks)
   defaults?: { poster?: number; transition?: TransitionName }
-  pdf?: { maxMB?: number; fileName?: string }
+  /** `first`: slides whose pages open the PDF, whatever their place in the talk (a names page that must be page 1). */
+  pdf?: { maxMB?: number; fileName?: string; first?: string[] }
 }
 
 export interface SlideDef {
@@ -216,7 +217,8 @@ export interface DeckListing {
   file?: string // deck.ts
   error?: string // see Deck.error
   hidden: boolean
-  pdf?: { maxMB?: number; fileName?: string }
+  /** `first`: slides whose pages open the PDF, whatever their place in the talk (a names page that must be page 1). */
+  pdf?: { maxMB?: number; fileName?: string; first?: string[] }
   root: string // deck root folder name
   rootPath: string
   slides: SlideListing[]

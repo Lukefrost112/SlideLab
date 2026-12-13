@@ -5,6 +5,19 @@
 const NESTS = new Set(['media', 'supports', 'container', 'layer']) // at-rules whose blocks hold more rules
 const PLAIN = new Set(['font-face']) // at-rules that style nothing by themselves
 
+/** A selector list cut at its own commas, not at those inside `:is(a, b)`. */
+function selectors(list: string): string[] {
+  const out = ['']
+  let depth = 0
+  for (const c of list) {
+    if (c === '(') depth++
+    else if (c === ')') depth--
+    if (c === ',' && depth === 0) out.push('')
+    else out[out.length - 1] += c
+  }
+  return out
+}
+
 /** What is wrong with `css` as the theme of `deck`; an empty list means it only touches that deck. */
 export function themeScopeProblems(css: string, deck: string): string[] {
   const text = css.replace(/\/\*[\s\S]*?\*\//g, '')
@@ -20,7 +33,7 @@ export function themeScopeProblems(css: string, deck: string): string[] {
       const at = /^@([\w-]+)/.exec(prelude)?.[1]
       if (holdsRules && at) {
         if (!NESTS.has(at) && !PLAIN.has(at)) problems.push(`@${at} is global; keep it out of theme.css`)
-      } else if (holdsRules && !prelude.split(',').every((s) => scope.test(s))) {
+      } else if (holdsRules && !selectors(prelude).every((s) => scope.test(s))) {
         problems.push(`"${prelude.replace(/\s+/g, ' ')}" is not scoped to this deck`)
       }
       blocks.push(at && NESTS.has(at) ? 'rules' : 'declarations')

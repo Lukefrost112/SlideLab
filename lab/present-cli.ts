@@ -40,7 +40,7 @@ export async function presentCmd(args: Args): Promise<number> {
   const cleanup = () => rmSync(out, { recursive: true, force: true })
   console.log(`Building a copy of "${deck}" (the dev server and your files stay out of it)...`)
   try {
-    await buildDecks([deck], out)
+    await buildDecks([deck], out, { withPrivate: true }) // the copy is deleted again and only the audience and paired devices see it
   } catch (e) {
     cleanup()
     throw e

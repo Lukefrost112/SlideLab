@@ -37,6 +37,7 @@ Never say a slide is done without having opened its inspect PNG.
 | Themes, colours, masters | `docs/themes.md` |
 | Transitions, morphs, text and shader effects | `docs/effects.md` |
 | Comments on slides, for people and agents | `docs/commenting.md` |
+| Letting somebody far away watch and comment | `docs/review.md` |
 | Heat pumps, turbines, nozzles, steam, battery heat | `docs/cycles.md` |
 | 3D models and camera states | `docs/three.md` |
 | Presenting and recording | `docs/presenting.md` |

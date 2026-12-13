@@ -1,5 +1,7 @@
 # Design comments
 
+For a person on another computer there is `lab review` (`docs/review.md`): the same tools on a page behind a password.
+
 People point at what should change; the agent gets the words, the file and line, and a picture. Only the dev server has this: a built
 site (`lab build`, `lab site`) carries none of it, and neither do inspect, export and thumbnails (they run in still mode).
 

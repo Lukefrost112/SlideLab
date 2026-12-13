@@ -27,6 +27,9 @@ const HELP = `lab: SlideLab command line.  Usage: npx lab <command> [args]
   present <deck> [--lan] [--port n]
                                Show the deck from a small server of its own: a tablet or phone can pair and steer it, draw, use the laser.
                                Loopback only unless --lan. Never the dev server.
+  review start <deck> [--tunnel] [--port n] [--hours 12] [--new-password]
+                               The deck behind a password, for comments from another computer; edits show by themselves. This computer only unless --tunnel.
+  review stop | status         Switch it off, or see what it is doing. Guide: docs/review.md
   build <deck...> [--out dir]  Static site with only those decks, relative paths (default dist/<deck>).
   site [--decks a,b] [--out dir]
                                The demo website: landing page + decks under demo/ (default dist/site).
@@ -94,10 +97,14 @@ async function inspectCmd(args: Args): Promise<number> {
   const { browser, renderer } = await launchBrowser(flag(args, 'gpu') === 'off' ? 'off' : 'auto')
   try {
     return await withServer(async (url) => {
-      const reports = await inspect({ baseUrl: url, browser, decks: await fetchDecks(url), spec })
+      const decks = await fetchDecks(url)
+      const reports = await inspect({ baseUrl: url, browser, decks, spec })
+      // The pictures look wrong when the deck file or its theme was left out, and nothing on the slide says so.
+      const broken = decks.filter((d) => d.error && reports.some((r) => r.deck === d.id))
+      for (const d of broken) console.error(`BROKEN deck ${d.id}: ${problemLine(d.file ?? 'deck.ts', d.error!)}\n`)
       if (args.flags.has('json')) console.log(JSON.stringify(reports.length === 1 ? reports[0] : reports, null, 2))
       else console.log(reports.map((r) => summary(r, renderer)).join('\n\n'))
-      return reports.some((r) => r.issues.some((i) => i.level === 'error')) ? 1 : 0
+      return broken.length > 0 || reports.some((r) => r.issues.some((i) => i.level === 'error')) ? 1 : 0
     })
   } finally {
     await browser.close()
@@ -226,6 +233,10 @@ async function main(): Promise<number> {
     case 'present': {
       const { presentCmd } = await import('./present-cli.ts')
       return presentCmd(args)
+    }
+    case 'review': {
+      const { reviewCmd } = await import('./review-cli.ts')
+      return reviewCmd(args)
     }
     case 'build':
       await build(args)

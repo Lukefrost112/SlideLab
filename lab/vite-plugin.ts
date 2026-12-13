@@ -1,4 +1,4 @@
-import { createReadStream, existsSync, statSync } from 'node:fs'
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { basename, dirname, resolve, sep } from 'node:path'
 import type { Plugin, ViteDevServer } from 'vite'
@@ -12,10 +12,13 @@ import type { DeckEntry, DeckRoot } from './roots.ts'
 
 const VIRTUAL = 'virtual:slidelab-decks'
 const RESOLVED = `\0${VIRTUAL}`
+/** Names, IDs and the like live in `<name>.private.json` next to the deck (kept out of git by the deck's repo). See docs/ARCHITECTURE.md. */
+const PRIVATE = /\.private\.json$/
 const DEDUPE = ['react', 'react-dom', 'three', '@react-three/fiber', 'gsap', 'katex']
 
 export interface LabPluginOptions {
   only?: string[] // build only these decks (used by `lab build`)
+  withPrivate?: boolean // a build that never leaves this computer may hold the private files (`lab present`)
 }
 
 /** Deck registry, source tags, dev-server API. */
@@ -29,6 +32,7 @@ export function labPlugin(options: LabPluginOptions = {}): Plugin {
     return all.filter((d) => options.only!.includes(d.id))
   }
   let isBuild = false
+  let isReview = false // the copy `lab review` serves: source tags for the comment tools, and no slide that reads a private file
   // What was wrong with each file when the registry was last made (absolute path -> message). Empty when all is well.
   let problems = new Map<string, string>()
   let dev: ViteDevServer | null = null // checks always ask the browser's side (client), also when the server's own copy of the registry is being made
@@ -76,6 +80,7 @@ export function labPlugin(options: LabPluginOptions = {}): Plugin {
 
     config(_, env) {
       isBuild = env.command === 'build'
+      isReview = isBuild && env.mode === 'review'
       return {
         resolve: { alias: { slidelab: resolve(repoRoot, 'src/index.ts') }, dedupe: DEDUPE },
         optimizeDeps: { include: ['react', 'react-dom/client', 'react/jsx-runtime', 'react/jsx-dev-runtime', 'three', '@react-three/fiber', 'gsap', 'katex'] },
@@ -88,8 +93,10 @@ export function labPlugin(options: LabPluginOptions = {}): Plugin {
     resolveId: (id) => (id === VIRTUAL ? RESOLVED : null),
 
     async load(id) {
+      // A build is made to be given away: a private file is empty in it, whatever imports it.
+      if (isBuild && !options.withPrivate && PRIVATE.test(id.split('?')[0]!)) return 'null'
       if (id !== RESOLVED) return null
-      const all = entries()
+      const all = isReview ? entries().map(withoutPrivateSlides) : entries()
       const found = await findProblems(dev?.environments.client, all)
       problems = found
       const q = JSON.stringify
@@ -120,7 +127,7 @@ export function labPlugin(options: LabPluginOptions = {}): Plugin {
         }
         return null
       }
-      if (isBuild) return null // source tags are for dev only
+      if (isBuild && !isReview) return null // source tags are for the comment tools only
       if (!/\.[jt]sx$/.test(file) || file.includes('node_modules')) return null
       const mine = file.startsWith(resolve(repoRoot, 'src') + sep) || roots.some((r) => file.startsWith(r.path + sep))
       return mine ? addLabsrc(code, file, displayPath(file, roots)) : null
@@ -164,6 +171,11 @@ export function labPlugin(options: LabPluginOptions = {}): Plugin {
       })
     },
   }
+}
+
+/** The deck without the slides that read a `*.private.json` file. */
+export function withoutPrivateSlides(deck: DeckEntry): DeckEntry {
+  return { ...deck, slides: deck.slides.filter((f) => !/\.private\.json/.test(readFileSync(f, 'utf8'))) }
 }
 
 /** Forget the registry module (in the browser's graph and the server's) and have open pages start over. */

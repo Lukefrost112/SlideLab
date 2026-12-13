@@ -21,17 +21,31 @@ function set(deck: string, next: State): void {
   for (const fn of listeners) fn()
 }
 
+/** `lab review`: a built copy behind a password, with the same comments. It has no live connection, so this asks more often. */
+export const isReview = import.meta.env.MODE === 'review'
+const build = isReview ? document.querySelector('meta[name="lab-build"]')?.getAttribute('content') : null
+
+/** A newer version of the slides is there: load it, but not while somebody is typing. The address keeps the slide and the step. */
+function catchUp(latest: string | undefined): void {
+  if (!build || !latest || latest === build) return
+  const at = document.activeElement
+  if (at instanceof HTMLTextAreaElement || at instanceof HTMLInputElement) return // the next look is a moment away
+  location.reload()
+}
+
 const api = (path: string) => `/__lab/api/comments${path}`
 
 export async function refresh(deck: string): Promise<void> {
   try {
     const res = await fetch(`${api('')}?deck=${encodeURIComponent(deck)}`, { cache: 'no-store' })
-    const body = (await res.json()) as { comments?: DesignComment[]; broken?: unknown[]; error?: string }
+    if (isReview && res.status === 401) return location.reload() // signed out: the password page
+    const body = (await res.json()) as { comments?: DesignComment[]; broken?: unknown[]; error?: string; build?: string }
     if (!res.ok || !body.comments) throw new Error(body.error ?? `HTTP ${res.status}`)
     // Keep what we just wrote if the list was read a moment before the file appeared.
     set(deck, { comments: body.comments, broken: body.broken?.length ?? 0, error: null, loaded: true })
+    catchUp(body.build)
   } catch (e) {
-    set(deck, { ...get(deck), error: `Cannot reach the dev server (${e instanceof Error ? e.message : String(e)})`, loaded: true })
+    set(deck, { ...get(deck), error: `Cannot reach the ${isReview ? 'other computer' : 'dev server'} (${e instanceof Error ? e.message : String(e)})`, loaded: true })
   }
 }
 
@@ -45,7 +59,7 @@ export function watchDeck(deck: string): void {
   })
   setInterval(() => {
     if (!document.hidden) void refresh(deck)
-  }, 4000)
+  }, isReview ? 2000 : 4000)
   addEventListener('focus', () => void refresh(deck))
 }
 
@@ -68,7 +82,7 @@ export async function addComment(input: NewComment): Promise<DesignComment> {
   try {
     c = await post('', input)
   } catch (e) {
-    throw new Error(`Not saved: ${e instanceof Error && e.message !== 'Failed to fetch' ? e.message : 'the dev server cannot be reached'}. Your text is kept; try again.`)
+    throw new Error(`Not saved: ${e instanceof Error && e.message !== 'Failed to fetch' ? e.message : 'the server cannot be reached'}. Your text is kept; try again.`)
   }
   merge(input.deck, c)
   return c

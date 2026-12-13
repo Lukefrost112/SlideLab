@@ -18,6 +18,11 @@ describe('theme.css scoping', () => {
     expect(themeScopeProblems('@keyframes k { from { --x: 1 } }', 'a')).toHaveLength(1)
   })
 
+  it('knows the commas inside :is() from the commas between selectors', () => {
+    expect(themeScopeProblems(".stage[data-deck='a'] :is(.x, .y) { --x: 1 }", 'a')).toEqual([])
+    expect(themeScopeProblems(".stage[data-deck='a'] :is(.x, .y), .z { --x: 1 }", 'a')).toHaveLength(1)
+  })
+
   it('does not take a deck called a for a deck called ab', () => {
     expect(themeScopeProblems(".stage[data-deck='ab'] { --x: 1 }", 'a')).toHaveLength(1)
   })

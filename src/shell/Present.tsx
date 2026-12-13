@@ -11,8 +11,8 @@ import { TouchNav, useSwipe } from './TouchNav.tsx'
 import { isRecording } from './mode.ts'
 import { Tools } from './present/Tools.tsx'
 
-// Design comments exist only with the dev server: in a build this is null and the module is not part of the site.
-const CommentLayer = import.meta.env.DEV ? lazy(() => import('./comments/CommentLayer.tsx')) : null
+// Design comments exist only with the dev server and in the copy `lab review` serves: in any other build this is null and the module is not part of the site.
+const CommentLayer = import.meta.env.DEV || import.meta.env.MODE === 'review' ? lazy(() => import('./comments/CommentLayer.tsx')) : null
 
 /** Keys typed into a box are the box's, not the deck's. */
 const typing = (t: EventTarget | null): boolean => {

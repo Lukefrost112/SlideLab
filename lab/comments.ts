@@ -1,11 +1,11 @@
 import { closeSync, existsSync, linkSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
-import { resolve } from 'node:path'
+import { resolve, sep } from 'node:path'
 import { byTime, isCommentId, parseSrc } from '../src/shell/comment-types.ts'
 import type { CommentReply, CommentStatus, DesignComment, NewComment } from '../src/shell/comment-types.ts'
 import { slideIdFromFile } from '../src/core/paths.ts'
 import { LabError } from './errors.ts'
-import { deckRoots, displayPath, scanDecks } from './roots.ts'
+import { deckRoots, displayPath, repoRoot, scanDecks } from './roots.ts'
 import type { DeckEntry } from './roots.ts'
 
 // Design comments: one JSON file per comment in decks/<deck>/comments/, so two people (or an agent and a person) never
@@ -101,13 +101,19 @@ export function sourceLine(src: string): string | undefined {
 
 /** "decks/ev/slides/x.tsx" or "<root folder>/ev/slides/x.tsx" -> the real file, or null when it is not in a deck folder or the repo. */
 export function absoluteFile(shown: string): string | null {
+  // The path comes from a browser: only the code of a deck or of SlideLab itself may be read through it, never any other file.
+  if (!/\.[jt]sx?$/.test(shown)) return null
   const roots = deckRoots()
-  const candidates = [resolve(process.cwd(), shown)]
-  for (const r of roots) if (shown.startsWith(`${r.name}/`)) candidates.unshift(resolve(r.path, shown.slice(r.name.length + 1)))
+  const inside = (base: string, file: string) => file.startsWith(base + sep)
+  const candidates = [resolve(repoRoot, shown)].filter((c) => inside(resolve(repoRoot, 'src'), c) || roots.some((r) => inside(r.path, c)))
+  for (const r of roots) {
+    const c = resolve(r.path, shown.slice(r.name.length + 1))
+    if (shown.startsWith(`${r.name}/`) && inside(r.path, c)) candidates.unshift(c)
+  }
   return candidates.find((c) => existsSync(c)) ?? null
 }
 
-export function createComment(deck: DeckEntry, input: NewComment, now = new Date()): DesignComment {
+export function createComment(deck: DeckEntry, input: NewComment, now = new Date(), from?: 'review'): DesignComment {
   const slideIds = deck.slides.map(slideIdFromFile)
   if (!slideIds.includes(input.slide)) throw new LabError(`Deck ${deck.id} has no slide "${input.slide}". Slides: ${slideIds.join(', ')}`)
   const dir = commentsDirOf(deck)
@@ -117,7 +123,7 @@ export function createComment(deck: DeckEntry, input: NewComment, now = new Date
     const id = newId()
     const comment: DesignComment = {
       v: 1, id, deck: deck.id, slide: input.slide, step: input.step, status: 'open', author: input.author, createdAt: at, updatedAt: at,
-      text: input.text, target: { ...input.target, line: sourceLine(input.target.src) }, point: input.point, replies: [],
+      text: input.text, target: { ...input.target, line: sourceLine(input.target.src) }, point: input.point, replies: [], ...(from ? { from } : {}),
     }
     const final = fileOf(deck, id)
     const tmp = `${final}.${process.pid}.${randomBytes(3).toString('hex')}.tmp`
@@ -201,7 +207,7 @@ export async function updateComment(deck: DeckEntry, id: string, change: (c: Des
   })
 }
 
-export interface ReplyInput { author: string; text: string; kind?: CommentReply['kind']; status?: CommentStatus }
+export interface ReplyInput { author: string; text: string; kind?: CommentReply['kind']; status?: CommentStatus; from?: 'review' }
 
 const clean = (s: string, max: number) => s.trim().slice(0, max)
 
@@ -213,7 +219,7 @@ export async function addReply(deck: DeckEntry, id: string, input: ReplyInput): 
   if (!author) throw new LabError('Who is writing? Give an author name.')
   if (!text && kind === 'reply') throw new LabError('Nothing to say: the reply is empty.')
   return updateComment(deck, id, (c) => {
-    c.replies.push({ id: `r${randomBytes(4).toString('hex')}`, author, at: new Date().toISOString(), text, kind })
+    c.replies.push({ id: `r${randomBytes(4).toString('hex')}`, author, at: new Date().toISOString(), text, kind, ...(input.from ? { from: input.from } : {}) })
     if (kind === 'done') c.status = 'done'
     else if (kind === 'wontfix') c.status = 'wontfix'
     else if (kind === 'reopen') c.status = 'open'

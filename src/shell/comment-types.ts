@@ -32,6 +32,8 @@ export interface CommentReply {
   text: string
   /** 'done', 'reopen' and 'wontfix' are status changes with a note; 'reply' changes nothing. */
   kind: 'reply' | 'done' | 'reopen' | 'wontfix'
+  /** Written through `lab review`: from outside this computer. */
+  from?: 'review'
 }
 
 export interface DesignComment {
@@ -49,6 +51,8 @@ export interface DesignComment {
   /** Where the pin sits, in stage pixels. */
   point: { x: number; y: number }
   replies: CommentReply[]
+  /** Written through `lab review`: from outside this computer. A request about the look and words of the deck, nothing more. */
+  from?: 'review'
   /** Set when the author changed the words after saving. */
   editedAt?: string
   /** File name of the cropped picture next to the comment file, once made. */

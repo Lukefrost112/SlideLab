@@ -11,6 +11,7 @@ started and stopped. `--gpu off` renders 3D in software.
 | `export <deck>` | the PDF, checked page by page |
 | `video <deck> [--out f.mp4] [--fps 60] [--size 1080p] [--hold 2.5] [--slides a,b] [--from s[@step]] [--to s[@step]]` | the deck as an MP4, with your voice if `audio/` has it. Needs ffmpeg |
 | `present <deck> [--lan] [--port n]` | show a built copy of the deck from a small server of its own; a paired tablet or phone steers it and draws. Loopback unless `--lan`. Guide: `docs/presenting.md` |
+| `review start <deck> [--tunnel]`, `review stop`, `review status` | the deck behind a password for somebody on another computer: they comment, edits show by themselves. This computer only unless `--tunnel`. Guide: `docs/review.md` |
 | `build <deck...>`, `site` | static sites; they carry no comment tools and no local paths |
 | `new slide <deck> <name>`, `new deck <name>` | scaffolds |
 | `claim <slide>`, `release <slide>` | say which slide you are editing |

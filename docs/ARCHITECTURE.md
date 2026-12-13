@@ -39,6 +39,15 @@ Extra deck folders come from `slidelab.local.json` (git-ignored) or the `SLIDELA
 Every deck, built-in or external, imports the framework as `slidelab`, so a deck can move between roots unchanged.
 `npx lab build <deck>` makes a static site holding only that deck.
 
+### Names, IDs and other private data
+
+Put them in `<name>.private.json` in the deck's folder, add `*.private.json` to the deck repo's `.gitignore`, and read the file with
+`import.meta.glob('../team.private.json', { eager: true, import: 'default' })`, which also works when the file is missing. The dev server, inspect,
+export and video show the content. `lab present` does too (its copy stays on the laptop). `lab build` and `lab site` put `null` in its place, and
+`lab review` leaves out every slide whose own file names a `.private.json`. Ignore `comments/` as well: a comment quotes the text it points at.
+
+A page that must open the PDF, whatever its place in the talk: `pdf: { first: ['names'] }` in `deck.ts`.
+
 ### Slide numbers
 
 Number slides in tens (010, 020) so that one can be inserted without renaming others.
@@ -46,7 +55,7 @@ Number slides in tens (010, 020) so that one can be inserted without renaming ot
 ## 3. Deck and slide
 
 ```ts
-defineDeck({ title: string; lang?: string; hidden?: boolean; defaults?: { poster?: number }; pdf?: { maxMB?: number; fileName?: string } })
+defineDeck({ title: string; lang?: string; hidden?: boolean; defaults?: { poster?: number }; pdf?: { maxMB?: number; fileName?: string; first?: string[] } })
 
 export default defineSlide({
   title: string,

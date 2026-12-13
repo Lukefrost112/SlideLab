@@ -5,7 +5,7 @@ import { useNearBottom } from '../idle.ts'
 import { navigate } from '../router.ts'
 import { clearDraft, getAuthor, loadDraft, loadText, saveDraft, saveText, setAuthor as rememberAuthor } from './draft.ts'
 import type { Draft } from './draft.ts'
-import { addComment, editComment, pictureUrl, reply, useComments, watchDeck } from './store.ts'
+import { addComment, editComment, isReview, pictureUrl, reply, useComments, watchDeck } from './store.ts'
 import { chainAt, describeElement, slideRoot, STAGE_W } from './trace.ts'
 import type { Hit } from './trace.ts'
 import './comments.css'
@@ -445,7 +445,7 @@ function Item(props: { c: DesignComment; n: number | undefined; open: boolean; o
           }} />
           {err && <p className="lab-cm-error">{err}</p>}
           <div className="lab-cm-row" style={{ flexWrap: 'wrap' }}>
-            {mine && editing === null && <button type="button" className="lab-cm-ghost" onClick={() => setEditing(c.text)}>Edit</button>}
+            {mine && !isReview && editing === null && <button type="button" className="lab-cm-ghost" onClick={() => setEditing(c.text)}>Edit</button>}
             <button type="button" className="lab-cm-ghost" disabled={!text.trim()} onClick={() => void act()}>Reply</button>
             {c.status === 'open' ? <button type="button" className="lab-cm-go" onClick={() => void act('done')}>Mark done</button> : <button type="button" className="lab-cm-go" onClick={() => void act('open')}>Reopen</button>}
           </div>

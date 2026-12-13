@@ -407,9 +407,14 @@ class Pool {
   }
 }
 
-function pagesOf(deck: DeckListing, only?: string[]): { slide: string; step: string }[] {
+/** The pages of the PDF in order: the talk's order, with the deck's `pdf.first` slides moved to the front. */
+export function pagesOf(deck: Pick<DeckListing, 'id' | 'slides' | 'pdf'>, only?: string[]): { slide: string; step: string }[] {
   const out: { slide: string; step: string }[] = []
-  for (const s of deck.slides) {
+  const first = deck.pdf?.first ?? []
+  const lost = first.filter((id) => !deck.slides.some((s) => s.id === id))
+  if (lost.length > 0) throw new LabError(`deck.ts: pdf.first names ${lost.join(', ')}, which deck ${deck.id} does not have. Slides: ${deck.slides.map((s) => s.id).join(', ')}`)
+  const slides = [...first.map((id) => deck.slides.find((s) => s.id === id)!), ...deck.slides.filter((s) => !first.includes(s.id))]
+  for (const s of slides) {
     if (only && !only.includes(s.id)) continue
     const steps = s.pdf === 'all' ? s.steps : s.pdf === 'last' ? s.steps.slice(-1) : s.pdf === false ? [] : s.pdf
     for (const step of steps) {
