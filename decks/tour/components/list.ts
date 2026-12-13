@@ -3,6 +3,7 @@
 
 export const LIST = [
   { topic: 'Opening', id: 'car', name: 'Electric car (3D)' },
+  { topic: 'Opening', id: 'flight', name: 'Car to cell in one flight (3D)' },
   { topic: 'Opening', id: 'one-number', name: 'One number, live' },
   { topic: 'Opening', id: 'gauge', name: 'Temperature dial' },
   { topic: 'Opening', id: 'units', name: 'Counting cells' },

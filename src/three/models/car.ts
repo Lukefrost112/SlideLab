@@ -38,6 +38,7 @@ const mats = () => ({
   lid: makeMaterial('painted', { color: '#39414d', roughness: 0.5 }),
   module: makeMaterial('painted', { color: '#2c5282', roughness: 0.5 }),
   cell: makeMaterial('metal', { color: '#d5d9df', roughness: 0.3 }),
+  socket: makeMaterial('plastic', { color: '#0e1218', roughness: 0.8 }),
   rail: makeMaterial('painted', { color: '#4a5463', roughness: 0.5 }),
   pipe: makeMaterial('plastic', { color: '#5b8fc0', roughness: 0.35 }),
 })
@@ -140,7 +141,35 @@ function frontEnd(m: ReturnType<typeof mats>): Object3D {
   return g
 }
 
-function packModel(m: ReturnType<typeof mats>): Object3D {
+/** The pack's modules and the cells in each (the middle of every cell's top), from the layout: ten modules, two rows of five. */
+export function carPackModules() {
+  const P = L.pack
+  const len = P.x1 - P.x0, w = P.halfWidth * 2
+  const mw = (len - 0.1) / 5, md = (w - 0.1) / 2, mh = 0.075
+  const pitch = 0.0225, row = (pitch * Math.sqrt(3)) / 2
+  const top = P.y0 + 0.02 + mh
+  const modules: { x: number; z: number; w: number; d: number; h: number; y: number; cells: Vec3[] }[] = []
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) {
+    const x = P.x0 + 0.05 + mw * (i + 0.5), z = (j - 0.5) * (md + 0.012)
+    const nx = Math.floor((mw - 0.03) / pitch), nz = Math.floor((md - 0.03) / row)
+    const cells: Vec3[] = []
+    for (let a = 0; a < nz; a++) for (let b = 0; b < nx; b++) cells.push([x + (b - (nx - 1) / 2) * pitch + (a % 2 ? pitch / 4 : -pitch / 4), top + 0.0012, z + (a - (nz - 1) / 2) * row])
+    modules.push({ x, z, w: mw - 0.012, d: md - 0.01, h: mh, y: P.y0 + 0.02 + mh / 2, cells })
+  }
+  return modules
+}
+
+/** The module and the cell of it that the zoom ends in: the middle of the pack's first row, the cell nearest its middle. */
+export function carHero() {
+  const modules = carPackModules()
+  const module = 5 // 0-based: the third module along the car, second row
+  const mod = modules[module]!
+  let cell = 0, best = Infinity
+  mod.cells.forEach((c, k) => { const d = Math.hypot(c[0] - mod.x, c[2] - mod.z); if (d < best) { best = d; cell = k } })
+  return { module, cell, position: mod.cells[cell]!, count: mod.cells.length, size: mod }
+}
+
+function packModel(m: ReturnType<typeof mats>, hero = false): Object3D {
   const P = L.pack
   const len = P.x1 - P.x0, cx = (P.x0 + P.x1) / 2, w = P.halfWidth * 2
   const g = group('Pack')
@@ -148,25 +177,28 @@ function packModel(m: ReturnType<typeof mats>): Object3D {
   const tray = merge(roundedBox(len, 0.02, w, 0.006).translate(0, 0.01, 0), extrude(frameShape(len, w, wall, 0.01), P.y1 - P.y0 - 0.032, 0.002, 6).translate(0, 0.02, 0))
   g.add(mesh('PackTray', tray, m.tray, [cx, P.y0, 0]))
   g.add(mesh('PackLid', roundedBox(len, 0.014, w, 0.006), m.lid, [cx, P.y1 - 0.007 + 0.004, 0]))
-  // ten modules in two rows of five, each carrying its cells as hexagonal tops
-  const mw = (len - 0.1) / 5, md = (w - 0.1) / 2, mh = 0.075
-  const modules: BufferGeometry[] = []
-  const pitch = 0.0225, row = (pitch * Math.sqrt(3)) / 2
-  const cellMats: Matrix4[] = []
-  for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) {
-    const x = P.x0 + 0.05 + mw * (i + 0.5), z = (j - 0.5) * (md + 0.012)
-    modules.push(roundedBox(mw - 0.012, mh, md - 0.01, 0.004).translate(x, P.y0 + 0.02 + mh / 2, z))
-    const nx = Math.floor((mw - 0.03) / pitch), nz = Math.floor((md - 0.03) / row)
-    for (let a = 0; a < nz; a++) for (let b = 0; b < nx; b++) {
-      cellMats.push(new Matrix4().makeTranslation(x + (b - (nx - 1) / 2) * pitch + (a % 2 ? pitch / 4 : -pitch / 4), P.y0 + 0.02 + mh + 0.0012, z + (a - (nz - 1) / 2) * row))
-    }
+  // ten modules in two rows of five, each carrying its cells as round tops
+  const modules = carPackModules()
+  const h = hero ? carHero() : null
+  const boxOf = (q: (typeof modules)[number]) => roundedBox(q.w, q.h, q.d, 0.004).translate(q.x, q.y, q.z)
+  const top = new CircleGeometry(0.0098, 14).rotateX(-Math.PI / 2)
+  const instanced = (name: string, at: Vec3[]): InstancedMesh => {
+    const im = new InstancedMesh(top, m.cell, at.length)
+    at.forEach((c, i) => im.setMatrixAt(i, new Matrix4().makeTranslation(...c)))
+    im.instanceMatrix.needsUpdate = true
+    im.name = name
+    return im
   }
-  g.add(mesh('Modules', merge(...modules), m.module))
-  const cell = new InstancedMesh(new CircleGeometry(0.0098, 6).rotateX(-Math.PI / 2), m.cell, cellMats.length)
-  cellMats.forEach((mx, i) => cell.setMatrixAt(i, mx))
-  cell.instanceMatrix.needsUpdate = true
-  cell.name = 'Cells'
-  g.add(cell)
+  g.add(mesh('Modules', merge(...modules.filter((_, k) => !h || k !== h.module).map(boxOf)), m.module))
+  g.add(instanced('Cells', modules.flatMap((q, k) => (h && k === h.module ? [] : q.cells))))
+  if (h) {
+    // the module the zoom ends in, its cells, and its middle cell as a part of its own (the detailed cell takes its place)
+    const q = modules[h.module]!
+    g.add(mesh('HeroModule', boxOf(q), m.module))
+    g.add(instanced('HeroCells', q.cells.filter((_, k) => k !== h.cell)))
+    g.add(instanced('HeroTop', [h.position]))
+    g.add(mesh('HeroSocket', new CircleGeometry(0.0105, 24).rotateX(-Math.PI / 2), m.socket, [h.position[0], h.position[1] - 0.0004, h.position[2]]))
+  }
   g.add(mesh('PackPlate', roundedBox(len - 0.1, 0.012, w - 0.1, 0.004), m.steel, [cx, P.y0 - 0.006, 0]))
   return g
 }
@@ -242,7 +274,7 @@ function bodyDetails(m: ReturnType<typeof mats>): Object3D {
   return g
 }
 
-export interface CarParams { body?: boolean; detail?: number }
+export interface CarParams { body?: boolean; detail?: number; /** Split the pack's middle module and cell out as their own parts, for the zoom (see `buildZoom`). */ hero?: boolean }
 
 export function carParts(): PartMap {
   return {
@@ -281,7 +313,7 @@ export function buildCar(params: CarParams = {}): Object3D {
     if (z < 0) w.rotation.y = Math.PI
     wheels.add(w)
   }
-  root.add(wheels, packModel(m), driveUnit(m), frontEnd(m), chassis(m), pipes(m))
+  root.add(wheels, packModel(m, params.hero), driveUnit(m), frontEnd(m), chassis(m), pipes(m))
   if (params.body !== false) root.add(cabin(m))
   root.add(mesh('Plinth', roundedBox(4.95, 0.06, 2.35, 0.01), m.plinth, [0, -0.03, 0]))
   return root
