@@ -11,7 +11,7 @@ L=${TMPDIR:-/tmp}/slidelab-heavy-$(id -u); mkdir -p "$L"
 exec 8>"$L/one"; flock 8
 for i in $(seq 90); do
   free=$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo)
-  browsers=$(pgrep -u "$(id -u)" -c '^chrome-headless')
+  browsers=$(pgrep -u "$(id -u)" -c chrome-headles)  # 15 letters: pgrep sees no more of a name
   [ "$free" -gt "${LAB_HEAVY_FREE_MB:-4000}" ] && [ "$browsers" = 0 ] && break
   [ "$i" = 90 ] && { echo "run-heavy: gave up after 3 minutes: $free MB free, $browsers test browser processes still open" >&2; exit 1; }
   sleep 2
