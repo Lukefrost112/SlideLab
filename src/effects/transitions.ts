@@ -42,6 +42,8 @@ export const SPECS: Record<string, TransitionSpec> = {
   dive: { duration: 1.0, ease: 'power2.inOut', settleAt: 0.6 },
   tower: { duration: 1.1, ease: 'power2.inOut', settleAt: 0.65 },
   fold: { duration: 1.05, ease: 'power2.inOut', settleAt: 0.55 },
+  pixels: { duration: 0.95, ease: 'power2.inOut', settleAt: 0.6 },
+  ink: { duration: 1.3, ease: 'power2.inOut', settleAt: 0.65 },
   'push:up': { duration: 0.75, ease: 'power3.inOut', settleAt: 0.65 },
   'push:down': { duration: 0.75, ease: 'power3.inOut', settleAt: 0.65 },
   'cover:up': { duration: 0.8, ease: 'power3.inOut', settleAt: 0.65 },
@@ -63,6 +65,39 @@ export function specOf(kind: TransitionName): TransitionSpec {
 
 const px = (n: number) => `${Math.round(n * 100) / 100}px`
 const pct = (n: number) => `${Math.round(n * 1000) / 1000}%`
+
+const PX_COLS = 32
+const PX_ROWS = 18
+// where each square comes in: a fixed shuffle of 0..N-1 (the same on every machine), kept the same by hashing the index
+const PX_RANK = (() => {
+  const n = PX_COLS * PX_ROWS
+  const keys = Array.from({ length: n }, (_, i) => ({ i, k: Math.sin((i + 1) * 12.9898) * 43758.5453 % 1 }))
+  keys.sort((a, b) => a.k - b.k)
+  const rank = new Array<number>(n)
+  keys.forEach((e, r) => (rank[e.i] = r))
+  return rank
+})()
+
+/** A mask of the squares that are in at progress `p` (0 none, 1 all), as an SVG picture. */
+export function pixelMask(p: number): string {
+  const n = PX_COLS * PX_ROWS
+  const shown = Math.round(p * n)
+  let d = ''
+  for (let i = 0; i < n; i++) if (PX_RANK[i]! < shown) d += `M${i % PX_COLS} ${Math.floor(i / PX_COLS)}h1v1h-1z`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PX_COLS} ${PX_ROWS}" preserveAspectRatio="none" shape-rendering="crispEdges"><path d="${d}"/></svg>`
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
+}
+
+/** A mask of ink blots at progress `p` (0 none, 1 all): noise cut at a level that falls as p rises. Small picture, scaled up, so it stays cheap. */
+export function inkMask(p: number): string {
+  const level = 0.82 - 0.72 * p // noise sits mostly between 0.25 and 0.75, so at both ends it is all out or all in
+  const k = 16
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="270" viewBox="0 0 480 270"><filter id="f" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">` +
+    `<feTurbulence type="fractalNoise" baseFrequency="0.011 0.016" numOctaves="3" seed="7"/>` +
+    `<feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  ${k} 0 0 0 ${(-k * level).toFixed(3)}"/></filter><rect width="480" height="270" filter="url(#f)"/></svg>`
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
+}
 
 export function layerStyle(kind: TransitionName, pos: number, reduced = false): LayerStyle {
   const a = Math.min(1, Math.abs(pos))
@@ -152,6 +187,16 @@ export function layerStyle(kind: TransitionName, pos: number, reduced = false): 
       if (!later) return { transform: `translate3d(0, ${pct(-a * a * 16)}, 0) scale(${(1 + 2.4 * a * a).toFixed(4)})`, opacity: a < 0.45 ? 1 : Math.max(0, 1 - (a - 0.45) / 0.45), filter: a > 0.05 ? `blur(${px(14 * a * a)})` : undefined }
       const o = Math.min(1, Math.max(0, (1 - a - 0.2) / 0.5))
       return { transform: `translate3d(0, ${pct(a * 14)}, 0) scale(${(1 - 0.4 * a).toFixed(4)})`, opacity: o, filter: a > 0.05 ? `blur(${px(10 * a)})` : undefined }
+    }
+    case 'pixels': {
+      // The next slide appears square by square, in a scattered order that is the same every time.
+      if (!later) return { scrim: 0.3 * a }
+      return { mask: pixelMask(1 - a), maskSize: '100% 100%' }
+    }
+    case 'ink': {
+      // The next slide spreads like ink in water: blots grow out of nowhere and run together.
+      if (!later) return { scrim: 0.35 * a }
+      return { mask: inkMask(1 - a), maskSize: '100% 100%' }
     }
     case 'fold': {
       // The old slide turns like a page of a book, hinged on its left edge, and shows the next one underneath.

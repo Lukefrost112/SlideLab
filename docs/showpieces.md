@@ -207,3 +207,9 @@ Transition `fold`: the old slide turns like a page of a book, hinged on its left
 
 Parallax, Spotlight and Lens react to the pointer or a finger while presenting live (never in inspect, export or video: no listener exists on the manual clock), and return to the step's own picture when the pointer rests. They never step the deck by moving. A click still steps it.
 On a touch screen a sideways swipe normally steps the deck; on these three it plays instead (the shell skips swipes that start on an element with `data-lab-play`, a one-line change in `src/shell/TouchNav.tsx`), and the on-screen buttons step. Particles and Melt are canvases, which the shell already leaves alone.
+
+## Pixels and ink (transitions)
+
+- `pixels`: the next slide comes in square by square (32 by 18) in a fixed shuffled order, the same on every machine; going back takes the squares away in reverse. A mask drawn as one SVG path, so it costs almost nothing. Demo `280-pixels-a.tsx` / `290-pixels-b.tsx` (tile 21).
+- `ink`: the next slide spreads like ink in water from blots that run together: fractal noise cut at a level that falls with progress, drawn as a small (480 by 270) SVG picture scaled up, so the edge is soft and the cost stays low even on a weak machine. Demo `300-ink-a.tsx` / `310-ink-b.tsx` (tile 22).
+- Not built: `liquid` (it needs a shader on the live frame; `ink` is the nearest thing that works with plain CSS and so also in the PDF and video paths).

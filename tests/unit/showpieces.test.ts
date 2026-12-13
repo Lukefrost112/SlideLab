@@ -252,12 +252,12 @@ describe('melt', () => {
   })
 })
 
-import { SPECS, layerStyle, specOf } from '../../src/effects/transitions.ts'
+import { SPECS, inkMask, layerStyle, pixelMask, specOf } from '../../src/effects/transitions.ts'
 import { TRANSITION_NAMES } from '../../src/core/define.ts'
 import type { TransitionName } from '../../src/core/types.ts'
 
 describe('vertical and depth transitions', () => {
-  const names = ['rise', 'drop', 'lift', 'dive', 'tower', 'fold', 'push:up', 'push:down', 'cover:up', 'cover:down', 'wipe:up', 'wipe:down'] as TransitionName[]
+  const names = ['rise', 'drop', 'lift', 'dive', 'tower', 'fold', 'pixels', 'ink', 'push:up', 'push:down', 'cover:up', 'cover:down', 'wipe:up', 'wipe:down'] as TransitionName[]
   it('are registered everywhere a transition name is checked', () => {
     for (const n of names) {
       expect(TRANSITION_NAMES as readonly string[]).toContain(n)
@@ -465,6 +465,25 @@ describe('lens and tape', () => {
       expect(y).toBeLessThan(1)
     }
     expect(vhsBand(3.3)).toBe(vhsBand(3.3))
+  })
+})
+
+describe('pixels and ink masks', () => {
+  const squares = (m: string) => (decodeURIComponent(m).match(/M\d+ \d+h1v1h-1z/g) ?? []).length
+  it('the squares come in one by one, never go out again, and are the same every time', () => {
+    expect(squares(pixelMask(0))).toBe(0)
+    expect(squares(pixelMask(1))).toBe(32 * 18)
+    let last = 0
+    for (let k = 0; k <= 20; k++) {
+      const n = squares(pixelMask(k / 20))
+      expect(n).toBeGreaterThanOrEqual(last)
+      last = n
+    }
+    expect(pixelMask(0.4)).toBe(pixelMask(0.4))
+  })
+  it('the ink is a small picture with its cut level moving with progress', () => {
+    expect(inkMask(0.2)).not.toBe(inkMask(0.8))
+    expect(decodeURIComponent(inkMask(0.5))).toContain('feTurbulence')
   })
 })
 
