@@ -54,7 +54,7 @@ describe('slab with uniform heat generation', () => {
     expect(r.midC).toBeCloseTo(33.64583, 4)
     expect(r.verdict).toBe('uniform')
   })
-  it('liquid, h = 250: Bi = 1.25, face 25.5, middle 25.8125, and the middle stays hot', () => {
+  it('liquid, h = 250: Bi = 1.25, face 25.5, middle 25.8125, and one temperature is not enough', () => {
     const r = slab({ ...base, h: 250 })
     expect(r.Bi).toBeCloseTo(1.25, 12)
     expect(r.faceC).toBeCloseTo(25.5, 9)

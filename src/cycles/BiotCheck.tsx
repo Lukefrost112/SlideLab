@@ -5,7 +5,7 @@ import { slab, BIOT_LIMIT } from './biot.ts'
 import type { SlabInput } from './biot.ts'
 
 // A cell (or plate) in section with both faces cooled, the exact steady temperature across it, the Biot number Bi = h L / k (L = HALF the thickness),
-// and the verdict: under 0.1 one temperature describes the cell, above it the middle stays hotter than the surface.
+// and the verdict: under 0.1 one temperature describes the cell, above it the rise inside the cell is too large a share of the total to ignore. It says nothing about how hot the cell is: strong cooling raises Bi and lowers every temperature.
 
 export interface BiotCheckProps extends SlabInput {
   /** The temperature range of the colours and of the vertical axis, degC. Default: fitted to this profile, from just under the fluid to just over the middle, so the shape of the profile always shows (read the axis, it changes). */
@@ -39,7 +39,7 @@ function Svg(props: BiotCheckProps & { width: number; height: number }) {
   return (
     <svg className="cy-plot" width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={props.title ?? `Temperature across a cooled cell: Bi ${r.Bi.toFixed(2)}`}>
       <text className="cy-text" x={x0} y={36} style={{ fill: good ? 'var(--color-accent-2)' : 'var(--color-accent)', fontSize: 34 }}>
-        {`Bi = ${r.Bi < 1 ? r.Bi.toFixed(2) : r.Bi.toFixed(1)}  ${good ? `under ${BIOT_LIMIT}: one temperature is good enough` : `over ${BIOT_LIMIT}: the middle stays hot`}`}
+        {`Bi = ${r.Bi < 0.1 ? r.Bi.toFixed(3) : r.Bi.toFixed(2)}  ${good ? `under ${BIOT_LIMIT}: one temperature is good enough` : `over ${BIOT_LIMIT}: one temperature is not enough`}`}
       </text>
       {Array.from({ length: strips }, (_, i) => {
         const x = -L + ((2 * L) * (i + 0.5)) / strips

@@ -54,13 +54,17 @@ function Svg(props: HeatSplitProps & { width: number; height: number }) {
         <line x1={f.left} x2={f.left + f.w} y1={f.sy(0)} y2={f.sy(0)} style={{ stroke: 'var(--color-fg)', strokeWidth: 3 }} />
       </g>
       {cross < dx[1] && <line className="cy-guide" x1={f.sx(cross)} x2={f.sx(cross)} y1={f.top} y2={f.top + f.h} />}
-      {cross < dx[1] && <text className="cy-text cy-halo" x={f.sx(cross) + 14} y={f.top + 34}>{`equal at ${cross.toFixed(1)} C`}</text>}
-      {[['Resistance, I²R', 'var(--series-2)'], [reactionMakes ? 'Reaction, entropy term' : 'Reaction, entropy term (heat taken in)', 'var(--series-1)']].map(([name, col], k) => (
-        <g key={name}>
-          <rect x={f.left + f.w - 36} y={f.top + 18 + k * 44} width={28} height={28} rx={6} style={{ fill: col }} />
-          <text className="cy-text" x={f.left + f.w - 52} y={f.top + 40 + k * 44} textAnchor="end">{name}</text>
-        </g>
-      ))}
+      {cross < dx[1] && <text className="cy-text cy-halo" x={f.sx(cross) + 24} y={f.top + 34}>{`equal at ${cross.toFixed(1)} C`}</text>}
+      {[['Resistance, I²R', 'var(--series-2)'], [reactionMakes ? 'Reaction, entropy term' : 'Reaction, entropy term (heat taken in)', 'var(--series-1)'], ['Both together', '']].map(([name, col], k) => {
+        // at the top left, clear of the curves, which climb to the right
+        const x = f.left + 24 + (cross < dx[1] * 0.3 ? f.sx(cross) - f.left : 0), y = f.top + 62 + k * 42
+        return (
+          <g key={name}>
+            {col ? <rect x={x} y={y} width={28} height={28} rx={6} style={{ fill: col }} /> : <line x1={x - 2} x2={x + 32} y1={y + 14} y2={y + 14} style={{ stroke: 'var(--color-fg)', strokeWidth: 4, strokeDasharray: '14 6' }} />}
+            <text className="cy-text cy-halo" x={x + 46} y={y + 23}>{name}</text>
+          </g>
+        )
+      })}
       {mk && (
         <g>
           <line className="cy-guide" x1={f.sx(props.cRate!)} x2={f.sx(props.cRate!)} y1={f.sy(Math.max(mk.total, 0))} y2={f.sy(0)} />

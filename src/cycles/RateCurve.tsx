@@ -37,7 +37,7 @@ function Svg(props: RateCurveProps & { width: number; height: number }) {
         <clipPath id={cid}><rect x={f.left} y={f.top - 10} width={f.w + 10} height={f.h + 10} /></clipPath>
         <pattern id={`${cid}p`} width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="22" height="22" fill="none" /><line x1="0" y1="0" x2="0" y2="22" style={{ stroke: 'var(--color-muted)', strokeWidth: 3, opacity: 0.45 }} /></pattern>
       </defs>
-      <Axes f={f} xLabel="Cell temperature" xUnit="°C" yLabel="Ageing rate, compared with 25 °C" yUnit="x" />
+      <Axes f={f} xLabel="Cell temperature" xUnit="°C" yLabel="Times faster than at 25 °C" yUnit="" />
       {cold > dx[0] && (
         <g>
           <rect x={f.sx(dx[0])} y={f.top} width={f.sx(Math.min(cold, dx[1])) - f.sx(dx[0])} height={f.h} style={{ fill: `url(#${cid}p)` }} />
