@@ -5,7 +5,7 @@
 ```
 npx lab review start <deck> --tunnel     make a public link (needs cloudflared)
 npx lab review stop                      close it
-npx lab review status                    is it on, and what happened lately
+npx lab review status                    is it on, does the public address really answer, and what happened lately
 ```
 
 `cloudflared` is one program file and needs no installing: if it is not on the path, name it, `LAB_CLOUDFLARED=/path/to/cloudflared npx lab review start <deck> --tunnel`.

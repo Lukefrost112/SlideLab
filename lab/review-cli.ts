@@ -117,14 +117,25 @@ async function stop(): Promise<number> {
   console.log('Stopped. The link no longer works.')
   return 0
 }
+/** The tunnel program can keep running after its public address is gone, so the address itself is asked. Our own server answers without a password only with the sign-in page (below 500); the tunnel's host answers 502 or 530 when nothing is behind the address. */
+export async function publicState(url: string, ask: typeof fetch = fetch): Promise<string> {
+  try {
+    const r = await ask(`${url}/`, { redirect: 'manual', signal: AbortSignal.timeout(8000) })
+    await r.body?.cancel()
+    return r.status < 500 ? 'the link answers' : `THE LINK IS DEAD (${r.status}): stop and start again for a new one`
+  } catch {
+    return 'THE LINK DOES NOT ANSWER from this computer: if the internet works here, stop and start again for a new one'
+  }
+}
 
-function status(): number {
+
+async function status(): Promise<number> {
   const s = readState()
   if (!s || !alive(s.pid, 'review')) {
     console.log('Not running.')
     return 0
   }
-  console.log(`Running since ${s.since} for "${s.deck}"\n  http://127.0.0.1:${s.port}/${s.url ? `\n  ${s.url}/  (${alive(s.tunnelPid, 'tunnel') ? 'tunnel open' : 'TUNNEL CLOSED: stop and start again'})` : ''}\n\n${readFileSync(LOG, 'utf8').split('\n').slice(-12).join('\n')}`)
+  console.log(`Running since ${s.since} for "${s.deck}"\n  http://127.0.0.1:${s.port}/${s.url ? `\n  ${s.url}/  (${alive(s.tunnelPid, 'tunnel') ? await publicState(s.url) : 'TUNNEL CLOSED: stop and start again'})` : ''}\n\n${readFileSync(LOG, 'utf8').split('\n').slice(-12).join('\n')}`)
   return 0
 }
 
