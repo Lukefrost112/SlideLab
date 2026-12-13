@@ -28,7 +28,7 @@ export const LIST = [
   { topic: 'Melting wax', id: 'pcm', name: 'Wax between cells (3D)' },
   { topic: 'Melting wax', id: 'melting', name: 'Flat while it melts, live' },
   { topic: 'Heat pump and machines', id: 'circuit', name: 'Heat pump circuit' },
-  { topic: 'Heat pump and machines', id: 'linked', name: 'Circuit and diagram together' },
+  { topic: 'Heat pump and machines', id: 'linked', name: 'Circuit with diagram' },
   { topic: 'Heat pump and machines', id: 'cop', name: 'Cold day, live' },
   { topic: 'Heat pump and machines', id: 'reversible', name: 'Heating or cooling' },
   { topic: 'Heat pump and machines', id: 'specimens', name: 'Machines and their symbols' },

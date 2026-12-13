@@ -1,6 +1,6 @@
 .stage[data-deck='tour'] .tour-tag {
   position: absolute; right: 40px; bottom: 28px; display: flex; align-items: center; gap: 18px; padding: 8px 8px 8px 22px; border-radius: 10px;
-  background: var(--color-surface); color: var(--color-fg); font: 500 26px/1 var(--font-body); border: 1px solid var(--color-line);
+  background: var(--color-surface); color: var(--color-fg); font: 500 26px/1 var(--font-sans); border: 1px solid var(--color-line);
 }
 .stage[data-deck='tour'] .tour-tag .tour-topic { color: var(--color-muted); }
 .stage[data-deck='tour'] .tour-tag b { min-width: 56px; padding: 8px 10px; border-radius: 6px; background: var(--color-accent); color: var(--color-on-accent); font: 700 34px/1 var(--font-display); text-align: center; }
@@ -8,7 +8,7 @@
 .stage[data-deck='tour'] .tour-contents h1 { margin: 0; font: 700 76px/1 var(--font-display); color: var(--color-fg); }
 .stage[data-deck='tour'] .tour-columns { flex: 1; min-height: 0; columns: 4; column-gap: 40px; }
 .stage[data-deck='tour'] .tour-columns section { break-inside: avoid; margin: 0 0 24px; }
-.stage[data-deck='tour'] .tour-columns h2 { margin: 0 0 8px; font: 600 26px/1.2 var(--font-body); color: var(--color-accent); }
-.stage[data-deck='tour'] .tour-columns a { display: flex; gap: 14px; align-items: baseline; font: 500 26px/1.4 var(--font-body); color: var(--color-fg); text-decoration: none; }
+.stage[data-deck='tour'] .tour-columns h2 { margin: 0 0 8px; font: 600 28px/1.2 var(--font-sans); color: var(--color-accent); }
+.stage[data-deck='tour'] .tour-columns a { display: flex; gap: 14px; align-items: baseline; font: 500 28px/1.5 var(--font-sans); color: var(--color-fg); text-decoration: none; }
 .stage[data-deck='tour'] .tour-columns a:hover { color: var(--color-accent); }
 .stage[data-deck='tour'] .tour-columns a b { min-width: 36px; text-align: right; color: var(--color-muted); font-weight: 600; }
