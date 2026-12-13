@@ -3,7 +3,7 @@ import { clock } from '../../core/clock.ts'
 // The pointer as a visitor: it may push, bend and light things, only while presenting live, and only as something that fades again.
 // The trail is the only state: positions with the clock time they were seen. Anything drawn from it is a function of (trail, clock),
 // so it returns to rest by itself. In inspect, export and video (the manual clock) no listener is ever added, so nothing can show.
-// Nothing here stops an event: a click or a swipe still steps the deck.
+// Nothing here stops an event: a click still steps the deck. A sideways swipe that starts on an element marked data-lab-play plays instead of stepping.
 
 export const TRAIL = 28
 

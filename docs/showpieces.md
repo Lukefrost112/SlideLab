@@ -202,3 +202,8 @@ For slide changes use the existing `zoom-through` transition; `TypeWindow` is th
 ## Fold
 
 Transition `fold`: the old slide turns like a page of a book, hinged on its left edge (perspective, shaded as it turns away, gone when edge-on), and the next one is already under it, a little smaller and dark, brightening as it is uncovered. It runs backwards when going back. Demo pair `260-fold-a.tsx` and `270-fold-b.tsx` (tile 20).
+
+## Pointer and touch play
+
+Parallax, Spotlight and Lens react to the pointer or a finger while presenting live (never in inspect, export or video: no listener exists on the manual clock), and return to the step's own picture when the pointer rests. They never step the deck by moving. A click still steps it.
+On a touch screen a sideways swipe normally steps the deck; on these three it plays instead (the shell skips swipes that start on an element with `data-lab-play`, a one-line change in `src/shell/TouchNav.tsx`), and the on-screen buttons step. Particles and Melt are canvases, which the shell already leaves alone.

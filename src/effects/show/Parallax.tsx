@@ -104,7 +104,7 @@ export function Parallax(props: ParallaxProps): ReactElement {
 
   return (
     <PCtx.Provider value={{ perspective }}>
-      <div ref={host} className={className} style={{ position: 'absolute', inset: 0, perspective: `${perspective}px`, perspectiveOrigin: '50% 50%', overflow: 'hidden', ...style }}>
+      <div ref={host} data-lab-play={play > 0 ? '' : undefined} className={className} style={{ position: 'absolute', inset: 0, perspective: `${perspective}px`, perspectiveOrigin: '50% 50%', overflow: 'hidden', ...style }}>
         <div ref={scene} style={{ position: 'absolute', inset: 0, transformStyle: 'preserve-3d', transformOrigin: `50% 50% ${-pivot}px` }}>{children}</div>
       </div>
     </PCtx.Provider>

@@ -6,13 +6,13 @@ import { navigate } from './router.ts'
 
 const SWIPE = 48
 
-/** A sideways swipe that starts on the slide steps the deck. One that starts on a 3D model turns the model, and two fingers zoom the page. */
+/** A sideways swipe that starts on the slide steps the deck. One that starts on a 3D model turns the model (or on something marked `data-lab-play`, which a finger plays with), and two fingers zoom the page. */
 export function useSwipe(onStep: (dir: 1 | -1) => void) {
   const start = useRef<{ x: number; y: number } | null>(null)
   return {
     onTouchStart: (e: React.TouchEvent) => {
       const t = e.touches[0]
-      start.current = e.touches.length === 1 && t && !(e.target instanceof HTMLCanvasElement) ? { x: t.clientX, y: t.clientY } : null
+      start.current = e.touches.length === 1 && t && !(e.target instanceof HTMLCanvasElement) && !(e.target instanceof Element && e.target.closest('[data-lab-play]')) ? { x: t.clientX, y: t.clientY } : null
     },
     onTouchEnd: (e: React.TouchEvent) => {
       const from = start.current

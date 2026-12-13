@@ -95,7 +95,7 @@ export function Lens(props: LensProps): ReactElement {
     }
   }, [map, preview, play, strength, mapUrl])
   return (
-    <div ref={host} className={className} style={{ position: 'absolute', inset: 0, ...style }}>
+    <div ref={host} data-lab-play={play ? '' : undefined} className={className} style={{ position: 'absolute', inset: 0, ...style }}>
       <div data-lab-allow="text-covered contrast" style={{ position: 'absolute', inset: 0 }}>{children}</div>
       {!preview && (
         <>
