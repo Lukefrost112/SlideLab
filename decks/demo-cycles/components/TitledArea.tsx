@@ -6,7 +6,7 @@ import { SampleNote } from './Sample.tsx'
 export function TitledArea(props: { title: ReactNode; children: ReactNode; columns?: string; note?: string }) {
   return (
     <Slide bleed>
-      <div style={{ position: 'absolute', inset: '124px 64px 84px', display: 'flex', flexDirection: 'column', gap: 28 }}>
+      <div style={{ position: 'absolute', inset: '124px 64px 100px', display: 'flex', flexDirection: 'column', gap: 28 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 32, flex: 'none', paddingLeft: 48 }}>
           <Title size="heading">{props.title}</Title>
           {props.note && <SampleNote>{props.note}</SampleNote>}

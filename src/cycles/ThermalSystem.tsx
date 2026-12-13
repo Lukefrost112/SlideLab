@@ -199,6 +199,7 @@ function HeatPumpBlock(p: { g: Geo; amount: number; hp?: { qIn: number; work: nu
           <text className="cy-text" x={x0 + w / 2 + 28} y={y0 - 24} textAnchor="start" style={{ fill: 'var(--color-accent-2)' }}>{kW(p.hp.work)}</text>
           {arrow(x0 + w / 2, y0 + 128, x0 + w / 2, y0 + 190, 'cy-heat')}
           <text className="cy-text" x={x0 + w / 2 + 28} y={y0 + 170} textAnchor="start" style={{ fill: 'var(--color-accent)' }}>{kW(p.hp.qOut)}</text>
+          <text className="cy-text" x={x0 + w / 2} y={y0 + 228} textAnchor="middle" style={{ fill: 'var(--color-accent)' }}>to outside air</text>
         </g>
       )}
     </g>
