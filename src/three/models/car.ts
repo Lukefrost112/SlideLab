@@ -312,9 +312,9 @@ export function carRig(opts: CarRigOptions = {}) {
       side: { camera: { ...view, yaw: 0, pitch: 1 }, ...frame },
       front: { camera: { ...view, yaw: 70, pitch: 6 }, ...frame },
       top: { camera: { ...view, yaw: 20, pitch: 60 }, ...frame },
-      xray: { camera: { ...view, yaw: 45, pitch: 30 }, ghost: outside, ...frame },
+      xray: { camera: { ...view, yaw: 36, pitch: 28 }, ghost: [...outside, 'wheels'], hide: insideBody, ...frame },
       cooling: { camera: { ...view, yaw: 28, pitch: 26 }, ghost: outside, hide: ['wheels', ...insideBody, 'plinth'], heat: { parts: { ...T.parts, ...pipeHeat }, range: T.range, ramp: 'thermal' }, ...frame },
-      pack: { camera: { fit: ['pack', 'packPlate'], from: 'hero', yaw: 30, pitch: 58, margin: 1.15 }, via: 'dive', ghost: ['driveUnit', 'frontEnd', 'pipes', 'chassis', 'wheels'], hide: ['packLid', ...insideBody, 'plinth', ...outside], ...frame },
+      pack: { camera: { fit: ['pack', 'packPlate'], from: 'hero', yaw: 30, pitch: 58, margin: 1.15 }, via: 'dive', ghost: ['frontEnd', 'chassis'], hide: ['packLid', 'wheels', 'driveUnit', 'pipes', ...insideBody, 'plinth', ...outside], ...frame },
       lift: { camera: { fit: 'all', box: [[-2.5, -0.1, -1.3], [2.5, 2.0 + rise, 1.3]], from: 'hero', yaw: 38, pitch: 12, margin: 1.02 }, move: Object.fromEntries([...outside, ...insideBody].map((n) => [n, [0, rise, 0] as Vec3])), ...frame },
     },
   })

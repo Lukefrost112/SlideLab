@@ -1,10 +1,10 @@
 import { carRig, COOLANT_PATH, COOLANT_STAGES } from 'slidelab'
 
-// Sample data: coolant temperatures round the loop, in kelvin.
-export const PIPE_T = [310, 306, 308, 316, 326, 331, 331]
-export const T_RANGE: [number, number] = [300, 340]
+// Sample data: coolant temperatures round the loop, in degrees Celsius.
+export const PIPE_T = [37, 33, 35, 43, 53, 58, 58]
+export const T_RANGE: [number, number] = [25, 65]
 export const FRAME = { left: 0.3, right: 0.17, top: 0.03, bottom: 0.04 }
-export const car = carRig({ frame: FRAME, temperatures: { pipes: PIPE_T, range: T_RANGE, parts: { radiator: 318, heatPump: 311, pack: 309, modules: 309, cells: 309, packTray: 309, packLid: 309, packPlate: 309, inverter: 330, motor: 336, fan: 306, windings: 336, gearbox: 330 } } })
+export const car = carRig({ frame: FRAME, temperatures: { pipes: PIPE_T, range: T_RANGE, parts: { radiator: 45, heatPump: 38, pack: 36, modules: 36, cells: 36, packTray: 36, packLid: 36, packPlate: 36, inverter: 57, motor: 63, fan: 33, windings: 63, gearbox: 57 } } })
 
 /** The coolant temperature at u (0 to 1 along the whole loop), from the temperature of each stage. */
 export function coolantAt(u: number): number {

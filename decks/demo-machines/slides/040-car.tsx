@@ -43,10 +43,10 @@ export default defineSlide({
         <Caption />
       </div>
       <div style={{ position: 'absolute', left: 'var(--margin)', bottom: 'var(--margin)', display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <HeatLegend range={T_RANGE} ramp="thermal" unit="K" label="Coolant temperature" height={200} at="cooling" until="pack" />
+        <HeatLegend range={T_RANGE} ramp="thermal" unit="°C" label="Coolant temperature" height={200} at="cooling" until="pack" />
         <Reveal at="cooling" until="pack">
           <div style={{ fontFamily: 'var(--font-label)', fontSize: 26, lineHeight: 1.2, color: 'var(--color-muted)', width: 480 }}>
-            Sample data: coolant between 306 K and 331 K
+            Sample data: coolant between 33 and 58 °C
           </div>
         </Reveal>
       </div>
