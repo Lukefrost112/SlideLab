@@ -72,7 +72,7 @@ export function Grid(props: { kicker: string; children: ReactNode }) {
   return (
     <div style={{ position: 'absolute', inset: 0 }}>
       <p data-lab-allow="contrast" style={{ position: 'absolute', left: 72, top: 68, margin: 0, fontFamily: 'var(--font-mono)', fontSize: 'var(--text-small)', letterSpacing: '0.08em', color: 'var(--color-fg)' }}>{props.kicker}</p>
-      <div style={{ position: 'absolute', left: 72, top: 132, display: 'grid', gridTemplateColumns: `repeat(3, ${TILE.w}px)`, columnGap: 48, rowGap: 36 }}>{props.children}</div>
+      <div style={{ position: 'absolute', left: 72, top: 124, display: 'grid', gridTemplateColumns: `repeat(3, ${TILE.w}px)`, columnGap: 48, rowGap: 28 }}>{props.children}</div>
     </div>
   )
 }

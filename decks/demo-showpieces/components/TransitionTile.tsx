@@ -39,6 +39,8 @@ export function TransitionTile(props: { kind: TransitionName; playing: boolean; 
         el.style.transform = s.transform ?? ''
         el.style.opacity = String(s.opacity ?? 1)
         el.style.filter = s.filter ?? ''
+        el.style.maskImage = el.style.webkitMaskImage = s.mask ?? ''
+        el.style.maskSize = el.style.webkitMaskSize = s.maskSize ?? ''
         el.style.zIndex = String(s.z ?? index)
         const scrim = el.lastElementChild as HTMLElement
         scrim.style.opacity = String(s.scrim ?? 0)

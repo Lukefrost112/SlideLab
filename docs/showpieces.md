@@ -131,7 +131,7 @@ Tiles are links (`<a href="#/...">`): they work with the keyboard (tab, enter) a
 
 The numbers (each slide carries its number in the top corner):
 1 dots turn into a thing, 2 a word melts, 3 layers pull apart (depth), 4 light runs through a model, 5 dive, 6 rise, 7 tower, 8 lift, 9 drop (transitions: open the slide and press next), 10 spotlight, 11 beam, 12 stack of cards,
-13 type that moves, 14 parts fly together, 15 curtains, 16 fly through a letter, 17 flow round a cylinder, 18 old tape (retro looks), 19 glass lens, 20 page turn (transition: open and press next).
+13 type that moves, 14 parts fly together, 15 curtains, 16 fly through a letter, 17 flow round a cylinder, 18 old tape (retro looks), 19 glass lens, 20 page turn, 21 squares, 22 ink (20 to 22 are transitions: open the slide and press next).
 
 Building blocks, reusable for any gallery:
 
@@ -213,3 +213,8 @@ On a touch screen a sideways swipe normally steps the deck; on these three it pl
 - `pixels`: the next slide comes in square by square (32 by 18) in a fixed shuffled order, the same on every machine; going back takes the squares away in reverse. A mask drawn as one SVG path, so it costs almost nothing. Demo `280-pixels-a.tsx` / `290-pixels-b.tsx` (tile 21).
 - `ink`: the next slide spreads like ink in water from blots that run together: fractal noise cut at a level that falls with progress, drawn as a small (480 by 270) SVG picture scaled up, so the edge is soft and the cost stays low even on a weak machine. Demo `300-ink-a.tsx` / `310-ink-b.tsx` (tile 22).
 - Not built: `liquid` (it needs a shader on the live frame; `ink` is the nearest thing that works with plain CSS and so also in the PDF and video paths).
+
+## Measured (RTX 4070 laptop GPU over D3D12, 1920 by 1080, headless Chromium)
+
+60 fps (worst frame 17 ms) on: Particles with 100k dots, Melt, Parallax, the model with light (two copies of 100k dots), the gallery with six live tiles, FlowField (2000 streaks), Lens, Retro, TypeWindow, kinetic type.
+Without a GPU (SwiftShader): a key press shows the next step within 100 ms on every showpiece slide (41 to 101 ms until two frames are painted); frame rate there is 60 on the light ones and 26 to 31 on Melt and the gallery, which is why the gallery only lets the tile under the pointer play without a GPU.
