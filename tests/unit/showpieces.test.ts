@@ -313,7 +313,7 @@ describe('pulse along a model', () => {
   })
 })
 
-import { loopIndex } from '../../src/effects/show/Loop.tsx'
+import { loopIndex } from '../../src/effects/show/StepLoop.tsx'
 
 describe('loop timing', () => {
   it('moves through the steps in order, each for its own time, and starts again', () => {

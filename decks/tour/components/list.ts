@@ -32,13 +32,42 @@ export const LIST = [
   { topic: 'Heat pump and machines', id: 'cop', name: 'Cold day, live' },
   { topic: 'Heat pump and machines', id: 'reversible', name: 'Heating or cooling' },
   { topic: 'Heat pump and machines', id: 'specimens', name: 'Machines and their symbols' },
+  { topic: 'Heat pump and machines', id: 'power-machines', name: 'Turbine, pump, boiler' },
+  { topic: 'Heat pump and machines', id: 'nozzle', name: 'Nozzle, live' },
+  { topic: 'Heat pump and machines', id: 'exchanger', name: 'Heat exchanger' },
+  { topic: 'Heat pump and machines', id: 'steam', name: 'Steam cycle, live' },
   { topic: 'Heat pump and machines', id: 'phase-plot', name: 'Work as an area' },
   { topic: 'Comparing two cars', id: 'matrix', name: 'Comparison table' },
   { topic: 'Comparing two cars', id: 'zoom', name: 'Zoom into a detail' },
   { topic: 'Ending', id: 'key-idea', name: 'One sentence' },
   { topic: 'Ending', id: 'question', name: 'Ask the room' },
+  { topic: 'Cool moves', id: 'particles', name: 'Dots become a thing' },
+  { topic: 'Cool moves', id: 'melt', name: 'A word melts' },
+  { topic: 'Cool moves', id: 'parallax', name: 'Layers with depth' },
+  { topic: 'Cool moves', id: 'model-light', name: 'Light runs through a model' },
+  { topic: 'Cool moves', id: 'assemble', name: 'Parts fly together' },
+  { topic: 'Cool moves', id: 'spotlight', name: 'Spotlight in the dark' },
+  { topic: 'Cool moves', id: 'beam', name: 'Beam along the energy' },
+  { topic: 'Cool moves', id: 'stack3d', name: 'Cards in space' },
+  { topic: 'Cool moves', id: 'kinetic', name: 'Letters that move' },
+  { topic: 'Cool moves', id: 'type-window', name: 'Fly through a letter' },
+  { topic: 'Cool moves', id: 'flow', name: 'Flow around a cylinder' },
+  { topic: 'Cool moves', id: 'lens', name: 'Glass lens' },
+  { topic: 'Cool moves', id: 'retro', name: 'Retro looks' },
+  { topic: 'Cool moves', id: 'curtain', name: 'Curtain up' },
+  { topic: 'Slide changes', id: 'level-vehicle', name: 'Start here, press next' },
+  { topic: 'Slide changes', id: 'level-pack', name: 'Dive in' },
+  { topic: 'Slide changes', id: 'level-module', name: 'Rise from below' },
+  { topic: 'Slide changes', id: 'level-cell', name: 'Tower block' },
+  { topic: 'Slide changes', id: 'level-material', name: 'Lift up' },
+  { topic: 'Slide changes', id: 'level-vehicle-again', name: 'Drop down' },
+  { topic: 'Slide changes', id: 'fold-b', name: 'Fold' },
+  { topic: 'Slide changes', id: 'pixels-b', name: 'Pixels' },
+  { topic: 'Slide changes', id: 'ink-b', name: 'Ink' },
 ] as const
 
 export type TourId = (typeof LIST)[number]['id']
 export const numberOf = (id: TourId): number => LIST.findIndex((x) => x.id === id) + 1
 export const TOPICS: string[] = [...new Set(LIST.map((x) => x.topic))]
+/** The topics of the second contents page: how things move, for any topic. */
+export const MOVES = ['Cool moves', 'Slide changes']
