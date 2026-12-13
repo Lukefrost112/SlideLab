@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { findFfmpeg, INSTALL_HELP } from '../../lab/ffmpeg.ts'
-import { audioFilter, cut, findSounds, framesFor, parseSize, parseTimings, planSteps } from '../../lab/video-plan.ts'
+import { audioFilter, cut, findSounds, framesFor, motionEnd, parseSize, parseTimings, planSteps } from '../../lab/video-plan.ts'
 
 const slides = [
   { id: 'intro', steps: ['main'] },
@@ -127,5 +127,24 @@ describe('finding ffmpeg', () => {
     expect(INSTALL_HELP).toMatch(/pacman -S ffmpeg/)
     expect(INSTALL_HELP).toMatch(/apt install ffmpeg/)
     expect(INSTALL_HELP).toMatch(/SLIDELAB_FFMPEG/)
+  })
+})
+
+describe('the end of a step in a video', () => {
+  /** The exporter's loop: one frame after another until the motion is over and the hold has passed. `ends`: when the slide's motion is over. */
+  const film = (ends: number, hold: number, dt = 100) => {
+    const quiet = (now: number) => Math.max(now, ends) // what the clock answers
+    let end = motionEnd(0, quiet(0), 0), k = 0
+    for (; k * dt < end + hold && k < 1000; k++) end = motionEnd(end, quiet(k * dt), k * dt)
+    return k
+  }
+  it('is the end of the motion plus the hold, also when the picture never stops changing', () => {
+    expect(film(2000, 500)).toBe(25)
+    expect(film(0, 500)).toBe(5) // nothing moves on the clock
+  })
+  it('follows motion that is added later, and motion that is cancelled', () => {
+    expect(motionEnd(2000, 3000, 1500)).toBe(3000)
+    expect(motionEnd(2000, 1500, 1500)).toBe(1500)
+    expect(motionEnd(2000, 2600, 2600)).toBe(2000)
   })
 })

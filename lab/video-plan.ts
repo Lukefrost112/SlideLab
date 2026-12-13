@@ -153,3 +153,12 @@ export function audioFilter(starts: { file: string; frame: number }[], fps: numb
   const labels = starts.map((_, i) => `[a${i}]`).join('')
   return `${parts.join(';')};${labels}amix=inputs=${starts.length}:normalize=0:duration=longest[mix]`
 }
+
+/**
+ * When a step's own motion ends (ms), remembered from frame to frame. The clock's `quiet()` never answers a time before now: once
+ * everything has finished it says "now". Only a time still ahead is news; taking "now" for an end would move the end along with the
+ * frames, and a slide whose picture never rests (flowing particles) would be filmed for ever.
+ */
+export function motionEnd(known: number, quietAt: number, now: number): number {
+  return quietAt > now + 1e-6 ? quietAt : Math.min(known, now)
+}

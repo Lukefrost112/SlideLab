@@ -8,7 +8,7 @@ import { problemLine } from '../src/core/problems.ts'
 import { LabError } from './errors.ts'
 import { audioSeconds, pathFor } from './ffmpeg.ts'
 import type { Ffmpeg } from './ffmpeg.ts'
-import { audioFilter, cut, findSounds, parseSize, planSteps, readTimings } from './video-plan.ts'
+import { audioFilter, cut, findSounds, motionEnd, parseSize, planSteps, readTimings } from './video-plan.ts'
 import type { PlanStep } from './video-plan.ts'
 
 // lab video: a deck as an MP4. Frames come from the manual clock, one seek per frame, so the motion is exact whatever
@@ -189,7 +189,8 @@ export async function renderVideo(o: VideoOptions): Promise<VideoReport> {
       }
       let q = await page.evaluate((ms) => window.__lab.frame(ms), tStart)
       const soundFrames = p.atLeast === null ? 0 : holdFrames(p.atLeast)
-      const motion = () => (q.ambient ? 0 : Math.max(0, Math.ceil((q.at - tStart) / dt - 1e-9)))
+      let endsAt = motionEnd(tStart, q.at, tStart)
+      const motion = () => Math.max(0, Math.ceil((endsAt - tStart) / dt - 1e-9))
       const end = () => (p.atLeast === null ? Math.max(1, motion() + holdFrames(p.hold)) : Math.max(1, soundFrames, motion()))
       if (p.atLeast !== null && motion() > soundFrames) warnings.push(`${p.slide}@${p.step}: the motion (${(motion() / fps).toFixed(1)} s) is longer than its sound (${p.atLeast.toFixed(1)} s); the step is as long as the motion.`)
 
@@ -205,6 +206,7 @@ export async function renderVideo(o: VideoOptions): Promise<VideoReport> {
           }
           const a0 = Date.now()
           q = await page.evaluate((ms) => window.__lab.frame(ms), tStart + k * dt)
+          endsAt = motionEnd(endsAt, q.at, tStart + k * dt)
           prof.frame += Date.now() - a0
         }
         const b0 = Date.now()
