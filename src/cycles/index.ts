@@ -31,3 +31,5 @@ export { airSourceHeatPump, cabinCooling, placeholderEfficiency } from './heatpu
 export type { AirSourceOptions, CabinCoolingOptions } from './heatpump.ts'
 export { RankinePlot, rankineProcesses, isobarStates } from './RankinePlot.tsx'
 export type { RankinePlotProps } from './RankinePlot.tsx'
+export { airStandard, brayton, EngineError } from './airStandard.ts'
+export type { AirStandard, AirStandardInput, Brayton, BraytonInput, EngineKind, EnginePoint, PVPoint } from './airStandard.ts'
