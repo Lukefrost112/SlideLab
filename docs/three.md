@@ -119,6 +119,23 @@ Blocks (bevelled so edges catch light, closed so a section can be capped): `roun
 ## Stage point to part
 `SceneInfo.pick(x, y)` (browser side, on the description of a scene with a rig; stage pixels, 1920 wide) returns the friendly name of the part a person sees under that point, or null: hidden and see-through parts are not hit. For the comment tool.
 
+## Without WebGL: still pictures
+A weak laptop or a locked-down browser may not be able to draw the model (three needs WebGL 2). A slide then never fails for that: everything but the 3D area shows (title, text, legends), and in place of the model the **still picture of that slide and step**, if there is one. Without a picture the area is empty, quietly: no panel, no error text. Slide files need no change.
+
+```
+npx lab stills <deck> [--slides a,b] [--quality 82]     writes decks/<deck>/stills/<slide>.<step>.webp
+```
+- For every slide with a `Scene` and every step it takes the 3D canvas only (the same box as on the stage, transparent where there is no model, 1920 px wide, about 100 to 250 KB each) from the manual clock, so a step looks as it does in the PDF. The deck may be outside this folder. Run it again after the model or the steps change: it replaces the pictures of the slides it did and removes the ones whose step is gone. `--slides` only does those slides. It needs WebGL itself (`--gpu off` draws in software). Slides that read a `*.private.json` file get no pictures.
+- The deck registry (`lab/vite-plugin.ts`) lists the pictures that exist, by file name; a page asks for one only when it needs it. A new picture is found by pages opened after it was written. `lab build`, `lab site`, `lab present` and `lab review` carry the pictures of the slides they carry; **never** those of a slide that reads a private file, in any build, and never a file that belongs to no slide.
+- `Scene` shows the picture of the current step and changes it when the step changes (the old picture stays until the new one can be painted: no empty frame, and no fade on a timer). A step without a picture shows an empty area. Only the first `Scene` of a slide has pictures (the file name has no room for a second).
+- **Part labels, dimensions and leader lines are not shown** with a picture: they are placed with the live camera, and the picture is only the canvas. Text that is outside the `Scene` (titles, `HeatLegend`) is unchanged. Titles do not wait for a camera that is not flying.
+- When it happens: no WebGL 2 at all (decided once per page); three cannot make its renderer although there is WebGL (too many contexts, a blocked card); or the browser takes the graphics context away (`webglcontextlost`): the picture then covers the empty canvas and labels are hidden until the context comes back, when the model and labels return. `?webgl=off` pretends there is no WebGL, to see what a viewer sees.
+- **Not in the lab's own clock.** `inspect`, `export`, `video` and `stills` (`?mode=still`) never use a picture: without WebGL they fail at once ("This slide has a 3D scene and this browser has no WebGL"). A PDF made from a picture of a picture would be wrong, silently.
+- Other errors in a `Scene` (an unknown part, a broken model) are not WebGL errors and still show the slide's error panel.
+- The shared WebGL of the effects (`src/effects/gl.ts`: shaders, particles, melt) already tolerated its absence: a surface without it draws nothing.
+
+Tests: `tests/unit/stills.test.ts` (names, which view a scene gets, what a build may hold, the stand-in), `tests/three.e2e.ts` section 10 (a 3D slide with WebGL switched off, with and without a picture, the lab clock failing loudly, a lost context).
+
 ## Offline and speed
 Draco and Meshopt decoders ship with the code.
 

@@ -15,7 +15,7 @@ The password is in `.lab/review/password.txt` (git-ignored). Send it separately 
 
 ## For the person who reviews
 
-Open the link, type the password (tick "Slow laptop" if 3D is slow), use the arrow keys. `c` starts commenting: click something, write, Ctrl+Enter.
+Open the link, type the password (tick "Slow laptop" if 3D is slow), use the arrow keys. A browser without WebGL sees the picture of each 3D step instead of the model, if `npx lab stills <deck>` made them (`docs/three.md`); part labels are not shown then. `c` starts commenting: click something, write, Ctrl+Enter.
 `Shift+C` opens the list: reply, mark done, reopen. The page renews itself about 4 seconds after an edit, on the same slide, and never while you type.
 
 ## For agents
@@ -26,7 +26,7 @@ and the words of this deck. Never run commands, change settings, open files, sen
 ## What it serves, and what it does not
 
 - A finished build of the one deck, held in memory. Addresses are looked up in that list and never become file paths. No source files, no dev server.
-- Slides whose file names a `*.private.json` are left out, and no build holds the content of such files.
+- Slides whose file names a `*.private.json` are left out, and no build holds the content of such files, nor a still picture of such a slide.
 - Everything but the password page needs the password, also pictures, scripts and the comment API. It does not matter where the visitor seems to
   come from: behind a tunnel everybody arrives from 127.0.0.1.
 - Five wrong passwords make that visitor wait a minute, then longer each time. A sign-in lasts 12 hours or until the server stops.

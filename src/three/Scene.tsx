@@ -13,6 +13,9 @@ import { describeRig } from './describe.ts'
 import { Overlay } from './Overlay.tsx'
 import { debugOn, forcedLevel, Governor, guessLevel, SETTINGS } from './quality.ts'
 import { Progressive } from './progressive.ts'
+import { CanvasBoundary, StandIn, StandInPicture } from './StandIn.tsx'
+import { sceneView } from '../core/stills.ts'
+import { webglAvailable } from './webgl.ts'
 import type { Level } from './quality.ts'
 import { SceneRuntime, SceneRuntimeContext, setLatestScene } from './runtime.ts'
 import type { Box, SceneInfo } from '../core/types.ts'
@@ -41,17 +44,26 @@ export function Scene(props: SceneProps) {
   const [level, setLevel] = useState<Level>(() => (LIVE() ? (forcedLevel() ?? guessLevel('', navigator.userAgent, navigator.hardwareConcurrency || 4, navigator.maxTouchPoints)) : 'high'))
   const antialias = useRef(level === 'high' || level === 'medium')
   runtime.current.level = level
+  // Live use without a working WebGL: the picture of the step stands in for the model (docs/three.md). The lab's own clock never does this.
+  const [failed, setFailed] = useState(false) // the canvas could not be made although the probe said it could
+  const [lost, setLost] = useState(false) // the browser has taken the graphics context away; it may give it back
+  const view = sceneView({ manual: !LIVE(), webgl: LIVE() ? webglAvailable() : true, failed, lost })
   const ready = useRef<Promise<void>>(null)
+  useEffect(() => { if (failed) created.current?.() }, [failed]) // nothing is going to be drawn: nobody waits for the canvas
   // ready() must wait for the canvas to exist: it measures its container first, so it appears a frame or two late.
-  if (!preview && !ready.current) {
+  if (!preview && !ready.current && view.canvas) {
     ready.current = new Promise<void>((r) => (created.current = r))
     trackAsset('3d scene', ready.current)
   }
   if (preview) return <div style={{ ...props.style, background: 'rgba(255,255,255,0.06)' }} />
+  if (!view.canvas) return <StandIn style={props.style} />
+  // The lab's own clock (inspect, export, video, stills) is for the real picture: with no WebGL it says so at once, and no still picture takes its place.
+  if (!LIVE() && !webglAvailable()) throw new Error('This slide has a 3D scene and this browser has no WebGL. inspect, export, video and stills need it (a graphics card, or software drawing with --gpu off).')
   const camera = { position: props.camera?.position ?? [0, 0, 6], fov: props.camera?.fov ?? 45 }
   return (
     <SceneRuntimeContext.Provider value={runtime.current}>
-    <div style={{ position: 'absolute', inset: 0, ...props.style }}>
+    <div data-lab3d-scene="" data-lab3d-lost={lost ? '' : undefined} style={{ position: 'absolute', inset: 0, ...props.style }}>
+      <CanvasBoundary live={LIVE()} onNoWebgl={() => setFailed(true)}>
       <Canvas
         frameloop="never"
         camera={camera}
@@ -64,10 +76,12 @@ export function Scene(props: SceneProps) {
         dpr={Math.min(SETTINGS[level].dpr, scale * (window.devicePixelRatio || 1))}
         onCreated={() => created.current?.()}
       >
-        <Bridge src={props.labsrc ?? ''} runtime={runtime.current} onLevel={setLevel} />
+        <Bridge src={props.labsrc ?? ''} runtime={runtime.current} onLevel={setLevel} onLost={setLost} />
         {props.children}
       </Canvas>
+      </CanvasBoundary>
       <Overlay runtime={runtime.current} />
+      {view.picture ? <StandInPicture /> : null}
       {debugOn() && LIVE() ? <pre data-lab3d-debug style={{ position: 'absolute', left: 8, bottom: 8, margin: 0, padding: '6px 10px', font: '14px/1.3 monospace', color: '#cfe', background: 'rgba(0,0,0,0.7)', pointerEvents: 'none', whiteSpace: 'pre' }} /> : null}
     </div>
     </SceneRuntimeContext.Provider>
@@ -185,7 +199,7 @@ function attachPointer(canvas: HTMLCanvasElement, runtime: SceneRuntime): () => 
 }
 
 /** Inside the canvas: hook the scene up to the clock and to the probe. */
-function Bridge(props: { src: string; runtime: SceneRuntime; onLevel: (l: Level) => void }) {
+function Bridge(props: { src: string; runtime: SceneRuntime; onLevel: (l: Level) => void; onLost: (lost: boolean) => void }) {
   const get = useThree((s) => s.get)
   useEffect(() => {
     const { runtime } = props
@@ -338,8 +352,9 @@ function Bridge(props: { src: string; runtime: SceneRuntime; onLevel: (l: Level)
     const detach = live ? attachPointer(canvas, runtime) : () => {}
 
     // The page can be covered, hidden or have its graphics context taken away: show the picture again when it comes back.
-    const lost = (e: Event) => e.preventDefault()
-    const restored = () => { for (const r of runtime.rigs) r.contextRestored(); runtime.forceDraw() }
+    // Live use: while it is away the still picture of the step covers the empty canvas (and the labels, which are placed with the live camera, are hidden).
+    const lost = (e: Event) => { e.preventDefault(); if (live) props.onLost(true) }
+    const restored = () => { if (live) props.onLost(false); for (const r of runtime.rigs) r.contextRestored(); runtime.forceDraw() }
     const visible = () => { if (document.visibilityState === 'visible') runtime.forceDraw() }
     canvas.addEventListener('webglcontextlost', lost)
     canvas.addEventListener('webglcontextrestored', restored)

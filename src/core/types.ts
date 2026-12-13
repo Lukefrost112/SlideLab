@@ -1,4 +1,5 @@
 import type { ComponentType, JSX } from 'react'
+import type { SlideStills, StillLoader } from './stills.ts'
 
 // ---- authoring: what deck and slide files export ----
 
@@ -66,6 +67,8 @@ export interface Slide {
   pdf: PdfPages
   transition?: TransitionName // undefined: morph when both slides share Morph ids, otherwise none
   master?: SlideMaster
+  /** Still pictures of the 3D scene, by step id (`lab stills`). Shown in place of the model when the browser has no WebGL. */
+  stills?: SlideStills
   component: () => JSX.Element
 }
 
@@ -97,6 +100,8 @@ export interface DeckSource extends FileSource {
   root: string
   rootPath: string
   themeError?: string // theme.css is not usable; the plugin left it out
+  /** The still pictures that exist in the deck's `stills/` folder, by file name without `.webp`. Only slides that may be given away (see the plugin). */
+  stills?: Record<string, StillLoader>
   slides: FileSource[]
 }
 

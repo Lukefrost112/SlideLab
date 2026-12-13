@@ -24,6 +24,9 @@ const HELP = `lab: SlideLab command line.  Usage: npx lab <command> [args]
                                PDF at exports/<deck>.pdf. Each page is checked against the screenshot.
   video <deck> [--out file.mp4] [--fps 60] [--size 1080p] [--hold 2.5] [--slides a,b] [--from s[@step]] [--to s[@step]]
                                MP4 of the deck: motion exact, each step held, sound from decks/<deck>/audio/. Needs ffmpeg.
+  stills <deck> [--slides a,b] [--quality 82] [--gpu off]
+                               The 3D picture of every step, as decks/<deck>/stills/<slide>.<step>.webp: what a browser without WebGL
+                               shows in place of the model (lab review, a weak laptop). Needs WebGL itself. Guide: docs/three.md
   present <deck> [--lan] [--port n]
                                Show the deck from a small server of its own: a tablet or phone can pair and steer it, draw, use the laser.
                                Loopback only unless --lan. Never the dev server.
@@ -181,6 +184,36 @@ async function videoCmd(args: Args): Promise<number> {
   }
 }
 
+async function stillsCmd(args: Args): Promise<number> {
+  const deck = args.positional[1]
+  if (!deck) throw new LabError('Usage: npx lab stills <deck> [--slides a,b] [--quality 82]')
+  const slides = flag(args, 'slides')?.split(',').map((s) => s.trim()).filter(Boolean)
+  if (flag(args, 'slides') !== undefined && slides?.length === 0) throw new LabError('--slides needs slide ids, e.g. --slides pack,cell')
+  const quality = numberFlag(args, 'quality', { min: 1, max: 100, integer: true })
+  const entry = scanDecks(deckRoots()).find((d) => d.id === deck)
+  const { launchBrowser } = await import('./browser.ts')
+  const { makeStills } = await import('./stills.ts')
+  const { browser, renderer } = await launchBrowser(flag(args, 'gpu') === 'off' ? 'off' : 'auto')
+  try {
+    if (renderer === 'no WebGL') throw new LabError('This browser has no WebGL, and the pictures are made by drawing the model. Run it where 3D works (or with --gpu off for software drawing).')
+    return await withServer(async (url) => {
+      const decks = await fetchDecks(url)
+      if (!entry) throw new LabError(`No deck "${deck}". Decks: ${decks.map((d) => d.id).join(', ') || '(none)'}`)
+      console.log(`making pictures of the 3D scenes of ${deck}  (${renderer})`)
+      const r = await makeStills({ baseUrl: url, browser, decks, deck, deckDir: entry.dir, slides, quality, log: (l) => console.log(`  ${l}`) })
+      const kb = Math.round(r.written.reduce((n, w) => n + w.bytes, 0) / 1024)
+      const first = r.written[0]
+      console.log(`done: ${r.written.length} picture${r.written.length === 1 ? '' : 's'}, ${kb} KB${first ? `, ${first.width}x${first.height}` : ''} -> ${r.dir}`)
+      if (r.withoutScene.length) console.log(`  no 3D scene: ${r.withoutScene.join(', ')}`)
+      if (r.removed.length) console.log(`  removed (step or slide gone): ${r.removed.join(', ')}`)
+      for (const w of r.warnings) console.log(`  warning: ${w}`)
+      return 0
+    })
+  } finally {
+    await browser.close()
+  }
+}
+
 async function build(args: Args): Promise<void> {
   const ids = args.positional.slice(1)
   if (ids.length === 0) throw new LabError('Usage: npx lab build <deck...> [--out dir]')
@@ -230,6 +263,8 @@ async function main(): Promise<number> {
       return exportCmd(args)
     case 'video':
       return videoCmd(args)
+    case 'stills':
+      return stillsCmd(args)
     case 'present': {
       const { presentCmd } = await import('./present-cli.ts')
       return presentCmd(args)

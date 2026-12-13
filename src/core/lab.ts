@@ -132,7 +132,12 @@ export function installLab(nav: LabNav): void {
       await frames(1)
     }
     shown(slide) // thrown while rendering: the panel is up instead of the slide
-    if (manual) await ready()
+    try {
+      if (manual) await ready()
+    } catch (e) {
+      shown(slide) // what a slide threw is the reason, not that the picture never became ready
+      throw e
+    }
     shown(slide) // thrown by an effect
   }
 

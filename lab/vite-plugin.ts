@@ -1,9 +1,10 @@
-import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
+import { createReadStream, existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { basename, dirname, resolve, sep } from 'node:path'
 import type { Plugin, ViteDevServer } from 'vite'
 import { oneLine } from '../src/core/problems.ts'
 import { slideIdFromFile } from '../src/core/paths.ts'
+import { stillOwner } from '../src/core/stills.ts'
 import { handleComments } from './comments-api.ts'
 import { addLabsrc } from './labsrc.ts'
 import { themeScopeProblems } from './theme.ts'
@@ -96,7 +97,10 @@ export function labPlugin(options: LabPluginOptions = {}): Plugin {
       // A build is made to be given away: a private file is empty in it, whatever imports it.
       if (isBuild && !options.withPrivate && PRIVATE.test(id.split('?')[0]!)) return 'null'
       if (id !== RESOLVED) return null
-      const all = isReview ? entries().map(withoutPrivateSlides) : entries()
+      const raw = entries()
+      const all = isReview ? raw.map(withoutPrivateSlides) : raw
+      // Taken from the whole deck, before private slides are dropped: it is their ids that decide which pictures stay out.
+      const stills = new Map(raw.map((d) => [d.id, stillFiles(d, isBuild)]))
       const found = await findProblems(dev?.environments.client, all)
       problems = found
       const q = JSON.stringify
@@ -110,8 +114,10 @@ export function labPlugin(options: LabPluginOptions = {}): Plugin {
         const slides = d.slides.map((f) => `{ ${source(slideIdFromFile(f), f)} }`)
         const themeError = d.theme ? bad(d.theme) : undefined
         if (d.theme && !themeError) lines.push(`import ${q(d.theme)}`)
+        // Pictures of the 3D scenes (`lab stills`), imported only when a page without WebGL asks for one, so that a file that is gone cannot break the registry.
+        const pictures = [...(stills.get(d.id) ?? [])].map(([name, file]) => `${q(name)}: () => import(${q(`${file}?url`)})`)
         items.push(
-          `{ ${source(d.id, d.deckFile)}, root: ${q(d.root.name)}, rootPath: ${q(isBuild ? d.root.name : d.root.path)}${themeError ? `, themeError: ${q(themeError)}` : ''}, slides: [${slides.join(', ')}] }`,
+          `{ ${source(d.id, d.deckFile)}, root: ${q(d.root.name)}, rootPath: ${q(isBuild ? d.root.name : d.root.path)}${themeError ? `, themeError: ${q(themeError)}` : ''}${pictures.length ? `, stills: { ${pictures.join(', ')} }` : ''}, slides: [${slides.join(', ')}] }`,
         )
       })
       return `${lines.join('\n')}\nexport default [${items.join(',\n')}]\n`
@@ -138,6 +144,10 @@ export function labPlugin(options: LabPluginOptions = {}): Plugin {
     // problem shows up as a panel instead of an unseen error.
     async hotUpdate({ file, modules, server }) {
       if (this.environment.name !== 'client' || isBuild) return
+      if (isStill(file) && roots.some((r) => file.startsWith(r.path + sep))) { // a picture was made again: nothing to reload, a page opened from now on has the new list
+        forget(server)
+        return []
+      }
       if (!roots.some((r) => file.startsWith(r.path + sep)) || !/\.(tsx?|jsx?|css)$/.test(file)) return
       for (const m of modules) this.environment.moduleGraph.invalidateModule(m) // so that what follows reads the file as it is now
       const before = problems.size
@@ -155,6 +165,9 @@ export function labPlugin(options: LabPluginOptions = {}): Plugin {
         remake(server)
       }
       server.watcher.on('add', refresh).on('unlink', refresh)
+      // Pictures come and go while `lab stills` runs, and pages in that very run must not reload under it: the list is made again for the next page.
+      const onStill = (file: string) => { if (isStill(file) && roots.some((r) => file.startsWith(r.path + sep))) forget(server) }
+      server.watcher.on('add', onStill).on('change', onStill).on('unlink', onStill)
       // Open pages hear about changes to a deck's comments, whoever made them (the page, the CLI, a git pull).
       const timers = new Map<string, NodeJS.Timeout>()
       const notify = (deck: string) => {
@@ -175,16 +188,49 @@ export function labPlugin(options: LabPluginOptions = {}): Plugin {
 
 /** The deck without the slides that read a `*.private.json` file. */
 export function withoutPrivateSlides(deck: DeckEntry): DeckEntry {
-  return { ...deck, slides: deck.slides.filter((f) => !/\.private\.json/.test(readFileSync(f, 'utf8'))) }
+  return { ...deck, slides: deck.slides.filter((f) => !isPrivateSlide(f)) }
 }
 
-/** Forget the registry module (in the browser's graph and the server's) and have open pages start over. */
-function remake(server: ViteDevServer): void {
+/** Forget the registry module (in the browser's graph and the server's). */
+function forget(server: ViteDevServer): void {
   for (const env of Object.values(server.environments)) {
     const mod = env.moduleGraph.getModuleById(RESOLVED)
     if (mod) env.moduleGraph.invalidateModule(mod)
   }
+}
+
+/** Forget the registry module and have open pages start over. */
+function remake(server: ViteDevServer): void {
+  forget(server)
   server.ws.send({ type: 'full-reload' })
+}
+
+const isStill = (file: string) => /[\\/]stills[\\/][^\\/]+\.webp$/.test(file)
+
+/** Does this slide read a `*.private.json` file? Then it is not for anybody else's eyes, and neither is a picture of it. */
+export function isPrivateSlide(file: string): boolean {
+  return /\.private\.json/.test(readFileSync(file, 'utf8'))
+}
+
+/**
+ * The still pictures of a deck (`decks/<deck>/stills/<slide>.<step>.webp`, made by `lab stills`): file name without `.webp` -> file.
+ * Only files that belong to a slide of the deck are listed (a leftover of a slide that is gone is never shipped). In a build, the
+ * pictures of slides that read a private file are left out, whatever kind of build: they show what the private data made.
+ */
+export function stillFiles(deck: DeckEntry, build: boolean): Map<string, string> {
+  const dir = resolve(deck.dir, 'stills')
+  const out = new Map<string, string>()
+  if (!existsSync(dir)) return out
+  const ids = deck.slides.map(slideIdFromFile)
+  const hidden = new Set(build ? deck.slides.filter(isPrivateSlide).map(slideIdFromFile) : [])
+  for (const f of readdirSync(dir).sort()) {
+    const owner = stillOwner(f, ids)
+    if (owner === null) continue
+    // A private slide "a" keeps out everything that starts "a.": a longer slide id such as "a.b" is kept out with it, never the other way round.
+    if ([...hidden].some((h) => f.startsWith(`${h}.`))) continue
+    out.set(f.slice(0, -'.webp'.length), resolve(dir, f))
+  }
+  return out
 }
 
 // What is used of Vite's dev environment: transforming a file as the browser would get it, and the module graph that results.
