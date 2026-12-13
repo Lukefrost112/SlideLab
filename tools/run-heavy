@@ -1,0 +1,22 @@
+#!/bin/bash
+# Run heavy jobs (test browsers, builds) ONE at a time, and only when there is memory for it. For several people or agents on one Linux computer.
+#   tools/run-heavy <command>      waits for its turn
+#   LAB_HEAVY_FREE_MB=4000  memory that must be free to start    LAB_HEAVY_MAX=3500M  limit of the job itself    LAB_HEAVY_SECONDS=600  longest run
+# Chromium started as a desktop app moves itself into a systemd scope of its own, out of the limit set here. So this also waits until no other
+# test browser is open. To limit browsers too, put [Scope] MemoryMax=2500M in ~/.config/systemd/user/app-org.chromium.Chromium-.scope.d/limit.conf:
+# a browser that closes suddenly then ran out of memory.
+[ "$1" = "--alone" ] && shift
+[ -z "$1" ] && { sed -n 2,4p "$0"; exit 1; }
+L=${TMPDIR:-/tmp}/slidelab-heavy-$(id -u); mkdir -p "$L"
+exec 8>"$L/one"; flock 8
+for i in $(seq 90); do
+  free=$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo)
+  browsers=$(pgrep -u "$(id -u)" -c '^chrome-headless')
+  [ "$free" -gt "${LAB_HEAVY_FREE_MB:-4000}" ] && [ "$browsers" = 0 ] && break
+  [ "$i" = 90 ] && { echo "run-heavy: gave up after 3 minutes: $free MB free, $browsers test browser processes still open" >&2; exit 1; }
+  sleep 2
+done
+job=(nice -n 10 timeout -k 5 "${LAB_HEAVY_SECONDS:-600}" "$@")
+if command -v systemd-run >/dev/null && systemctl --user is-active -q default.target; then
+  systemd-run --user --scope --quiet --slice=slidelab.slice -p MemoryMax="${LAB_HEAVY_MAX:-3500M}" -p MemorySwapMax=256M "${job[@]}" 8>&-
+else "${job[@]}" 8>&-; fi

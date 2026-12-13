@@ -42,4 +42,5 @@ Never say a slide is done without having opened its inspect PNG.
 | 3D models and camera states | `docs/three.md` |
 | Presenting and recording | `docs/presenting.md` |
 | Sliders that drive a model, thermal formulas | `docs/live.md` |
+| Helper scripts (memory limits, contact sheets, website) | `docs/tools.md` |
 | What is built, what is next | `docs/ROADMAP.md` |

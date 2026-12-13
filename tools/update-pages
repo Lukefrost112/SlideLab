@@ -1,0 +1,19 @@
+#!/bin/bash
+# Build the committed main branch as a website, test it, and push it to a GitHub Pages folder. Uncommitted changes are not included.
+#   LAB_PAGES=<folder of the pages repo> LAB_SITE=<its public address> tools/update-pages [deck,deck,...]
+#   LAB_PRIVATE='name|company'  stop if one of these words is in the site (the home folder's path always stops it)    LAB_KEEP='a.mp4 b.mp4'  files to leave in the pages folder
+set -eo pipefail
+[ -n "$LAB_PAGES" ] && [ -n "$LAB_SITE" ] || { sed -n 2,4p "$0"; exit 1; }
+REPO=$(cd "$(dirname "$0")/.." && pwd)
+DECKS=${1:-tour,demo-effects,showcase,demo-3d,demo-live,demo-components,demo-components-2,demo-cycles,demo-showpieces,demo-machines}
+WORK=$(mktemp -d "$REPO/../.site-XXXX"); trap 'rm -rf "$WORK"' EXIT
+git clone -q "$REPO" "$WORK/repo"; cd "$WORK/repo"; cp -al "$REPO/node_modules" node_modules
+mkdir -p exports; cp "$REPO"/exports/*.pdf exports/ 2>/dev/null || true
+"$REPO/tools/run-heavy" node lab/cli.ts site --decks "$DECKS" | tail -4
+"$REPO/tools/run-heavy" node tests/site.e2e.ts dist/site > "$WORK/log" 2>&1 || { grep FAIL "$WORK/log"; echo "Checks failed, nothing was put online."; exit 1; }
+if grep -rliE "$HOME/${LAB_PRIVATE:+|$LAB_PRIVATE}" dist/site; then echo "Private text in the files above, nothing was put online."; exit 1; fi
+keep=(); for f in $LAB_KEEP; do keep+=(--exclude "$f"); done
+rsync -a --delete --exclude .git --exclude .nojekyll "${keep[@]}" dist/site/ "$LAB_PAGES/"
+cd "$LAB_PAGES"; [ -z "$(git status --short)" ] && { echo "Nothing new."; exit; }
+git add -A; git commit -qm "Update"; git push -q origin main
+new=$(ls demo/assets | grep '^index-.*js$'); for i in $(seq 60); do curl -s "$LAB_SITE/demo/" | grep -q "$new" && { echo "Online: $LAB_SITE/demo/"; exit; }; sleep 5; done; echo "Pushed, but the site has not changed yet. Wait a few minutes and reload."
