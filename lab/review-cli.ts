@@ -71,7 +71,7 @@ async function start(args: Args): Promise<number> {
   if (old && alive(old.pid, 'review')) throw new LabError(`Already running for "${old.deck}" (${old.url ?? `http://127.0.0.1:${old.port}`}). Stop it first: npx lab review stop`)
   if (tunnel) {
     await run(cloudflared(), ['--version']).catch(() => {
-      throw new LabError('--tunnel needs cloudflared, which is not installed.\n  Arch: sudo pacman -S cloudflared\n  others: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/')
+      throw new LabError('--tunnel needs the program cloudflared. If you have the file, name it: LAB_CLOUDFLARED=/path/to/cloudflared npx lab review start <deck> --tunnel\n  Otherwise: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/')
     })
   }
   password(args.flags.has('new-password'))

@@ -8,6 +8,8 @@ npx lab review stop                      close it
 npx lab review status                    is it on, and what happened lately
 ```
 
+`cloudflared` is one program file and needs no installing: if it is not on the path, name it, `LAB_CLOUDFLARED=/path/to/cloudflared npx lab review start <deck> --tunnel`.
+
 Without `--tunnel` the page is at `http://127.0.0.1:PORT/`, for this computer only: good for trying it. `--new-password` makes a new password,
 `--hours 12` is how long it stays on, `--port n` fixes the port. It does not come back after a restart, and every start with `--tunnel` gives a new link.
 
