@@ -1,4 +1,4 @@
-import { ExternalLink, Pause, Play, RotateCcw } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ExternalLink, Pause, Play, RotateCcw } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { MasterLayer } from '../../components/Master.tsx'
@@ -9,9 +9,11 @@ import { SlideHost } from '../SlideHost.tsx'
 import { Stage } from '../Stage.tsx'
 import { Help, ToolButtons, useToolKeys, useWakeLock } from './Tools.tsx'
 import { JumpBox } from './Jump.tsx'
+import { ConnectionChip } from './ConnectionChip.tsx'
+import { useRelayStatus } from './relay.ts'
 import { ToolSurface } from './ToolSurface.tsx'
-import { formatElapsed, freshTimer, pace, pauseTimer, startTimer, tick } from './timer.ts'
-import type { TimerState } from './timer.ts'
+import { formatElapsed, freshTimer, pace, pauseTimer, startTimer } from './timer.ts'
+import { useTalkTimer } from './useTimer.ts'
 import { inkKey, setJump, useToolState } from './toolState.ts'
 import './present.css'
 
@@ -19,17 +21,8 @@ import './present.css'
 // It follows the audience window through sync.ts (and the address of its own page, which survives a reload). Previews are drawn
 // as thumbnails are: no 3D canvas, so a heavy scene costs nothing a second time.
 
-const loadTimer = (deck: string): TimerState => {
-  try {
-    const t = JSON.parse(localStorage.getItem(`slidelab.timer.${deck}`) ?? 'null') as TimerState | null
-    return t && typeof t.carried === 'number' ? { ...freshTimer(), ...t, running: false } : freshTimer() // after a reload the clock waits for a click
-  } catch {
-    return freshTimer()
-  }
-}
-
 /** A slide drawn at the width of its box. */
-function Picture(props: { deck: string; slide: Slide; stepIndex: number; live?: boolean; children?: ReactNode; onClick?: () => void }) {
+export function Picture(props: { deck: string; slide: Slide; stepIndex: number; live?: boolean; children?: ReactNode; onClick?: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
   const [w, setW] = useState(0)
   useLayoutEffect(() => {
@@ -58,6 +51,8 @@ export function Presenter(props: {
   step?: string
   neighbour: (dir: 1 | -1) => { slide: string; step: string } | null
   stepIndexOf: (steps: { id: string }[], id?: string) => number
+  /** A paired tablet: no audience button, a connection chip, big back and next buttons. */
+  remote?: boolean
 }) {
   const deck = findDeck(props.deck)
   const slide = findSlide(props.deck, props.slide)
@@ -90,35 +85,9 @@ export function Presenter(props: {
     return () => removeEventListener('keydown', onKey)
   })
 
-  // ---- the clock ----
-  const [timer, setTimer] = useState(() => loadTimer(props.deck))
-  const [target, setTarget] = useState(() => localStorage.getItem(`slidelab.target.${props.deck}`) ?? '')
-  const [now, setNow] = useState(() => new Date())
-  const slideRef = useRef(props.slide)
-  slideRef.current = props.slide
-  useEffect(() => {
-    const id = setInterval(() => {
-      setNow(new Date())
-      setTimer((t) => tick(t, Date.now(), slideRef.current))
-    }, 1000)
-    return () => clearInterval(id)
-  }, [])
-  useEffect(() => {
-    try {
-      localStorage.setItem(`slidelab.timer.${props.deck}`, JSON.stringify(timer))
-    } catch {
-      /* ignore */
-    }
-  }, [timer, props.deck])
-  // The first move away from the start begins the clock, if nobody has pressed Start.
-  const first = useRef(true)
-  useEffect(() => {
-    if (first.current) {
-      first.current = false
-      return
-    }
-    setTimer((t) => (!t.running && t.carried === 0 ? startTimer(t, Date.now()) : t))
-  }, [props.slide, stepId])
+  const relayStatus = useRelayStatus()
+  const offline = props.remote === true && relayStatus !== 'online'
+  const { timer, setTimer, target, setTarget, now } = useTalkTimer(props.deck, props.slide, stepId)
 
   if (!deck || !slide) return <p className="message">No slide "{props.slide}" in deck "{props.deck}".</p>
   const at = deck.slides.findIndex((s) => s.id === slide.id)
@@ -155,13 +124,10 @@ export function Presenter(props: {
               placeholder="min"
               aria-label="Planned minutes"
               onKeyDown={(e) => e.stopPropagation()}
-              onChange={(e) => {
-                setTarget(e.target.value.replace(/[^\d.]/g, ''))
-                localStorage.setItem(`slidelab.target.${props.deck}`, e.target.value.replace(/[^\d.]/g, ''))
-              }}
+              onChange={(e) => setTarget(e.target.value)}
             />
           </label>
-          <button type="button" className="pr-b" onClick={audience} title="Open the audience window"><ExternalLink size={16} /> Audience</button>
+          {props.remote ? <ConnectionChip /> : <button type="button" className="pr-b" onClick={audience} title="Open the audience window"><ExternalLink size={16} /> Audience</button>}
         </div>
       </header>
       <main className="pr-main">
@@ -177,6 +143,12 @@ export function Presenter(props: {
             {share > 0 && <span className="pr-bar" data-over={spent > share}><i style={{ width: `${Math.min(100, (spent / share) * 100)}%` }} /></span>}
             <span>on this slide{share > 0 ? ' (equal share of the talk)' : ' (set the talk length for a plan)'}</span>
           </div>
+          {props.remote && (
+            <div className="rm-nav" role="group" aria-label="Move through the deck">
+              <button type="button" className="rm-btn" data-do="back" disabled={!props.neighbour(-1) || offline} onClick={() => go(-1)}><ChevronLeft size={36} /> Back</button>
+              <button type="button" className="rm-btn rm-next" data-do="next" disabled={!next || offline} onClick={() => go(1)}>Next <ChevronRight size={36} /></button>
+            </div>
+          )}
           <div className="pr-tools" role="toolbar" aria-label="Pointer tools, drawn in the audience window">
             <ToolButtons deck={props.deck} keyOf={() => keyRef.current} />
           </div>

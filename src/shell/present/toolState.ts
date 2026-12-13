@@ -26,6 +26,8 @@ export const setBlack = (black: boolean) => set({ black }, true)
 export const setHelp = (help: boolean) => set({ help }, false)
 export const setJump = (jump: boolean) => set({ jump }, false)
 export const getToolState = (): ToolState => state
+/** A tool change that came from elsewhere (the relay's snapshot): shown here, not sent again. */
+export const setToolFromElsewhere = (tool: ToolName | null, color: number, black: boolean) => set({ tool, color, black }, false)
 
 export function useToolState(): ToolState {
   return useSyncExternalStore(
@@ -48,6 +50,7 @@ export const onInkChange = (fn: () => void): (() => void) => {
 const changed = () => {
   for (const fn of inkSubs) fn()
 }
+export const notifyInk = changed
 
 export function inkOf(deck: string): InkStore {
   let s = stores.get(deck)

@@ -10,6 +10,9 @@ import { inkLocal, inkOf, onInkChange, useToolState } from './toolState.ts'
 // over the picture of the current slide. Both draw the same strokes, the one the pointer is in captures them.
 // Nothing here is drawn in still mode, so inspect, export and thumbnails never contain it.
 
+/** Set once any pen event has been seen on this page. */
+let penSeen = false
+
 export function ToolSurface(props: { deck: string; keyOf: () => string; slideKey: string; frame: 'viewport' | 'box'; interactive: boolean }) {
   const { deck, frame } = props
   const tools = useToolState()
@@ -19,7 +22,7 @@ export function ToolSurface(props: { deck: string; keyOf: () => string; slideKey
   keyOf.current = props.keyOf
   const engine = useRef<ToolEngine | null>(null)
   const counter = useRef(0)
-  const down = useRef<string | null>(null)
+  const down = useRef<{ sid: string; pointer: number; type: string } | null>(null)
 
   const xf = (): Xf | null => {
     const r = box.current?.getBoundingClientRect()
@@ -88,6 +91,17 @@ export function ToolSurface(props: { deck: string; keyOf: () => string; slideKey
     send({ t: 'ptr', deck, ...m })
   }
 
+  /** A pen has been seen: from now on a finger is a palm. Only for tools that write or erase; the laser and the spotlight can be moved by a finger. */
+  const accepts = (e: React.PointerEvent): boolean => {
+    if (e.pointerType === 'pen') penSeen = true
+    return !(penSeen && e.pointerType === 'touch' && (tools.tool === 'pen' || tools.tool === 'highlighter' || tools.tool === 'eraser'))
+  }
+  const finish = (ev: PointerEvent, cur: { sid: string; type: string }) => {
+    emit('up', ev, cur.sid)
+    down.current = null
+    // A finger on the laser or spotlight is not hovering when it lifts: the dot goes with it.
+    if (cur.type === 'touch' && (tools.tool === 'laser' || tools.tool === 'spotlight')) emit('leave', ev, '')
+  }
   const active = tools.tool !== null
   const cursor = tools.tool === 'pen' || tools.tool === 'highlighter' ? 'crosshair' : 'none'
   return (
@@ -103,23 +117,31 @@ export function ToolSurface(props: { deck: string; keyOf: () => string; slideKey
           data-tool={tools.tool}
           onPointerDown={(e) => {
             if (e.button !== 0 && e.pointerType === 'mouse') return
+            if (!accepts(e)) return
+            const cur = down.current
+            if (cur && cur.type === 'pen' && e.pointerType !== 'pen') return // while the pen is down nothing else draws
+            if (cur) finish(e.nativeEvent, cur) // a pen coming down takes over from a finger that was drawing
             e.currentTarget.setPointerCapture(e.pointerId)
-            down.current = `${WINDOW_ID}-${Date.now().toString(36)}-${counter.current++}`
-            emit('down', e.nativeEvent, down.current)
+            const now = { sid: `${WINDOW_ID}-${Date.now().toString(36)}-${counter.current++}`, pointer: e.pointerId, type: e.pointerType }
+            down.current = now
+            emit('down', e.nativeEvent, now.sid)
           }}
           onPointerMove={(e) => {
-            const sid = down.current
-            const list = sid ? (e.nativeEvent.getCoalescedEvents?.() ?? []) : []
-            if (sid) for (const c of list.length ? list : [e.nativeEvent]) emit('move', c, sid)
-            else emit('hover', e.nativeEvent, '')
+            if (!accepts(e)) return
+            const cur = down.current
+            if (cur) {
+              if (cur.pointer !== e.pointerId) return
+              const list = e.nativeEvent.getCoalescedEvents?.() ?? []
+              for (const c of list.length ? list : [e.nativeEvent]) emit('move', c, cur.sid)
+            } else emit('hover', e.nativeEvent, '')
           }}
           onPointerUp={(e) => {
-            if (down.current) emit('up', e.nativeEvent, down.current)
-            down.current = null
+            const cur = down.current
+            if (cur && cur.pointer === e.pointerId) finish(e.nativeEvent, cur)
           }}
           onPointerCancel={(e) => {
-            if (down.current) emit('up', e.nativeEvent, down.current)
-            down.current = null
+            const cur = down.current
+            if (cur && cur.pointer === e.pointerId) finish(e.nativeEvent, cur)
           }}
           onPointerLeave={(e) => {
             if (!down.current) emit('leave', e.nativeEvent, '')

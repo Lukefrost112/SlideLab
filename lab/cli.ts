@@ -24,6 +24,9 @@ const HELP = `lab: SlideLab command line.  Usage: npx lab <command> [args]
                                PDF at exports/<deck>.pdf. Each page is checked against the screenshot.
   video <deck> [--out file.mp4] [--fps 60] [--size 1080p] [--hold 2.5] [--slides a,b] [--from s[@step]] [--to s[@step]]
                                MP4 of the deck: motion exact, each step held, sound from decks/<deck>/audio/. Needs ffmpeg.
+  present <deck> [--lan] [--port n]
+                               Show the deck from a small server of its own: a tablet or phone can pair and steer it, draw, use the laser.
+                               Loopback only unless --lan. Never the dev server.
   build <deck...> [--out dir]  Static site with only those decks, relative paths (default dist/<deck>).
   site [--decks a,b] [--out dir]
                                The demo website: landing page + decks under demo/ (default dist/site).
@@ -220,6 +223,10 @@ async function main(): Promise<number> {
       return exportCmd(args)
     case 'video':
       return videoCmd(args)
+    case 'present': {
+      const { presentCmd } = await import('./present-cli.ts')
+      return presentCmd(args)
+    }
     case 'build':
       await build(args)
       return 0
