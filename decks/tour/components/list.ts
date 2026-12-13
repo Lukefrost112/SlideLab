@@ -2,6 +2,7 @@
 // The contents page, the label on each slide and the test all read it.
 
 export const LIST = [
+  { topic: 'Opening', id: 'car', name: 'Electric car (3D)' },
   { topic: 'Opening', id: 'one-number', name: 'One number, live' },
   { topic: 'Opening', id: 'gauge', name: 'Temperature dial' },
   { topic: 'Opening', id: 'units', name: 'Counting cells' },
