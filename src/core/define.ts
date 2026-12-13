@@ -1,6 +1,6 @@
 import type { DeckDef, SlideDef, Step, StepDef, ThemeName, Tone, TransitionName } from './types.ts'
 
-export const TRANSITION_NAMES = ['none', 'fade', 'push', 'cover', 'wipe', 'iris', 'zoom-through', 'dissolve', 'morph', 'shader:halftone', 'shader:blinds'] as const
+export const TRANSITION_NAMES = ['none', 'fade', 'push', 'cover', 'wipe', 'iris', 'zoom-through', 'dissolve', 'morph', 'shader:halftone', 'shader:blinds', 'rise', 'drop', 'lift', 'dive', 'tower', 'fold', 'pixels', 'ink', 'push:up', 'push:down', 'cover:up', 'cover:down', 'wipe:up', 'wipe:down'] as const
 
 function checkTransition(t: TransitionName | undefined, where: string): void {
   if (t !== undefined && !(TRANSITION_NAMES as readonly string[]).includes(t)) {

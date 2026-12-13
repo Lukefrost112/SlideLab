@@ -1,0 +1,14 @@
+/* Graphite and bone, with one heat colour and one cold colour: the two sides of a phase change. */
+.stage[data-deck='demo-showpieces'] {
+  --color-bg: #0e0f12;
+  --color-surface: #181a1f;
+  --color-fg: #efe9dd;
+  --color-muted: #aeb2b8;
+  --color-line: #2a2d34;
+  --color-accent: #ff7a2f;
+  --color-accent-2: #8fd3e6;
+  --color-on-accent: #0e0f12;
+  --text-small: 30px;
+  background: var(--color-bg);
+  color: var(--color-fg);
+}

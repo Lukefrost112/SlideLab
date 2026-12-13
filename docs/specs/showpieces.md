@@ -23,3 +23,32 @@ for the PDF and for screen readers, reduced motion gets a fade, weak machines ge
 Reference ideas, not code: the Awwwards collection "Filters and effects", and Codrops articles on GPGPU particles, "Gommage" text dissolve (MSDF text to dust), interactive text destruction, 3D typing effects. Look at how they time and light things. Do not copy code, shaders, pictures or fonts; write our own. 
 
 Quality bar: each piece gets one demo slide that could open a talk. Four stunning ones beat ten gimmicks. Measure on the GPU (60 fps) and without one (must stay usable).
+
+## Amendment (owner's clarification)
+
+Not only dots: any impressive animation. The owners do not know what things are called, so they choose by looking.
+
+**A. New order.** Particles v2, Melt, then the gallery (B) with whatever exists, then alternate between the list above and the list below, so the set is varied early (never four dot or shader effects in a row):
+
+- `Stack3D`: pictures or cards in a deep 3D stack or ring; a step brings one to the front, the rest fall back in depth.
+- `Parallax`: a picture cut into depth layers that drift apart as the camera moves; also a diagram whose layers lift off the slide.
+- `Spotlight`: the slide goes dark except for a soft light that travels to what matters; follows the pointer live.
+- `Beam`: light pulses that run along the lines of a diagram, showing where energy or data goes; speed and amount as step values. Should also work on the existing Diagram and Sankey if possible without changing them.
+- `ShapeShift`: one solid shape that becomes the next (car to battery to drop to number), smooth outlines, no dots.
+- `Assemble`: a layout whose pieces fly in from depth and lock together into the finished slide, and break apart when leaving.
+- `Ticker`: large moving bands of words or pictures that a step brings to rest on one of them.
+- `Curtain`: the slide itself is cut into strips or tiles that turn over to show the next picture.
+
+**B. Gallery.** The first slides of `decks/demo-showpieces` are a numbered menu: a grid of large live tiles (6 per slide), each showing its effect playing in a loop from the lab clock, with its number and a plain-words caption of what one sees ("Word melts", "Fly through a letter"), not the technical name. Clicking a tile opens that effect's own slide. It must be light enough for a weak laptop (only the hovered or current tile plays at full rate if needed; the still shows every tile at its most telling moment) and work by touch on a phone. The owner will say "I like 3 and 8".
+
+Each effect still has to explain or present something; the quality bar is unchanged. First report after Particles v2, Melt and the gallery.
+
+## Amendment 2 (new order, deadline 04:00 local time for the showcase)
+
+1. Melt.
+2. Vertical and depth motion ("all slides move sideways"): slide transitions `rise` (next slide comes up from below while the old one sinks back in depth), `drop`, `lift` (the old slide is lifted off like a sheet), `dive` (the camera goes into the slide), `tower` (slides stacked in one vertical shaft, the camera travels down); a `direction` option where it makes sense on existing ones; vertical variants for Stagger and SplitText if missing. One demo slide pair per transition.
+3. `Parallax` with real depth: layers at different distances, camera drift by step, pointer and phone touch add a little live.
+4. Effects tied to a 3D model (an Object3D or points; `src/three` is not edited): a title whose dots become the model, light or pulses running along the model's parts, text that passes behind and in front of the model.
+5. The numbered gallery; then the rest of the list.
+
+Commit after every piece. After 04:00 only fixes.

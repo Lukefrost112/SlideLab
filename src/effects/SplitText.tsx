@@ -8,7 +8,7 @@ import { clamp01, ease, oneOf, useApply, useReached, useTween } from './motion.t
 // for the whole), cut into spans by script. Everything on screen is a function of one number, so it settles, seeks and reverses.
 
 const BY = ['chars', 'words', 'lines'] as const
-const EFFECTS = ['rise', 'fade', 'blur', 'scramble', 'weight'] as const
+const EFFECTS = ['rise', 'drop', 'fade', 'blur', 'scramble', 'weight'] as const
 const WEIGHTS = [400, 500, 600, 700, 800] as const
 const GLYPHS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&*+=?'
 
@@ -17,7 +17,7 @@ export interface SplitTextProps {
   children: string
   /** What the pieces are. Default `words`. */
   by?: (typeof BY)[number]
-  /** `rise` slides each piece up out of a mask, `fade` and `blur` come in softly, `scramble` resolves letter by letter, `weight` thickens. Default `rise`. */
+  /** `rise` slides each piece up out of a mask, `drop` lets it fall in from above through a mask, `fade` and `blur` come in softly, `scramble` resolves letter by letter, `weight` thickens. Default `rise`. */
   effect?: (typeof EFFECTS)[number]
   /** Step id at which it plays; before that the text is hidden. Leave out to play when the slide appears. */
   at?: string
@@ -107,7 +107,7 @@ function span(css: string): HTMLSpanElement {
 function build(host: HTMLElement, text: string, by: (typeof BY)[number], effect: (typeof EFFECTS)[number]): Unit[] {
   const out: Unit[] = []
   const words = text.split(/(\s+)/)
-  const masked = effect === 'rise'
+  const masked = effect === 'rise' || effect === 'drop'
   const add = (parent: HTMLElement, label: string, line = 0): void => {
     const inner = span('display:inline-block;will-change:auto;white-space:pre')
     inner.textContent = label
@@ -181,6 +181,12 @@ function draw(u: Unit, raw: number, pp: number, effect: (typeof EFFECTS)[number]
       const e = ease.out5(raw)
       st.transform = done ? '' : `translate3d(0, ${(1 - e) * 1.4}em, 0)`
       if (u.mask) u.mask.style.clipPath = done ? '' : 'inset(-0.2em -0.1em 0 -0.1em)'
+      break
+    }
+    case 'drop': {
+      const e = ease.out5(raw)
+      st.transform = done ? '' : `translate3d(0, ${-(1 - e) * 1.4}em, 0)`
+      if (u.mask) u.mask.style.clipPath = done ? '' : 'inset(0 -0.1em -0.25em -0.1em)'
       break
     }
     case 'fade': {

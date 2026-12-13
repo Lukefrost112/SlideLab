@@ -89,6 +89,18 @@ function ensureContext(): WebGL2RenderingContext | null {
   return gl
 }
 
+let software: boolean | null = null
+/** True when WebGL runs in software (no GPU): heavy effects should draw fewer things. Cached; asks the shared context. */
+export function isSoftwareGL(): boolean {
+  if (software !== null) return software
+  const gl = ensureContext()
+  if (!gl) return false
+  const info = gl.getExtension('WEBGL_debug_renderer_info')
+  const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
+  software = /swiftshader|llvmpipe|software|softpipe/i.test(name)
+  return software
+}
+
 function releaseContextIfIdle(): void {
   if (surfaces.size > 0 || !shared) return
   shared.gl.getExtension('WEBGL_lose_context')?.loseContext()
