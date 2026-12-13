@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef } from 'react'
+import { useId, useLayoutEffect, useMemo, useRef } from 'react'
 import type { CSSProperties, ReactElement, ReactNode } from 'react'
 import { clock } from '../../core/clock.ts'
 import { useStepValue } from '../../core/steps.ts'
@@ -26,7 +26,7 @@ export interface LensProps {
   children?: ReactNode
   /** Where the lens is, by step id; a step you leave out keeps the one before. */
   targets: Record<string, LensTarget>
-  /** How strongly it bends, 0..1. Default 0.8. */
+  /** How strongly it bends, 0..1. Default 0.7. */
   strength?: number
   duration?: number
   /** Let the pointer carry the lens while presenting. Default true. */
@@ -37,7 +37,7 @@ export interface LensProps {
 
 export function Lens(props: LensProps): ReactElement {
   const preview = usePreview()
-  const { children, targets, strength = 0.8, duration = 1.1, play = true, className, style } = props
+  const { children, targets, strength = 0.7, duration = 1.1, play = true, className, style } = props
   const id = useId().replace(/:/g, '')
   const map = useStepValue(
     Object.fromEntries(Object.entries(targets).map(([k, v]) => [k, [v.x, v.y, v.r ?? 200, v.show ?? 1]])),
@@ -48,17 +48,16 @@ export function Lens(props: LensProps): ReactElement {
   const disp = useRef<SVGFEDisplacementMapElement>(null)
   const img = useRef<SVGFEImageElement>(null)
   const live = useRef({ px: 0, py: 0, k: 0, lastMs: 0 })
+  // the map is made once, before the filter first draws
+  const mapUrl = useMemo(() => (typeof document === 'undefined' ? '' : lensMap(256)), [])
   useLayoutEffect(() => {
     const el = host.current
     const d = disc.current
     if (!el || !d || preview) return
-    const SIZE = 256
-    // the map is an image: wait for it to decode before the filter uses it, and tell the lab so that a still is not taken before
-    const url = lensMap(SIZE)
+    // the map is an image: tell the lab to wait until it has decoded, so that a still is not taken before the glass can bend
     const im = new Image()
-    im.src = url
-    let alive = true
-    trackAsset('lens-map', im.decode().then(() => { if (alive) img.current?.setAttribute('href', url) }).catch(() => {}))
+    im.src = mapUrl
+    trackAsset('lens-map', im.decode().catch(() => {}))
     const trail = new PointerTrail()
     const stop = play ? trail.attach(el) : () => {}
     const draw = () => {
@@ -90,20 +89,19 @@ export function Lens(props: LensProps): ReactElement {
     const o1 = map.subscribe(draw)
     const o2 = clock.subscribe(draw)
     return () => {
-      alive = false
       o1()
       o2()
       stop()
     }
-  }, [map, preview, play, strength])
+  }, [map, preview, play, strength, mapUrl])
   return (
     <div ref={host} className={className} style={{ position: 'absolute', inset: 0, ...style }}>
       <div data-lab-allow="text-covered contrast" style={{ position: 'absolute', inset: 0 }}>{children}</div>
       {!preview && (
         <>
           <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
-            <filter id={`${id}-lens`} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB" primitiveUnits="userSpaceOnUse">
-              <feImage ref={img} result="map" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" />
+            <filter id={`${id}-lens`} x="0" y="0" width="1" height="1" filterUnits="objectBoundingBox" colorInterpolationFilters="sRGB">
+              <feImage ref={img} href={mapUrl} result="map" preserveAspectRatio="none" />
               <feDisplacementMap ref={disp} in="SourceGraphic" in2="map" scale="120" xChannelSelector="R" yChannelSelector="G" />
             </filter>
           </svg>

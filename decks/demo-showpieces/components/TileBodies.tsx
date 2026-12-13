@@ -69,14 +69,14 @@ export function StackBody() {
 export function TypeBody() {
   return (
     <Stage>
-      <div style={{ ...big, position: 'absolute', left: 90, top: 150, width: 1740, fontSize: 250, lineHeight: 1.02, letterSpacing: '-0.03em' }}>
+      <div style={{ ...big, position: 'absolute', left: 90, top: 100, width: 1740, fontSize: 210, lineHeight: 1.02, letterSpacing: '-0.03em' }}>
         <WaveType text="Every charge is a small wave" amount={{ a: 1, b: 0.3, c: 0 }} amplitude={0.14} speed={0.8} />
       </div>
-      <div style={{ ...big, position: 'absolute', left: 90, top: 640, fontSize: 300, color: 'var(--color-accent)' }}>
+      <div style={{ ...big, position: 'absolute', left: 90, top: 640, fontSize: 270, color: 'var(--color-accent)' }}>
         <RollNumber value={{ a: 0, b: 1000, c: 1000 }} digits={4} duration={1.8} />
       </div>
-      <div style={{ ...big, position: 'absolute', right: 90, top: 560 }}>
-        <StackType at="c" lines={['HEAT', 'SHORTENS', 'LIFE']} width={760} />
+      <div style={{ ...big, position: 'absolute', right: 90, top: 600 }}>
+        <StackType at="c" lines={['HEAT', 'SHORTENS', 'LIFE']} width={480} />
       </div>
     </Stage>
   )
