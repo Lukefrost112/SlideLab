@@ -6,10 +6,13 @@ Each stage ends with: QA by an agent that did not write it, export checked, push
 |---|---|---|
 | 1 | Skeleton, clock, steps, `inspect`, PDF export | built |
 | 2 | Components, theme tokens, component docs, hosted build | built |
-| 3 | Effects, transitions, sample deck art direction | effects built, sample deck in progress |
-| 4 | 3D: named parts, states, exploded view, section cut, temperature map, flow, labels | in progress |
-| 5 | Design comments: click, type, agent gets it. Claims, history, restore | |
-| 6 | Presenting: presenter window, laser, pen, spotlight, video render | |
+| 3 | Effects, transitions, kinetic type, particles, gallery | built |
+| 4 | 3D: named parts, states, exploded view, section cut, temperature map, flow, labels; battery, cell, nozzle, turbine, compressor and car models | built |
+| 5 | Comments: click, type, agent gets it; claims | built. History and restore: not yet |
+| 6 | Presenting: presenter window, laser, pen, spotlight, video export, tablet and phone remote | built. Remote not yet tried on real devices |
+| 7 | Live models: sliders, heat pump and steam cycles, nozzle, battery heat | built |
+
+`decks/tour` ("Pick a number") shows each piece once, sorted by topic: the place to look before building something new.
 
 If time runs short, effects breadth is cut first. Never export or 3D states.
 
@@ -33,19 +36,17 @@ checks after each merge. QA runs on the merged result, not on the separate branc
 
 In this order. One starts when a worker is free; nothing here may delay a fix to something that already exists.
 
-0. **Cycles** (`docs/specs/cycles.md`): compressors, condensers, turbines, p-h diagrams. Running.
-0. **Showpieces** (`docs/specs/showpieces.md`), running.
-0. **More components** (`docs/specs/components-2.md`), running.
-1. **One continuous zoom.** Nested 3D models in one scene: vehicle, pack, module, cell, phase change material. The camera flies between scales without a cut. Needs a neutral car model and a cell close-up.
-2. **Failure and what-if scenes.** Heat spreading from one cell to its neighbours, with and without a barrier, calculated with the live models.
+1. **One continuous zoom.** Pack to cell is done (`buildJourney`), and so is a neutral car (`buildCar`). Left: join them, so the camera flies from the car to one cell without a cut.
+2. **Failure and what-if scenes.** Heat spreading from one cell to its neighbours, with and without a barrier, calculated with the live models. Running.
 3. **Side by side.** The same 3D model twice with one camera: two designs, or before and after, with a draggable divider.
 4. **Video export** (`lab video`) with frame-exact motion, and **narration**: one audio file per slide or step, steps timed to it. Done, see `docs/cli.md`.
 5. **Deck review** (`lab review <deck>`): one contact sheet and one report over the whole deck: story order, repeated layouts, text size, colour use, unlabelled numbers, missing sources, talk length from the notes.
 6. **Readable version**: the same deck as a page to scroll through, with the notes as text. For people who missed the talk.
 7. **Model on your own phone**: a QR code opens one 3D model alone, light enough for a phone.
 8. **History**: earlier pictures of a slide next to the current one, and bringing one slide back.
-9. **Phone as remote**: next, back, notes, timer, laser. Only on request, over the local network, with a pairing code.
-10. **Audience questions**: a poll or a guess ("how hot does it get?") answered on phones and shown on the slide. Needs a small server, so last.
+9. **Phone as remote**: next, back, notes, timer, laser. Built (`lab present`, see `docs/presenting.md`); to be tried on a real tablet and phone.
+10. **Smaller download**: load the refrigerant and steam tables and the 3D models only when a slide needs them.
+11. **Audience questions**: a poll or a guess ("how hot does it get?") answered on phones and shown on the slide. Needs a small server, so last.
 
 ### Final review
 

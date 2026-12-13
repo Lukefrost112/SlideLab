@@ -32,10 +32,13 @@ Never say a slide is done without having opened its inspect PNG.
 | Need | Read |
 |---|---|
 | How it works, file layout, contracts | `docs/ARCHITECTURE.md` |
+| See every piece once, by topic, before building a new one | open the deck `decks/tour` |
 | Building blocks, with examples | `docs/components.md` |
 | Themes, colours, masters | `docs/themes.md` |
 | Transitions, morphs, text and shader effects | `docs/effects.md` |
 | Comments on slides, for people and agents | `docs/commenting.md` |
+| Heat pumps, turbines, nozzles, steam, battery heat | `docs/cycles.md` |
+| 3D models and camera states | `docs/three.md` |
 | Presenting and recording | `docs/presenting.md` |
 | Sliders that drive a model, thermal formulas | `docs/live.md` |
 | What is built, what is next | `docs/ROADMAP.md` |
