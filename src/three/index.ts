@@ -36,3 +36,7 @@ export {
 } from './models/isentropic.ts'
 export type { NozzleShape, Stagnation, GasState } from './models/isentropic.ts'
 export { stagePoints } from './stage.ts'
+export { buildTurbine, turbineParts, turbineRig, turbineLayout, turbineStreamlines, stageTemperatures, stageTriangle, passage } from './models/turbine.ts'
+export type { TurbineLayout, StageLayout, TurbineGas, TurbineRigOptions } from './models/turbine.ts'
+export { bladeGeometry, bladeRow, sectionOutline, statorAngles, rotorAngles, bladeWork, defaultTriangle } from './models/blade.ts'
+export type { FlowTriangle, BladeAngles, BladeSpec, SectionSpec } from './models/blade.ts'
