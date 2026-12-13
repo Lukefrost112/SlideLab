@@ -1,6 +1,5 @@
 import { useRef, useSyncExternalStore } from 'react'
 import type { CSSProperties, KeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
-import { useStageScale } from '../core/preview.ts'
 import { decimalsOf } from './model.ts'
 import type { LiveModel } from './model.ts'
 import { formatNumber, niceTicks } from './format.ts'
@@ -53,15 +52,14 @@ export function Slider(props: SliderProps) {
   if (!def) throw new Error(`<Slider input="${name}"> is not an input of the model "${store.model.id}". It has: ${store.model.inputNames.join(', ')}`)
   const value = useSyncExternalStore(store.subscribe, () => store.input(name))
   const home = useSyncExternalStore(store.subscribe, () => store.stepValue(name))
-  const scale = useStageScale()
   const zone = useRef<HTMLDivElement>(null)
   const handle = useRef<HTMLDivElement>(null)
   const drag = useRef<{ id: number; dx: number } | null>(null)
   installGuard()
 
-  // 44 screen pixels at least: the stage may be scaled down to a phone's width, so the handle grows by 1 / scale.
-  const size = Math.max(72, Math.ceil(44 / scale))
-  const hit = Math.max(96, size + 16)
+  // Fixed stage-space dimensions so the handle and track scale uniformly with the 1920x1080 slide.
+  const size = 56
+  const hit = 88
   const span = def.max - def.min
   const frac = (v: number) => (v - def.min) / span
   const decimals = decimalsOf(def.step)

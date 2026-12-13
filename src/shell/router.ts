@@ -65,7 +65,7 @@ export function navigate(route: Route, fresh = false, remote = false): number {
     } catch {
       /* ignore */
     }
-    if (!remote) send({ t: 'pos', deck: route.deck, slide: route.slide, step: route.step })
+    if (!remote) send({ t: 'pos', deck: route.deck, slide: route.slide, step: route.step, ...(fresh ? { fresh: true } : {}) })
   }
   return snap.epoch
 }
@@ -75,7 +75,9 @@ if (sync) {
   listen((m) => {
     if (m.t !== 'pos') return
     const r = snap.route
-    if (r.kind === 'slide' && r.deck === m.deck && (r.slide !== m.slide || r.step !== m.step)) navigate({ kind: 'slide', deck: m.deck, slide: m.slide, step: m.step }, false, true)
+    if (r.kind === 'slide' && r.deck === m.deck && (m.fresh || r.slide !== m.slide || r.step !== m.step)) {
+      navigate({ kind: 'slide', deck: m.deck, slide: m.slide, step: m.step }, !!m.fresh, true)
+    }
   })
 }
 

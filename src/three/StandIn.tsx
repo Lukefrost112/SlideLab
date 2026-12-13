@@ -24,8 +24,17 @@ export function StandIn(props: { style?: CSSProperties }) {
   )
 }
 
+/** Lightweight stand-in for Presenter / Overview previews: shows pre-rendered WebP stills with zero extra WebGL contexts. */
+export function PreviewStandIn(props: { style?: CSSProperties }) {
+  return (
+    <div data-lab3d-scene="" data-lab3d-preview="" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', ...props.style }}>
+      <StandInPicture fallback />
+    </div>
+  )
+}
+
 /** Fills the scene box it sits in with the picture of the current step. The first scene of a slide has pictures; a second one has none (its picture would be the first one's). */
-export function StandInPicture() {
+export function StandInPicture(props: { fallback?: boolean } = {}) {
   const step = useStep()
   const stills = useStills()
   const wrap = useRef<HTMLDivElement>(null)
@@ -49,7 +58,7 @@ export function StandInPicture() {
     return () => { alive = false }
   }, [first, stills, id])
   return (
-    <div ref={wrap} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+    <div ref={wrap} style={{ position: 'absolute', inset: 0, pointerEvents: 'none', ...(props.fallback && !url ? { background: 'rgba(255,255,255,0.06)' } : undefined) }}>
       {url ? <img data-lab3d-picture={id} src={url} alt="" aria-hidden="true" draggable={false} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'fill', userSelect: 'none' }} /> : null}
     </div>
   )

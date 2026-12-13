@@ -13,7 +13,7 @@ import { describeRig } from './describe.ts'
 import { Overlay } from './Overlay.tsx'
 import { debugOn, forcedLevel, Governor, guessLevel, SETTINGS } from './quality.ts'
 import { Progressive } from './progressive.ts'
-import { CanvasBoundary, StandIn, StandInPicture } from './StandIn.tsx'
+import { CanvasBoundary, PreviewStandIn, StandIn, StandInPicture } from './StandIn.tsx'
 import { sceneView } from '../core/stills.ts'
 import { webglAvailable } from './webgl.ts'
 import type { Level } from './quality.ts'
@@ -55,7 +55,7 @@ export function Scene(props: SceneProps) {
     ready.current = new Promise<void>((r) => (created.current = r))
     trackAsset('3d scene', ready.current)
   }
-  if (preview) return <div style={{ ...props.style, background: 'rgba(255,255,255,0.06)' }} />
+  if (preview) return <PreviewStandIn style={props.style} />
   if (!view.canvas) return <StandIn style={props.style} />
   // The lab's own clock (inspect, export, video, stills) is for the real picture: with no WebGL it says so at once, and no still picture takes its place.
   if (!LIVE() && !webglAvailable()) throw new Error('This slide has a 3D scene and this browser has no WebGL. inspect, export, video and stills need it (a graphics card, or software drawing with --gpu off).')

@@ -6,14 +6,15 @@ import { listen, send } from './sync.ts'
 // What the pointer tools are doing in this window, and the strokes of each deck. Windows tell each other through sync.ts, so the
 // presenter window can pick the pen and the audience window draws with it.
 
-export interface ToolState { tool: ToolName | null; color: number; black: boolean; help: boolean; jump: boolean }
+export interface ToolState { tool: ToolName | null; color: number; black: boolean; help: boolean; jump: boolean; localChange: number }
 
-let state: ToolState = { tool: null, color: 0, black: false, help: false, jump: false }
+let state: ToolState = { tool: null, color: 0, black: false, help: false, jump: false, localChange: 0 }
 const subs = new Set<() => void>()
 let deckOf = ''
 
 function set(next: Partial<ToolState>, local: boolean): void {
-  state = { ...state, ...next }
+  const bumped = local && ('tool' in next || 'color' in next || 'black' in next)
+  state = { ...state, ...next, ...(bumped ? { localChange: state.localChange + 1 } : {}) }
   for (const fn of subs) fn()
   if (local && deckOf) send({ t: 'tool', deck: deckOf, tool: state.tool, color: state.color, black: state.black })
 }

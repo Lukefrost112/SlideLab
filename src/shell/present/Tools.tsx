@@ -182,7 +182,7 @@ export function Tools(props: { deck: string; slide: string; step: string }) {
   keyRef.current = key
   const t = useToolState()
   const near = useNearBottom()
-  const recent = useRecent(`${t.tool}${t.color}${t.black}`, 1800)
+  const recent = useRecent(t.localChange, 1800)
   useToolKeys(deck, () => keyRef.current)
   useWakeLock()
   useCursorHiding()

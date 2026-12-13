@@ -6,8 +6,10 @@ import { createRoot } from 'react-dom/client'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { loadDecks } from '../../src/core/load.ts'
 import { StepProvider } from '../../src/core/steps.ts'
+import { PreviewContext } from '../../src/core/preview.ts'
 import { sceneView, StillsContext, stillName, stillOwner, stillsForSlide } from '../../src/core/stills.ts'
 import type { SlideStills } from '../../src/core/stills.ts'
+import { Scene } from '../../src/three/Scene.tsx'
 import { StandIn } from '../../src/three/StandIn.tsx'
 import { isNoWebglError, probeWebgl } from '../../src/three/webgl.ts'
 import { stale } from '../../lab/stills.ts'
@@ -208,5 +210,33 @@ describe('the stand-in', () => {
     const m = await mount(0, { a: loaded('/s/a.webp') }, 1)
     expect(img(m.host)).toBeNull()
     await m.stop()
+  })
+
+  it('renders pre-rendered WebP stills inside PreviewContext without creating a WebGL canvas', async () => {
+    const host = document.createElement('div')
+    host.className = 'slide'
+    const mountPoint = document.createElement('div')
+    host.append(mountPoint)
+    document.body.append(host)
+    const root = createRoot(mountPoint)
+    const tree = (index: number, stills: SlideStills | null) =>
+      createElement(
+        PreviewContext.Provider,
+        { value: true },
+        createElement(
+          StepProvider,
+          { steps: [{ id: 'a' }, { id: 'b' }], index },
+          createElement(StillsContext.Provider, { value: stills }, createElement(Scene, { children: null })),
+        ),
+      )
+
+    await act(async () => root.render(tree(0, { a: loaded('/s/a.webp') })))
+    expect(host.querySelector('canvas')).toBeNull()
+    expect(host.querySelector('[data-lab3d-preview]')).not.toBeNull()
+    expect(img(host)).toBe('/s/a.webp')
+
+    await act(async () => root.render(tree(1, { a: loaded('/s/a.webp') })))
+    expect(img(host)).toBeNull()
+    await act(async () => root.unmount())
   })
 })

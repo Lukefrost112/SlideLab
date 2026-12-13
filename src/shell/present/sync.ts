@@ -7,7 +7,7 @@ import type { InkMsg } from './ink.ts'
 
 export const WINDOW_ID = `w${Math.random().toString(36).slice(2, 10)}`
 
-export interface PosMsg { t: 'pos'; deck: string; slide: string; step: string }
+export interface PosMsg { t: 'pos'; deck: string; slide: string; step: string; fresh?: boolean }
 export interface ToolMsg { t: 'tool'; deck: string; tool: string | null; color: number; black: boolean }
 /** A pointer moving over the slide, in stage pixels. `sid` names the stroke being drawn. */
 export interface PtrMsg { t: 'ptr'; deck: string; phase: 'down' | 'move' | 'up' | 'hover' | 'leave'; x: number; y: number; p: number; sid: string }

@@ -84,9 +84,23 @@ html.lab-idle:not(.lab-commenting), html.lab-idle:not(.lab-commenting) *, html.l
 .pr-bar[data-over='true'] > i { background: #e5762f; }
 .pr-next { width: 100%; max-width: 420px; cursor: pointer; }
 .pr-end { display: grid; place-items: center; color: var(--pt-dim); aspect-ratio: 16 / 9; border: 1px dashed #2a2f3b; border-radius: 8px; max-width: 420px; }
-.pr-notes { flex: 1; min-height: 0; overflow: auto; padding: 14px 16px; border-radius: 10px; background: #11141c; border: 1px solid #20242e; font-size: clamp(22px, 2.3vw, 36px); line-height: 1.42; white-space: pre-wrap; overflow-wrap: anywhere; }
-.pr-notes h3 { margin: 0 0 4px; font: 600 12px 'Inter', sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--pt-dim); }
-.pr-notes p { margin: 0 0 14px; }
+.pr-notes { flex: 1; min-height: 0; overflow: auto; padding: 14px 18px; border-radius: 10px; background: #11141c; border: 1px solid #20242e; font-size: clamp(14px, 1.15vw, 18px); line-height: 1.5; overflow-wrap: anywhere; }
+.pr-notes h3 { margin: 0 0 8px; font: 600 12px 'Inter', sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--pt-dim); }
+.pr-notes h3 ~ h3 { margin-top: 16px; }
+.pr-notes p { margin: 0 0 10px; }
+.pr-notes .pr-md > :last-child { margin-bottom: 0; }
+.pr-md-h1 { margin: 14px 0 6px; font-size: 1.25em; font-weight: 700; color: #fff; line-height: 1.25; }
+.pr-md-h2 { margin: 12px 0 5px; font-size: 1.1em; font-weight: 700; color: #eef1f6; line-height: 1.3; }
+.pr-md-h3 { margin: 10px 0 4px; font-size: 0.96em; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--pt-dim); line-height: 1.3; }
+.pr-md > :first-child { margin-top: 0; }
+.pr-md-hr { border: 0; border-top: 1px solid #262b38; margin: 10px 0; }
+.pr-md-quote { margin: 8px 0; padding: 6px 12px; border-left: 3px solid var(--pt-accent); background: rgba(255, 45, 149, 0.08); border-radius: 0 6px 6px 0; color: #eef1f6; }
+.pr-notes ul, .pr-notes ol { margin: 0 0 10px; padding-left: 1.35em; }
+.pr-notes li { margin: 3px 0; }
+.pr-notes strong { color: #fff; font-weight: 700; }
+.pr-notes em { color: #d6deec; }
+.pr-notes code { padding: 1px 6px; border-radius: 4px; background: #1b202c; border: 1px solid #2a3040; font: 0.88em 'JetBrains Mono', ui-monospace, monospace; color: #ffc799; }
+.pr-notes del { color: var(--pt-dim); }
 .pr-none { color: #5f6678; }
 .pr-flag { padding: 2px 10px; border-radius: 6px; background: var(--pt-accent); color: #fff; font-weight: 600; }
 .pr .pt-jump { max-width: none; }
