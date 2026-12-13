@@ -32,7 +32,7 @@ export type { JourneyParams } from './models/journey.ts'
 export { buildNozzle, nozzleParts, nozzleRig, nozzleStreamlines, gasSliceTemperatures, GAS_SLICES } from './models/nozzle.ts'
 export type { NozzleParams, NozzleRigOptions } from './models/nozzle.ts'
 export {
-  areaRatio, temperatureRatio, pressureRatio, densityRatio, machFromAreaRatio, soundSpeed, gasState, defaultNozzle, nozzleRadius, nozzleMach, nozzleLength, nozzleStation, nozzleStations, nozzleEnds, GAMMA_AIR, R_AIR,
+  nozzleRadius as boreRadius, temperatureRatio, soundSpeed, gasState, defaultNozzle, nozzleMach, nozzleLength, nozzleStation, nozzleStations, nozzleEnds, GAMMA_AIR, R_AIR,
 } from './models/isentropic.ts'
 export type { NozzleShape, Stagnation, GasState } from './models/isentropic.ts'
 export { stagePoints } from './stage.ts'

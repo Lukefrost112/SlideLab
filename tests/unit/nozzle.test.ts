@@ -1,7 +1,7 @@
 import { Box3, Vector3 } from 'three'
 import type { BufferGeometry, Mesh, Object3D } from 'three'
 import { describe, expect, it } from 'vitest'
-import { buildNozzle, defaultNozzle, gasSliceTemperatures, nozzleLength, nozzleParts, nozzleRadius, nozzleRig, nozzleStreamlines, stagePoints } from '../../src/three/index.ts'
+import { buildNozzle, defaultNozzle, gasSliceTemperatures, nozzleLength, nozzleParts, boreRadius, nozzleRig, nozzleStreamlines, stagePoints } from '../../src/three/index.ts'
 import { areaRatio, temperatureRatio } from '../../src/three/models/isentropic.ts'
 
 function signedVolume(g: BufferGeometry): number {
@@ -45,7 +45,7 @@ describe('buildNozzle', () => {
     for (let i = 1; i <= 64; i++) {
       const g = box(byName.get(`Gas_${i}`)!)
       const x = (g.min.x + g.max.x) / 2
-      expect(g.max.y).toBeLessThan(nozzleRadius(g.max.x, defaultNozzle) + 1e-9)
+      expect(g.max.y).toBeLessThan(boreRadius(g.max.x, defaultNozzle) + 1e-9)
       expect(g.max.y).toBeLessThan(wall.max.y)
       expect(x).toBeGreaterThan(0)
     }
@@ -53,7 +53,7 @@ describe('buildNozzle', () => {
   it('has the throat radius in the narrowest gas slice, and the isentropic area ratio at the outlet', () => {
     const slices = Array.from({ length: 64 }, (_, i) => box(byName.get(`Gas_${i + 1}`)!).max.y)
     expect(Math.min(...slices)).toBeGreaterThan(defaultNozzle.throatRadius * 0.96)
-    expect((nozzleRadius(L, defaultNozzle) / defaultNozzle.throatRadius) ** 2).toBeCloseTo(areaRatio(2), 6)
+    expect((boreRadius(L, defaultNozzle) / defaultNozzle.throatRadius) ** 2).toBeCloseTo(areaRatio(2), 6)
   })
   it('gives each slice the temperature that belongs to its Mach number: warm at the inlet, cold at the outlet', () => {
     const t = gasSliceTemperatures({ t0: 600, p0: 5e5 })
@@ -66,7 +66,7 @@ describe('buildNozzle', () => {
     for (const path of nozzleStreamlines()) {
       expect(path[0]![0]).toBe(0)
       expect(path.at(-1)![0]).toBeCloseTo(L, 9)
-      for (const [x, y, z] of path) expect(Math.hypot(y, z)).toBeLessThan(nozzleRadius(x, defaultNozzle))
+      for (const [x, y, z] of path) expect(Math.hypot(y, z)).toBeLessThan(boreRadius(x, defaultNozzle))
     }
   })
 })

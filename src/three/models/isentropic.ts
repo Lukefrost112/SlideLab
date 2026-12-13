@@ -2,42 +2,22 @@
 // and the slide draws its curves from them, so the picture and the numbers cannot disagree.
 // Standard relations (gamma = 1.4, M = 2): A/A* = 1.6875, T/T0 = 0.5556, p/p0 = 0.1278.
 
+import * as gas from '../../cycles/gasdynamics.ts'
+
 export const GAMMA_AIR = 1.4
 export const R_AIR = 287 // J/(kg K)
 
+// The relations themselves live in src/cycles/gasdynamics.ts (one copy, tested against the tables); here gamma has a default.
 /** T/T0 at Mach M. */
-export function temperatureRatio(m: number, gamma = GAMMA_AIR): number {
-  return 1 / (1 + ((gamma - 1) / 2) * m * m)
-}
+export const temperatureRatio = (m: number, gamma = GAMMA_AIR): number => gas.tempRatio(m, gamma)
 /** p/p0 at Mach M. */
-export function pressureRatio(m: number, gamma = GAMMA_AIR): number {
-  return temperatureRatio(m, gamma) ** (gamma / (gamma - 1))
-}
+export const pressureRatio = (m: number, gamma = GAMMA_AIR): number => gas.pressureRatio(m, gamma)
 /** rho/rho0 at Mach M. */
-export function densityRatio(m: number, gamma = GAMMA_AIR): number {
-  return temperatureRatio(m, gamma) ** (1 / (gamma - 1))
-}
+export const densityRatio = (m: number, gamma = GAMMA_AIR): number => gas.densityRatio(m, gamma)
 /** A/A* at Mach M: the duct area needed, in units of the throat (M = 1) area. */
-export function areaRatio(m: number, gamma = GAMMA_AIR): number {
-  if (m <= 0) return Infinity
-  const k = (gamma + 1) / (2 * (gamma - 1))
-  return (1 / m) * ((2 / (gamma + 1)) * (1 + ((gamma - 1) / 2) * m * m)) ** k
-}
-
-/** The Mach number for an area ratio A/A* >= 1 on the subsonic or the supersonic branch (bisection: areaRatio falls then rises with M). */
-export function machFromAreaRatio(ratio: number, branch: 'subsonic' | 'supersonic', gamma = GAMMA_AIR): number {
-  if (ratio <= 1) return 1
-  let lo = branch === 'subsonic' ? 1e-6 : 1
-  let hi = branch === 'subsonic' ? 1 : 60
-  for (let i = 0; i < 90; i++) {
-    const mid = (lo + hi) / 2
-    const a = areaRatio(mid, gamma)
-    // subsonic: the area falls as M grows; supersonic: it grows
-    if ((a > ratio) === (branch === 'subsonic')) lo = mid
-    else hi = mid
-  }
-  return (lo + hi) / 2
-}
+export const areaRatio = (m: number, gamma = GAMMA_AIR): number => (m <= 0 ? Infinity : gas.areaRatio(m, gamma))
+/** The Mach number for an area ratio A/A* on the subsonic or the supersonic branch; at or under 1 it is the throat. */
+export const machFromAreaRatio = (ratio: number, branch: 'subsonic' | 'supersonic', gamma = GAMMA_AIR): number => (ratio <= 1 ? 1 : gas.machFromAreaRatio(ratio, gamma, branch))
 
 /** Speed of sound (m/s) at static temperature T (K). */
 export const soundSpeed = (t: number, gamma = GAMMA_AIR, r = R_AIR): number => Math.sqrt(gamma * r * t)

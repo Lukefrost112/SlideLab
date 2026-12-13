@@ -1,4 +1,4 @@
-import { buildNozzle, nozzleRadius, defineSlide, FlowPath, HeatLegend, Kicker, nozzleStreamlines, PartLabel, Rig, Scene, Title, useStep } from 'slidelab'
+import { buildNozzle, boreRadius, defineSlide, FlowPath, HeatLegend, Kicker, nozzleStreamlines, PartLabel, Rig, Scene, Title, useStep } from 'slidelab'
 import { CurveStrip } from '../components/CurveStrip.tsx'
 import { axisPx, FRAME, LENGTH, MACH, nozzle, STATIONS, T_RANGE, THROAT_U } from '../components/nozzle.ts'
 
@@ -32,7 +32,7 @@ export default defineSlide({
         <Rig rig={nozzle} object={() => buildNozzle()} state={{ whole: 'whole', cut: 'cut', flow: 'flow', field: 'field' }} />
         {lines.map((path, i) => <FlowPath key={i} path={path} bend={0.02} kind="particles" count={46} radius={0.0042} seed={i + 1} rate={0.1} speed={relSpeed} ramp={['var(--series-1)', 'var(--series-1)']} at="flow" until="field" />)}
         <PartLabel part="outletFlange" at="whole" until="cut" side="right">Flange</PartLabel>
-        <PartLabel part="taps" at="whole" until="cut" side="right" point={[LENGTH - 0.05, nozzleRadius(LENGTH - 0.05) + 0.03, 0]}>Pressure tap</PartLabel>
+        <PartLabel part="taps" at="whole" until="cut" side="right" point={[LENGTH - 0.05, boreRadius(LENGTH - 0.05) + 0.03, 0]}>Pressure tap</PartLabel>
       </Scene>
       <div style={{ position: 'absolute', left: 'var(--margin)', top: 'var(--margin)', width: 500, display: 'flex', flexDirection: 'column', gap: 20 }}>
         <Kicker>Nozzle</Kicker>
