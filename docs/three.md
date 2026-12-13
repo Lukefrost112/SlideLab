@@ -140,6 +140,8 @@ Done in part 1: rig core, explode, cameras with `fit`/`box`/`frame`, show/hide/g
 
 Done in part 2 so far: cells (`buildCell`), the journey from pack to one cell, the phase change layer with its melt, camera paths (lift, dive, under), `pick(x, y)`, `Dimension`, live Shift+click focus and `[` `]` scrub.
 
+Software rendering (SwiftShader, `?quality=still`), the part 2 slides, every step reached by the arrow key: the new text answers in 15 to 57 ms, the whole picture is shown after 0.4 to 8.5 s (the slow ones are the cut and heat steps, which draw the caps and the heat field), no page errors; the longest main-thread task seen was 318 ms (`moves`, dive step).
+
 Known weak spots: a close-up move that starts or ends at a close-up (section to detail, module to cell) can pass over the text, because `keepClear` only works between states that both show the whole model; the cut face of a section through the wax is one colour (the melt is visible from above, not in the section); the flat cells' section needs a close-up camera to show the layers; the module state in the journey has no ghost of its neighbours (they are hidden, a ghost of the whole pack under the title failed the contrast check).
 
 Next (part 2), in this order:
