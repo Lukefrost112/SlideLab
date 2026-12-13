@@ -25,7 +25,7 @@ OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'src', 'cycles', 'tabl
 CHECKS_OUT = os.path.join(os.path.dirname(__file__), 'checks.generated.ts')
 # id, CoolProp name, Tlo (lowest temperature in the table, K), vapour superheat span (K), liquid subcooling span (K)
 FLUIDS = [
-    ('water',   'Water',   273.2, 600.0, 100.0),
+    ('water',   'Water',   273.2, 600.0, 280.0),
     ('r134a',   'R134a',   200.0, 140.0, 80.0),
     ('r1234yf', 'R1234yf', 200.0, 140.0, 80.0),
     ('r290',    'Propane', 180.0, 140.0, 80.0),
@@ -59,18 +59,25 @@ def make(fid, cp, tlo, span_v, span_l):
     Tsat = [CP.PropsSI('T', 'P', p, 'Q', 0, cp) for p in P]
     dtv = [span_v * (i / (NTV - 1)) ** 1.5 for i in range(NTV)]       # finer near the dome, where cp changes fastest
     dtl = [-span_l * (i / (NTL - 1)) ** 1.5 for i in range(NTL)][::-1]  # ends at 0
+    satL = lambda T: (CP.PropsSI('H', 'T', T, 'Q', 0, cp), CP.PropsSI('S', 'T', T, 'Q', 0, cp), CP.PropsSI('D', 'T', T, 'Q', 0, cp))
+    L0, L2 = satL(tlo), satL(tlo + 2.0)
     vap = {k: [] for k in 'hsv'}
     liq = {k: [] for k in 'hsv'}
     for p, ts in zip(P, Tsat):
         for d, tab, ph in ((dtv, vap, 1), (dtl, liq, 0)):
             rh, rs, rv = [], [], []
             for dt in d:
-                if dt == 0 or abs(max(ts + dt, tlo) - ts) < 0.05:
+                if dt == 0:
                     t = ts; q = ph
                     h = CP.PropsSI('H', 'P', p, 'Q', q, cp); sv = CP.PropsSI('S', 'P', p, 'Q', q, cp); rho = CP.PropsSI('D', 'P', p, 'Q', q, cp)
-                else:
-                    t = max(ts + dt, tlo)
+                elif ph == 1 or ts + dt >= tlo:
+                    t = ts + dt
                     h = CP.PropsSI('H', 'P', p, 'T', t, cp); sv = CP.PropsSI('S', 'P', p, 'T', t, cp); rho = CP.PropsSI('D', 'P', p, 'T', t, cp)
+                else:
+                    # liquid colder than the table is meant to cover: continue the saturated-liquid line from the lowest temperature, so the grid
+                    # stays smooth for interpolation (clamping instead would put a kink in the grid and spoil the interpolation next to it)
+                    k = (ts + dt - tlo) / 2.0
+                    h = L0[0] + (L2[0] - L0[0]) * k; sv = L0[1] + (L2[1] - L0[1]) * k; rho = 1 / (1 / L0[2] + (1 / L2[2] - 1 / L0[2]) * k)
                 rh.append(sig(h / 1000)); rs.append(sig(sv / 1000)); rv.append(sig(1 / rho))
             tab['h'].append(rh); tab['s'].append(rs); tab['v'].append(rv)
     t = dict(id=fid, name=cp, tc=tc, pc=pc / 1000, M=M * 1000, tlo=tlo, ptop=phi / 1000, plo=plo / 1000, crit=crit, sat=sat,
