@@ -5,10 +5,11 @@ import { useClock } from '../core/clock.ts'
 import { Compressor, COMPRESSOR_ROUTE, COMPRESSOR_PORTS } from './machines/Compressor.tsx'
 import { Condenser, Evaporator, CONDENSER_PORTS, CONDENSER_ROUTE, EVAPORATOR_PORTS, EVAPORATOR_ROUTE } from './machines/Coil.tsx'
 import { ExpansionValve, VALVE_PORTS, VALVE_ROUTE } from './machines/ExpansionValve.tsx'
-import { BOX, PIPE_W, clamp01, fluidColor, lerp, pathSamples, useAmount, usePhase } from './draw.tsx'
-import type { Amount, FluidLook, Port } from './draw.tsx'
+import { BOX, PIPE_W, ColorByProvider, clamp01, fluidColor, lerp, pathSamples, useAmount, usePhase } from './draw.tsx'
+import type { Amount, ColorBy, FluidLook, Port } from './draw.tsx'
+import { HEAT_GRADIENT, heatColor } from './heatRamp.ts'
 import type { CyclePoint, Refrigeration } from './refrigeration.ts'
-import { C } from './fluids.ts'
+import { C, K } from './fluids.ts'
 
 // The circuit: four machines on a grid, pipes between their ports, the fluid coloured by phase, numbered state points, heat and work arrows.
 // Left column is the high-pressure side, right column the low-pressure side; the fluid runs clockwise from the valve.
@@ -20,13 +21,13 @@ const POINT_LABELS: readonly PointLabels[] = ['none', 'numbers', 'values']
 export type Mode = 'heating' | 'cooling'
 const MODES: readonly Mode[] = ['heating', 'cooling']
 
-const GX = 160, GY = 120 // gaps between cells in box units: the pipes run through them
-const CW = 2 * BOX.w + GX, CH = 2 * BOX.h + GY
+const GX_MIN = 160, GX_MAX = 560, GY = 120 // gaps between cells in box units: the pipes run through them; the horizontal gap grows so the circuit fills the width
+const CH = 2 * BOX.h + GY
 type Id = 'valve' | 'evaporator' | 'compressor' | 'condenser'
 const CELL: Record<Id, { col: 0 | 1; row: 0 | 1 }> = { valve: { col: 0, row: 0 }, evaporator: { col: 1, row: 0 }, compressor: { col: 1, row: 1 }, condenser: { col: 0, row: 1 } }
-const origin = (id: Id) => ({ x: CELL[id].col * (BOX.w + GX), y: CELL[id].row * (BOX.h + GY) })
-const abs = (id: Id, p: Port | readonly [number, number]): [number, number] => {
-  const o = origin(id)
+const origin = (id: Id, gx: number) => ({ x: CELL[id].col * (BOX.w + gx), y: CELL[id].row * (BOX.h + GY) })
+const absAt = (gx: number, id: Id, p: Port | readonly [number, number]): [number, number] => {
+  const o = origin(id, gx)
   return Array.isArray(p) ? [o.x + p[0], o.y + p[1]] : [o.x + (p as Port).x, o.y + (p as Port).y]
 }
 const NAMES: Record<Id, string> = { valve: 'Expansion valve', evaporator: 'Evaporator', compressor: 'Compressor', condenser: 'Condenser' }
@@ -44,6 +45,12 @@ export interface LoopProps {
   points?: PointLabels | Record<string, PointLabels>
   /** A dot that runs round the circuit, once in eight seconds; the same dot runs round a `PropertyPlot` in step with it. Per step. */
   marker?: boolean | Record<string, boolean>
+  /** What the colour of the fluid shows: `phase` (blue liquid, orange vapour; default) or `temperature` (the theme's heat ramp on a fixed scale, see `tempScale`). */
+  color?: ColorBy
+  /** Temperature scale for `color="temperature"`, degC, cool end first. Default [-20, 80]. */
+  tempScale?: [number, number]
+  /** A small key for the colours (liquid, mixture, vapour; or the temperature scale). Default true. */
+  legend?: boolean
   /** 0 to 1: how fast everything runs. 0 holds still. Default 1. */
   speed?: Amount
   /** Size in stage pixels; left out, the loop fills the space it is given. */
@@ -59,7 +66,7 @@ export function useMarker(): number {
   return ((ms / 8000 + 0.125) % 1 + 1) % 1
 }
 
-const lookOf = (s: CyclePoint, tMin: number, tMax: number): FluidLook => ({ x: s.x, t: tMax > tMin ? clamp01((s.T - tMin) / (tMax - tMin)) : 0 })
+const lookOf = (s: CyclePoint, tMin: number, tMax: number, tSat?: number): FluidLook => ({ x: s.x, t: tMax > tMin ? clamp01((s.T - tMin) / (tMax - tMin)) : 0, tSat })
 
 function useChoice<T extends string>(who: string, prop: string, v: T | Record<string, T> | undefined, allowed: readonly T[], fallback: T): T {
   const step = useStep()
@@ -89,8 +96,18 @@ function LoopSvg(props: LoopProps & { width: number; height: number }) {
   const speed = useAmount(props.speed, 1)
   const marker = useMarker()
   const [s1, s2, s3, s4] = cycle.states
-  const tMin = Math.min(s1.T, s4.T), tMax = s2.T
-  const L = (s: CyclePoint) => lookOf(s, tMin, tMax)
+  const colorBy: ColorBy = props.color === 'temperature' ? 'temperature' : 'phase'
+  if (props.color !== undefined && props.color !== 'phase' && props.color !== 'temperature') throw new Error(`Loop: color must be 'phase' or 'temperature', got ${JSON.stringify(props.color)}`)
+  const scale = props.tempScale ?? [-20, 80]
+  if (!(scale[1] > scale[0])) throw new Error('Loop: tempScale must run from the cool end to the hot end')
+  const legendOn = props.legend !== false
+  // phase: the colour keeps the cycle's own range; temperature: a fixed scale so a drag of the slider changes the colours
+  const tMin = colorBy === 'temperature' ? K(scale[0]) : Math.min(s1.T, s4.T), tMax = colorBy === 'temperature' ? K(scale[1]) : s2.T
+  const frac = (T: number) => clamp01((T - tMin) / (tMax - tMin))
+  const tsatCond = colorBy === 'temperature' ? frac(K(cycle.input.condensing)) : undefined
+  const tsatEvap = colorBy === 'temperature' ? frac(K(cycle.input.evaporating)) : undefined
+  const L = (s: CyclePoint, tSat?: number) => lookOf(s, tMin, tMax, tSat)
+  const fluidCol = (x: number, t: number) => (colorBy === 'temperature' ? heatColor(t) : fluidColor(x, t))
 
   // per-machine growth: 1 = cutaway and in front, 0 = symbol and stepped back
   const grow = (id: Id) => (focus === 'all' ? 1 : focus === 'none' ? 0 : focus === id ? 1 : 0)
@@ -105,11 +122,15 @@ function LoopSvg(props: LoopProps & { width: number; height: number }) {
   const spot = focus === 'all' || focus === 'none' ? 0 : 1
 
   // layout: margins in stage pixels for the labels and arrows, the rest goes to the picture
-  const ml = props.energy === false ? 24 : 250, mr = props.energy === false ? 24 : 270, mt = 124, mb = 70
-  const sc = Math.max(0.05, Math.min((width - ml - mr) / CW, (height - mt - mb) / CH))
-  const ox = ml + (width - ml - mr - CW * sc) / 2
+  const keyRoom = legendOn ? 210 : 24
+  const ml = props.energy === false ? keyRoom : 270, mr = props.energy === false ? keyRoom : 330, mt = 124, mb = 70
+  // the height sets the size of the machines, unless the width cannot hold them; the gap between the columns takes up the rest of the width
+  const sc = Math.max(0.05, Math.min((height - mt - mb) / CH, (width - ml - mr) / (2 * BOX.w + GX_MIN)))
+  const gx = Math.min(GX_MAX, Math.max(GX_MIN, (width - ml - mr) / sc - 2 * BOX.w))
+  const CWs = (2 * BOX.w + gx) * sc
+  const ox = ml + (width - ml - mr - CWs) / 2
   const oy = mt + (height - mt - mb - CH * sc) / 2
-  const P = (id: Id, p: Port | readonly [number, number]): [number, number] => { const [x, y] = abs(id, p); return [ox + x * sc, oy + y * sc] }
+  const P = (id: Id, p: Port | readonly [number, number]): [number, number] => { const [x, y] = absAt(gx, id, p); return [ox + x * sc, oy + y * sc] }
 
   // pipes between machines (straight: the ports are placed to line up)
   type Pipe = { n: 1 | 2 | 3 | 4; a: [number, number]; b: [number, number]; s: CyclePoint }
@@ -151,9 +172,9 @@ function LoopSvg(props: LoopProps & { width: number; height: number }) {
     const size = { x: o[0], y: o[1], width: BOX.w * sc, height: BOX.h * sc }
     const common = { ...size, cut: cut[id], speed }
     const el = id === 'compressor' ? <Compressor {...common} fluidIn={L(s1)} fluidOut={L(s2)} />
-      : id === 'condenser' ? <Condenser {...common} fluidIn={L(s2)} fluidOut={L(s3)} />
+      : id === 'condenser' ? <Condenser {...common} fluidIn={L(s2)} fluidOut={L(s3, tsatCond)} />
       : id === 'valve' ? <ExpansionValve {...common} opening={opening} fluidIn={L(s3)} fluidOut={L(s4)} />
-      : <Evaporator {...common} fluidIn={L(s4)} fluidOut={L(s1)} />
+      : <Evaporator {...common} fluidIn={L(s4, tsatEvap)} fluidOut={L(s1, tsatEvap)} />
     return (
       <g key={id} opacity={dim(id)} transform={`translate(${cx} ${cy}) scale(${scaleOf(id)}) translate(${-cx} ${-cy})`}>{el}</g>
     )
@@ -190,7 +211,7 @@ function LoopSvg(props: LoopProps & { width: number; height: number }) {
         <text x={P('evaporator', [0, 0])[0]} y={Math.max(30, P('evaporator', [0, 0])[1] - 74)}>Low pressure</text>
       </g>
       {pipes.map((p) => {
-        const col = fluidColor(p.s.x, L(p.s).t ?? 0)
+        const col = fluidCol(p.s.x, L(p.s).t ?? 0)
         const d = `M${p.a[0]} ${p.a[1]} L${p.b[0]} ${p.b[1]}`
         // a pipe is a thin coloured line between two signs and grows into a real pipe between two cutaways
         const ends: Record<number, [Id, Id]> = { 1: ['evaporator', 'compressor'], 2: ['compressor', 'condenser'], 3: ['condenser', 'valve'], 4: ['valve', 'evaporator'] }
@@ -204,7 +225,7 @@ function LoopSvg(props: LoopProps & { width: number; height: number }) {
           </g>
         )
       })}
-      {(['valve', 'evaporator', 'condenser', 'compressor'] as Id[]).map(machine)}
+      <ColorByProvider value={colorBy}>{(['valve', 'evaporator', 'condenser', 'compressor'] as Id[]).map(machine)}</ColorByProvider>
       {(['valve', 'evaporator', 'condenser', 'compressor'] as Id[]).map((id) => {
         const [x, y] = labelPos(id)
         const w = sideWord(id)
@@ -243,6 +264,22 @@ function LoopSvg(props: LoopProps & { width: number; height: number }) {
           {arrow(compRow[0] + 14 + 130, compRow[1], -1, 130, 22, 'cy-work', 1)}
           <text className="cy-label" x={compRow[0] + 14} y={compRow[1] - 56}>Electric power</text>
           <text className="cy-value" x={compRow[0] + 14} y={compRow[1] + 66}>{kW(cycle.work)}</text>
+        </g>
+      )}
+      {legendOn && (
+        <g className="cy-legend">
+          {colorBy === 'phase' ? (['liquid', 'mixture', 'vapour'] as const).map((w, i) => (
+            <g key={w} transform={`translate(24 ${150 + i * 44})`}>
+              <rect x={0} y={-15} width={44} height={30} rx={8} className="cy-shell" style={{ fill: fluidColor(i / 2, 0.2) }} strokeWidth={3} />
+              <text className="cy-text" x={60} y={1} dominantBaseline="central">{w}</text>
+            </g>
+          )) : (
+            <g transform="translate(24 150)">
+              <foreignObject x={0} y={0} width={176} height={30}><div style={{ width: 176, height: 30, borderRadius: 8, background: HEAT_GRADIENT, border: '3px solid var(--color-fg)', boxSizing: 'border-box' }} /></foreignObject>
+              <text className="cy-text cy-text-muted" x={0} y={62}>{`${scale[0]}`}</text>
+              <text className="cy-text cy-text-muted" x={176} y={62} textAnchor="end">{`${scale[1]} °C`}</text>
+            </g>
+          )}
         </g>
       )}
     </svg>

@@ -4,7 +4,7 @@ Machines that run, a circuit that runs, and property diagrams drawn from real fl
 
 Sample numbers in a deck are either read from the property tables or labelled as sample data on the slide.
 
-**Colour has two meanings, kept apart.** The *fluid* is blue (liquid) through violet and pink (mixture) to orange (vapour); cool vapour is pale, hot vapour deep and red. *Energy* (heat arrows, work arrows, the travelling marker) uses the theme accents: amber for heat, teal for work. Temperature of air uses the theme's sequential ramp.
+**Colour has two meanings, kept apart, and the fluid can show either.** By default the *fluid* shows its phase: blue (liquid) through violet and pink (mixture) to orange (vapour); cool vapour is pale, hot vapour deep and red. Everybody reads blue as cold, so a talk about temperature should say `color="temperature"` on the `Loop`: the pipes and tubes then use the theme's sequential heat ramp on a fixed scale (`tempScale`, default -20 to 80 degC, dark is cool), and the condenser shows its plateau at the condensing temperature. A small key (`legend`, on by default) says which of the two is in use. *Energy* (heat arrows, work arrows, the travelling marker) uses the theme accents: amber for heat, teal for work. Temperature of air uses the theme's sequential ramp.
 
 **Motion** comes from the lab clock and from step values. Speeds are props (`speed`, `opening`) that take a number, or a record keyed by step (tweened). A number that changes while somebody drags a slider is used as it is, so the picture answers at once. When a speed changes, the angle carries on from where it was (no jump). A still (inspect, PDF) shows the machine at 2 s of ambient time with the values of its step.
 
@@ -45,7 +45,7 @@ c.carnotHeating // between the dew-point temperatures; c.checks has the margins
 
 Leaves out: pressure drop in pipes and heat exchangers, motor efficiency, oil, heat loss.
 
-`airSourceHeatPump({ outdoor, heat, ... })` is the same cycle as a function of the weather: the refrigerant evaporates `approach` (10 K) below the outdoor air, the mass flow is chosen so that the condenser gives exactly `heat` W, and the compressor efficiency falls with the pressure ratio (a placeholder shape, say so on the slide).
+`cabinCooling({ outdoor, load, cabin })` is the same circuit run as an air conditioner (evaporator takes `load` W from the cabin, the condenser rejects it plus the compressor's work outdoors), used for the summer case. `airSourceHeatPump({ outdoor, heat, ... })` is the same cycle as a function of the weather: the refrigerant evaporates `approach` (10 K) below the outdoor air, the mass flow is chosen so that the condenser gives exactly `heat` W, and the compressor efficiency falls with the pressure ratio (a placeholder shape, say so on the slide).
 
 ## Machines
 `Compressor` (electric scroll), `Condenser`, `Evaporator` (finned-tube coils), `ExpansionValve` (needle valve with stepper). Each has two looks, `symbol` (the schematic sign) and `cutaway` (what is inside, moving). All are drawn in a 400 by 300 box from simple shapes in theme tokens, and are crisp from 80 to 900 px. They have no text of their own: labels belong to the slide.
@@ -81,9 +81,12 @@ The circuit. Four machines on a 2 by 2 grid, the high-pressure side on the left,
 | `points` | `none`, `numbers` (default), `values` (temperature and pressure). Per step |
 | `energy` | heat and work arrows with kW (default true). Per step |
 | `marker` | the dot. Per step |
+| `color` | `phase` (default) or `temperature`: what the colour of the fluid shows |
+| `tempScale` | `[cool, hot]` degC for `color="temperature"`, default `[-20, 80]`; fixed, so colours stay comparable while a slider moves |
+| `legend` | the colour key at the left edge: liquid, mixture, vapour, or the temperature bar. Default true |
 | `speed` | 0 to 1 |
 
-The loop fills the space it is given and keeps all text at 26 px or more, so give it room: about 1500 by 800 px with the arrows, 900 by 800 without (`energy={false}`).
+The machines are sized by the height; the gap between the two columns grows so the circuit fills the width (up to about 2.4 times the width of one machine). All text is 28 px; give it about 1700 by 800 px with the arrows, 900 by 800 without (`energy={false}`).
 
 ## PropertyPlot
 A property diagram with the saturation dome drawn from the fluid's data (liquid edge blue, vapour edge orange, the same colours as the pipes), the cycle on it with the Loop's state numbers, and a marker that runs round at the same moment as the Loop's.

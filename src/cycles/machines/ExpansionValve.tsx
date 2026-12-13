@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { PIPE_W, clamp01, fluidColor, hash, MachineFrame, rounded, usePhase, useAmount } from '../draw.tsx'
+import { PIPE_W, clamp01, useFluidColor, hash, MachineFrame, rounded, usePhase, useAmount } from '../draw.tsx'
 import type { MachineProps, Port } from '../draw.tsx'
 
 // Electronic expansion valve: liquid under high pressure comes up the inlet, squeezes through the gap between a needle and its seat,
@@ -26,6 +26,7 @@ export function ExpansionValve(props: ExpansionValveProps) {
   const speed = useAmount(props.speed, 1)
   const turn = usePhase(speed * 0.45 * (0.3 + opening))
   const hid = useId().replace(/[^a-zA-Z0-9]/g, '')
+  const fluidColor = useFluidColor()
   const fin = props.fluidIn ?? { x: 0, t: 0.1 }
   const fout = props.fluidOut ?? { x: 0.3, t: 0 }
   const cIn = fluidColor(fin.x, fin.t ?? 0)
