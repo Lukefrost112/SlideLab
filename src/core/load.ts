@@ -1,6 +1,7 @@
 import { createElement, Fragment } from 'react'
 import { normalizeSteps } from './define.ts'
 import { describeError } from './problems.ts'
+import { stillsForSlide } from './stills.ts'
 import type { Deck, DeckDef, DeckSource, FileSource, Slide, SlideDef } from './types.ts'
 
 // Turn what the virtual module lists into decks and slides. Every file is loaded on its own: whatever is wrong with one
@@ -43,18 +44,20 @@ async function loadSlide(src: FileSource, deck: DeckSource, deckDef: DeckDef): P
       throw new Error('its default export is not a slide. Use `export default defineSlide({ title, component })`')
     }
     const s = def as unknown as SlideDef
+    const steps = normalizeSteps(s.steps)
     return {
       id: src.id,
       deck: deck.id,
       file: src.file,
       absFile: src.absFile,
       title: s.title,
-      steps: normalizeSteps(s.steps),
+      steps,
       notes: s.notes,
       poster: s.poster ?? deckDef.defaults?.poster ?? 2000,
       pdf: s.pdf ?? 'last',
       transition: s.transition ?? deckDef.defaults?.transition,
       master: s.master,
+      stills: stillsForSlide(deck.stills, src.id, steps.map((st) => st.id)),
       component: s.component,
     }
   } catch (e) {

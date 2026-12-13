@@ -27,3 +27,6 @@
   font-family: var(--font-label, var(--font-sans)); font-size: var(--text-label, 26px); line-height: 1.15; font-weight: var(--label-weight, 600);
   font-variant-numeric: tabular-nums; color: var(--color-fg); background: color-mix(in srgb, var(--color-bg) 92%, transparent);
 }
+
+/* The browser took the graphics context away: the still picture covers the canvas, and labels (placed with the live camera) would point at nothing. */
+[data-lab3d-lost] .lab3d-overlay { display: none; }

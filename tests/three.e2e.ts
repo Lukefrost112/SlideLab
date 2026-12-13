@@ -1,7 +1,11 @@
 // Live 3D checks in a real browser (the lab's own inspect and export always seek the clock; these use the real-time clock the way a person does).
 // Run with: node tests/three.e2e.ts   (starts its own short-lived server; GPU if there is one, else software)
+import { rmSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { launchBrowser } from '../lab/browser.ts'
+import { deckRoots, scanDecks } from '../lab/roots.ts'
 import { startServer } from '../lab/server.ts'
+import { makeStills } from '../lab/stills.ts'
 
 const server = await startServer({ keep: false })
 const { browser, renderer } = await launchBrowser('auto')
@@ -206,6 +210,115 @@ for (const level of ['high', 'medium', 'low', 'still']) {
   check(Math.abs(back.dist - end.dist) > 1e-3 || Math.abs(back.yaw - end.yaw) > 1e-3, '[ scrubs the move back', JSON.stringify({ end, back }))
   check(Math.abs(again.dist - end.dist) < 1e-6 && Math.abs(again.yaw - end.yaw) < 1e-6, '] scrubs it forward again, exactly to the end', JSON.stringify({ end, again }))
   await ctx.close()
+}
+
+// 10. A browser without WebGL: everything but the model shows, and the picture of the step stands in for it. (decks/demo-3d/stills is made here and removed again.)
+{
+  const entry = scanDecks(deckRoots()).find((d) => d.id === 'demo-3d')!
+  const stillsDir = resolve(entry.dir, 'stills')
+  rmSync(stillsDir, { recursive: true, force: true })
+  try {
+    const listing = (await (await fetch(`${server.url}/__lab/api/decks`)).json()) as { decks: import('../src/core/types.ts').DeckListing[] }
+    const made = await makeStills({ baseUrl: server.url, browser, decks: listing.decks, deck: 'demo-3d', deckDir: entry.dir, slides: ['pack'] })
+    check(made.written.length === 6 && made.warnings.length === 0 && made.written.every((w) => w.bytes > 1000 && w.width === 1920), 'lab stills makes a 1920 px picture of every step of the pack slide', `${made.written.length} pictures, ${Math.round(made.written.reduce((n, w) => n + w.bytes, 0) / 1024)} KB, warnings ${JSON.stringify(made.warnings)}`)
+    for (let i = 0; i < 100; i++) { // the dev server makes its list of pictures again when files appear; a page opened after that has it
+      const code = await (await fetch(`${server.url}/@id/__x00__virtual:slidelab-decks`)).text()
+      if (code.includes('pack.assembled')) break
+      await new Promise((r) => setTimeout(r, 100))
+    }
+
+    const noGl = `(() => { const o = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(String(t)) ? null : o.call(this, t, ...a) } })()`
+    // The probe is told yes (the first context is real) and three's own request after it fails: what a browser at its limit of contexts does.
+    const lateNo = `(() => { const o = HTMLCanvasElement.prototype.getContext; let n = 0; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(String(t)) && ++n > 1 ? null : o.call(this, t, ...a) } })()`
+    const visible = (page: Awaited<ReturnType<typeof open>>, sel: string) => page.evaluate((q) => [...document.querySelectorAll<HTMLElement>(q)].filter((e) => { const c = getComputedStyle(e); return c.visibility !== 'hidden' && e.getClientRects().length > 0 && Number(c.opacity) > 0.02 }).length, sel)
+    const view = (init: string, query = '') => async (hash: string) => {
+      const ctx = await browser.newContext({ viewport: { width: 1642, height: 846 } })
+      await ctx.addInitScript(init)
+      const page = await ctx.newPage()
+      const errors: string[] = []
+      page.on('pageerror', (e) => errors.push(`page error: ${e.message}`))
+      await page.goto(`${server.url}/${query}#/demo-3d/${hash}`)
+      await page.waitForSelector('[data-lab3d-scene]', { timeout: 60000 })
+      return { page, errors, ctx }
+    }
+
+    for (const [name, init, noisy] of [['no WebGL context at all', noGl, false], ['the canvas cannot be made after the probe passed', lateNo, true]] as const) {
+      const { page, errors, ctx } = await view(init)('pack/assembled')
+      const src = () => page.evaluate(() => document.querySelector('[data-lab3d-scene] img')?.getAttribute('src') ?? null)
+      await page.waitForFunction(() => document.querySelector('[data-lab3d-scene] img'), undefined, { timeout: 15000 }).catch(() => undefined)
+      check(await page.evaluate(() => !document.querySelector('[data-lab-error], [role="alert"]')), `${name}: no error panel`, await page.evaluate(() => document.querySelector('[data-lab-error]')?.getAttribute('data-lab-error') ?? ''))
+      await page.waitForFunction(() => { const h = [...document.querySelectorAll<HTMLElement>('.slide h1, .slide h2')].find((e) => /Closed, it is a slab/.test(e.textContent ?? '')); return !!h && Number(getComputedStyle(h.closest('div[style*="opacity"]') ?? h).opacity) > 0.95 }, undefined, { timeout: 15000 }).catch(() => undefined)
+      check(await page.evaluate(() => /Closed, it is a slab/.test(document.querySelector('.slide')?.textContent ?? '')), `${name}: the title is on the slide`)
+      check(/pack\.assembled\.webp$/.test((await src()) ?? ''), `${name}: the picture of the first step is shown`, String(await src()))
+      check(await page.evaluate(() => { const i = document.querySelector<HTMLImageElement>('[data-lab3d-scene] img'); return !!i && i.naturalWidth === 1920 && i.getBoundingClientRect().width > 1000 }), `${name}: the picture is whole and fills the scene`)
+      // Transparent where there is no model, solid on it: the slide's own background must show through.
+      const alpha = await page.evaluate(() => {
+        const i = document.querySelector<HTMLImageElement>('[data-lab3d-scene] img')!
+        const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight
+        const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(i, 0, 0)
+        const px = g.getImageData(0, 0, c.width, c.height).data
+        let clear = 0, solid = 0
+        for (let k = 3; k < px.length; k += 4) { if (px[k] === 0) clear++; else if (px[k]! > 250) solid++ }
+        const n = px.length / 4, at = (x: number, y: number) => px[(y * c.width + x) * 4 + 3]!
+        return { corners: [at(2, 2), at(c.width - 3, 2), at(2, c.height - 3), at(c.width - 3, c.height - 3)], clear: clear / n, solid: solid / n }
+      })
+      check(alpha.corners.every((a) => a === 0) && alpha.clear > 0.3 && alpha.solid > 0.1, `${name}: the picture is transparent where there is no model and solid on it`, JSON.stringify(alpha))
+      await page.keyboard.press('ArrowRight')
+      await page.waitForFunction(() => /pack\.exploded\.webp$/.test(document.querySelector('[data-lab3d-scene] img')?.getAttribute('src') ?? ''), undefined, { timeout: 15000 }).catch(() => undefined)
+      check(/pack\.exploded\.webp$/.test((await src()) ?? ''), `${name}: the picture changes with the step`, String(await src()))
+      check((await visible(page, '.lab3d-label, .lab3d-dim, .lab3d-leaders path')) === 0, `${name}: no part labels or leader lines (they need the live camera)`)
+      await page.screenshot({ path: resolve(entry.dir, '../../.lab/nogl-' + (noisy ? 'late' : 'none') + '.png') })
+      await page.goto(`${server.url}/#/demo-3d/cell`)
+      await page.waitForFunction(() => /cylindrical/i.test(document.querySelector('.slide')?.textContent ?? ''), undefined, { timeout: 15000 }).catch(() => undefined)
+      check((await src()) === null && await page.evaluate(() => !!document.querySelector('[data-lab3d-standin]') && !document.querySelector('[data-lab-error], [role="alert"]')), `${name}: a slide without pictures has an empty area and no panel`, String(await src()))
+      check(errors.length === 0, `${name}: no page error`, errors.join(' | '))
+      await ctx.close()
+    }
+
+    // The lab's own clock must not use the picture: with no WebGL, inspect and export fail, loudly.
+    {
+      const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } })
+      await ctx.addInitScript(noGl)
+      const page = await ctx.newPage()
+      page.on('console', () => undefined)
+      await page.goto(`${server.url}/?mode=still`)
+      await page.waitForFunction(() => typeof window.__lab !== 'undefined', undefined, { timeout: 60000 })
+      const failed = await page.evaluate(() => (window as unknown as { __lab: { goto(s: string, st: string): Promise<void> } }).__lab.goto('demo-3d/pack', 'assembled').then(() => '', (e: Error) => e.message))
+      check(/WebGL/.test(failed), 'the lab clock with no WebGL fails loudly and does not show a picture', failed.slice(0, 160))
+      await ctx.close()
+    }
+
+    // The graphics context taken away (a covered tab, a driver reset): the picture covers the empty canvas, and goes when the context is given back.
+    {
+      const page = await open('debug=3d', 'exploded')
+      await page.waitForTimeout(3500)
+      check((await visible(page, '.lab3d-label')) > 0, 'before the loss, the exploded step has labels')
+      await page.evaluate(() => { // the extension is kept: a lost context no longer hands it out
+        const gl = (document.querySelector('[data-lab3d-scene] canvas') as HTMLCanvasElement).getContext('webgl2')!
+        const ext = gl.getExtension('WEBGL_lose_context')!
+        ;(window as unknown as { loseExt: typeof ext }).loseExt = ext
+        ext.loseContext()
+      })
+      await page.waitForFunction(() => document.querySelector('[data-lab3d-scene] img'), undefined, { timeout: 10000 }).catch(() => undefined)
+      check(await page.evaluate(() => /pack\.exploded\.webp$/.test(document.querySelector('[data-lab3d-scene] img')?.getAttribute('src') ?? '')), 'context lost: the picture of the step covers the canvas')
+      check((await visible(page, '.lab3d-label, .lab3d-leaders path')) === 0, 'context lost: labels and leader lines are hidden')
+      // While it is away for good, the deck goes on: the next step brings its own picture, and nothing fails.
+      await page.keyboard.press('ArrowRight')
+      await page.waitForFunction(() => /pack\.cutaway\.webp$/.test(document.querySelector('[data-lab3d-scene] img')?.getAttribute('src') ?? ''), undefined, { timeout: 15000 }).catch(() => undefined)
+      check(await page.evaluate(() => /pack\.cutaway\.webp$/.test(document.querySelector('[data-lab3d-scene] img')?.getAttribute('src') ?? '') && !document.querySelector('[data-lab-error]')), 'context lost: a step change brings the picture of the next step, and no panel')
+      await page.keyboard.press('ArrowLeft')
+      await page.waitForFunction(() => /pack\.exploded\.webp$/.test(document.querySelector('[data-lab3d-scene] img')?.getAttribute('src') ?? ''), undefined, { timeout: 15000 }).catch(() => undefined)
+      const frames = await page.evaluate(() => window.__lab3d!.stats.frames)
+      await page.evaluate(() => (window as unknown as { loseExt: { restoreContext(): void } }).loseExt.restoreContext())
+      await page.waitForFunction(() => !document.querySelector('[data-lab3d-scene] img') && window.__lab3d!.stats.frames > 0, undefined, { timeout: 15000 }).catch(() => undefined)
+      await page.waitForTimeout(2500)
+      check(await page.evaluate(() => !document.querySelector('[data-lab3d-scene] img') && !document.querySelector('[data-lab3d-lost]')), 'context restored: the picture is gone and the model is live again')
+      check((await visible(page, '.lab3d-label')) > 0, 'context restored: the labels are back', `frames ${frames} -> ${await page.evaluate(() => window.__lab3d!.stats.frames)}`)
+      await page.context().close()
+    }
+  } finally {
+    rmSync(stillsDir, { recursive: true, force: true })
+  }
 }
 
 await browser.close()

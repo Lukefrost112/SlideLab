@@ -10,6 +10,7 @@ started and stopped. `--gpu off` renders 3D in software.
 | `inspect <slide>[@step] [--all-steps]` | picture, element list with source lines, rule check |
 | `export <deck>` | the PDF, checked page by page |
 | `video <deck> [--out f.mp4] [--fps 60] [--size 1080p] [--hold 2.5] [--slides a,b] [--from s[@step]] [--to s[@step]]` | the deck as an MP4, with your voice if `audio/` has it. Needs ffmpeg |
+| `stills <deck> [--slides a,b] [--quality 82]` | the 3D picture of every step as `decks/<deck>/stills/<slide>.<step>.webp`: what a browser without WebGL shows in place of the model (a weak laptop on `lab review`). Needs WebGL itself. Guide: `docs/three.md` |
 | `present <deck> [--lan] [--port n]` | show a built copy of the deck from a small server of its own; a paired tablet or phone steers it and draws. Loopback unless `--lan`. Guide: `docs/presenting.md` |
 | `review start <deck> [--tunnel]`, `review stop`, `review status` | the deck behind a password for somebody on another computer: they comment, edits show by themselves. This computer only unless `--tunnel`. Guide: `docs/review.md` |
 | `build <deck...>`, `site` | static sites; they carry no comment tools and no local paths |

@@ -6,3 +6,4 @@ exports/
 .DS_Store
 .env*
 slidelab.local.json
+decks/demo-3d/stills/
