@@ -48,6 +48,8 @@ export interface SlideDef {
   pdf?: PdfPages
   transition?: TransitionName // into this slide; the later slide of a pair decides, and going back plays it in reverse
   master?: SlideMaster
+  /** Not part of the talk: the arrow keys, the slide numbers, the PDF and the video skip it. Reached by its address or a link (backup slides, drafts). */
+  hidden?: boolean
   component: () => JSX.Element
 }
 
@@ -69,6 +71,7 @@ export interface Slide {
   master?: SlideMaster
   /** Still pictures of the 3D scene, by step id (`lab stills`). Shown in place of the model when the browser has no WebGL. */
   stills?: SlideStills
+  hidden?: boolean
   component: () => JSX.Element
 }
 
@@ -214,6 +217,7 @@ export interface SlideListing {
   steps: string[]
   poster: number
   pdf: PdfPages
+  hidden?: boolean
   error?: string // see Slide.error
 }
 export interface DeckListing {

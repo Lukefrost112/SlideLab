@@ -1,3 +1,4 @@
+import { runningOrder } from '../core/order.ts'
 import { findDeck } from '../core/registry.ts'
 import { THEME_MASTERS } from './masters.tsx'
 
@@ -10,6 +11,7 @@ export function MasterLayer(props: { deck: string; slide: string }) {
   if (!deck || at < 0) return null
   const slide = deck.slides[at]!
   if (slide.master === false) return null
+  const order = runningOrder(deck.slides, slide.id)
   const Master = deck.def.master ?? THEME_MASTERS[deck.def.theme ?? 'signal']
   const tone = slide.master?.tone
   return (
@@ -18,8 +20,8 @@ export function MasterLayer(props: { deck: string; slide: string }) {
         deck={deck.id}
         deckTitle={deck.def.title}
         title={slide.title}
-        number={at + 1}
-        total={deck.slides.length}
+        number={order.findIndex((s) => s.id === slide.id) + 1}
+        total={order.length}
         section={slide.master?.section}
         tone={tone}
       />

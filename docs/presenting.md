@@ -9,6 +9,7 @@ Everything here works in the dev server and in a built site. Nothing here is dra
 | arrows, space, enter, page keys, backspace | step through the deck (unchanged) |
 | `g` | go to a slide by number or by words from its title |
 | `o`, `f`, `m` | overview, full screen, less motion (unchanged) |
+| `r` | play this step again from its start |
 | `p` | open the presenter window |
 | `l` / `s` | laser pointer / spotlight |
 | `d` / `h` / `e` | pen / highlighter / eraser (touch a stroke to remove it) |

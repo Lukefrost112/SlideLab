@@ -1,3 +1,4 @@
+import { runningOrder } from '../../core/order.ts'
 import { ChevronLeft, ChevronRight, ExternalLink, Pause, Play, RotateCcw } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -90,10 +91,11 @@ export function Presenter(props: {
   const { timer, setTimer, target, setTarget, now } = useTalkTimer(props.deck, props.slide, stepId)
 
   if (!deck || !slide) return <p className="message">No slide "{props.slide}" in deck "{props.deck}".</p>
-  const at = deck.slides.findIndex((s) => s.id === slide.id)
+  const order = runningOrder(deck.slides, slide.id)
+  const at = order.findIndex((s) => s.id === slide.id)
   const targetMs = (Number(target) || 0) * 60_000
-  const p = pace(timer.carried, targetMs, at, deck.slides.length)
-  const share = targetMs > 0 ? targetMs / deck.slides.length : 0
+  const p = pace(timer.carried, targetMs, at, order.length)
+  const share = targetMs > 0 ? targetMs / order.length : 0
   const spent = timer.slideMs[slide.id] ?? 0
   const step = slide.steps[stepIndex]!
   const audience = () => window.open(`${location.pathname}${location.hash}`, 'slidelab-audience')
@@ -102,7 +104,7 @@ export function Presenter(props: {
     <div className="pr" data-lab-ui="presenter">
       <header className="pr-top">
         <p className="pr-where">
-          <b>{deck.def.title}</b> · slide {at + 1} of {deck.slides.length}
+          <b>{deck.def.title}</b> · slide {at + 1} of {order.length}
           {slide.steps.length > 1 && ` · step ${stepIndex + 1} of ${slide.steps.length} (${step.id})`}
         </p>
         <div className="pr-time">

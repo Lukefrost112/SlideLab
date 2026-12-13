@@ -4,6 +4,7 @@ import { findDeck, findSlide } from '../core/registry.ts'
 import { MasterLayer } from '../components/Master.tsx'
 import { deckPosition, inFrame, isStepMessage } from './embed.ts'
 import type { StateMessage } from './embed.ts'
+import { runningOrder } from '../core/order.ts'
 import { navigate } from './router.ts'
 import { FitStage } from './Stage.tsx'
 import { SlideSwitcher } from './SlideSwitcher.tsx'
@@ -28,11 +29,12 @@ export function stepIndexOf(slideSteps: { id: string }[], id?: string): number {
 /** Step or slide that comes `dir` positions from here, or null at the ends of the deck. */
 export function neighbour(deckId: string, slideId: string, stepIndex: number, dir: 1 | -1): { slide: string; step: string } | null {
   const deck = findDeck(deckId)!
-  const at = deck.slides.findIndex((s) => s.id === slideId)
-  const cur = deck.slides[at]!
+  const order = runningOrder(deck.slides, slideId)
+  const at = order.findIndex((s) => s.id === slideId)
+  const cur = order[at]!
   const next = stepIndex + dir
   if (next >= 0 && next < cur.steps.length) return { slide: cur.id, step: cur.steps[next]!.id }
-  const other = deck.slides[at + dir]
+  const other = order[at + dir]
   if (!other) return null
   return { slide: other.id, step: other.steps[dir === 1 ? 0 : other.steps.length - 1]!.id }
 }
@@ -54,6 +56,7 @@ export function Present(props: { deck: string; slide: string; step?: string; epo
       if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) go(1)
       else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) go(-1)
       else if (e.key === 'f') void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())
+      else if (e.key === 'r') navigate({ kind: 'slide', deck: props.deck, slide: props.slide, step: slide.steps[stepIndex]!.id }, true) // play this step again from its start
       else if (e.key === 'm') toggleMotion()
       else if (e.key === 'o') navigate({ kind: 'deck', deck: props.deck })
       else return
@@ -76,7 +79,7 @@ export function Present(props: { deck: string; slide: string; step?: string; epo
     if (props.still || !slide || !inFrame()) return
     const deck = findDeck(props.deck)
     if (!deck) return
-    const msg: StateMessage = { type: 'slidelab:state', deck: props.deck, slide: props.slide, step: slide.steps[stepIndex]!.id, ...deckPosition(deck.slides, props.slide, stepIndex) }
+    const msg: StateMessage = { type: 'slidelab:state', deck: props.deck, slide: props.slide, step: slide.steps[stepIndex]!.id, ...deckPosition(runningOrder(deck.slides, props.slide), props.slide, stepIndex) }
     parent.postMessage(msg, '*')
   }, [props.deck, props.slide, stepIndex, props.still, slide])
 
@@ -100,7 +103,7 @@ export function Present(props: { deck: string; slide: string; step?: string; epo
         <CommentLayer deck={props.deck} slideId={props.slide} slideFile={slide.file} step={slide.steps[stepIndex]!.id} still={props.still} />
       </Suspense>
     )}
-    {!props.still && !inFrame() && !isRecording && <TouchNav deck={props.deck} {...deckPosition(findDeck(props.deck)!.slides, props.slide, stepIndex)} onStep={go} />}
+    {!props.still && !inFrame() && !isRecording && <TouchNav deck={props.deck} {...deckPosition(runningOrder(findDeck(props.deck)!.slides, props.slide), props.slide, stepIndex)} onStep={go} />}
     {!props.still && !inFrame() && <Tools deck={props.deck} slide={props.slide} step={slide.steps[stepIndex]!.id} />}
     </>
   )

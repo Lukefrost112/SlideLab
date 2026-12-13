@@ -79,6 +79,7 @@ One clock drives everything.
 - React Three Fiber: canvases use `frameloop="never"`; the clock calls `advance`.
 - CSS/WAAPI animations: in manual mode the clock pauses `document.getAnimations()` and sets `currentTime`.
 - `<video>`: in manual mode it is paused and `currentTime` set.
+- `hidden: true` on a slide keeps it out of the talk: arrow keys, slide numbers, PDF and video skip it. It is reached by its address or a link, and the arrow keys then walk through the hidden slides only. For backup slides and drafts.
 - `useClock()` gives ambient time; `random(seed)` is the only randomness allowed.
 
 **Settling** step K of a slide: mount the slide at step K from a fixed time origin, jump past all finite

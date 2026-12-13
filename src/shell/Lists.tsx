@@ -94,7 +94,7 @@ export function Overview(props: { deck: string }) {
                 </Stage>
               </div>
               <span>
-                {i + 1}. {s.title}
+                {s.hidden ? 'Hidden' : `${deck.slides.slice(0, i + 1).filter((x) => !x.hidden).length}`}. {s.title}
                 {s.steps.length > 1 && ` (${s.steps.length} steps)`}
               </span>
               {s.error && <span className="problem-note">{s.file}: {s.error}</span>}

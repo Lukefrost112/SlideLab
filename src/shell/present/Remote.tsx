@@ -1,3 +1,4 @@
+import { runningOrder } from '../../core/order.ts'
 import { ChevronLeft, ChevronRight, Focus, MonitorOff, Pointer } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { findDeck, findSlide } from '../../core/registry.ts'
@@ -79,7 +80,8 @@ function PhoneRemote(props: { deck: string; slide: string; step?: string; neighb
     if (n) navigate({ kind: 'slide', deck: props.deck, slide: n.slide, step: n.step })
   }
   const offline = status !== 'online'
-  const at = deck.slides.findIndex((s) => s.id === slide.id)
+  const order = runningOrder(deck.slides, slide.id)
+  const at = order.findIndex((s) => s.id === slide.id)
   const next = props.neighbour(1)
   const step = slide.steps[stepIndex]!
   return (
@@ -87,7 +89,7 @@ function PhoneRemote(props: { deck: string; slide: string; step?: string; neighb
       <header className="rm-top">
         <ConnectionChip />
         <span className="rm-where">
-          {at + 1}/{deck.slides.length}
+          {at + 1}/{order.length}
           {slide.steps.length > 1 && ` · ${stepIndex + 1}/${slide.steps.length}`}
         </span>
         <span className="rm-elapsed" aria-label="Time spent">{formatElapsed(timer.carried)}</span>

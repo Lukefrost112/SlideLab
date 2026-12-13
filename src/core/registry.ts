@@ -46,6 +46,7 @@ export function listDecks(): DeckListing[] {
       steps: s.steps.map((st) => st.id),
       poster: s.poster,
       pdf: s.pdf,
+      hidden: s.hidden,
       error: s.error,
     })),
   }))
