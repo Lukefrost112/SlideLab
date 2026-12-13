@@ -136,3 +136,41 @@ export function bladeRow(geometry: BufferGeometry, material: Material, count: nu
   m.instanceMatrix.needsUpdate = true
   return m
 }
+
+/**
+ * A closed solid from a map of the unit cube: P(u, v, w) for u, v, w in 0..1. The six faces are built from the map, so the surfaces of a thin curved plate
+ * (a compressor blade: u along the blade, v across the passage, w through the thickness) share their edges exactly, and each face is wound outward.
+ * `n` is the number of cells along u, v and w.
+ */
+export function loftSolid(P: (u: number, v: number, w: number) => Vector3, n: [number, number, number]): BufferGeometry {
+  const faces: BufferGeometry[] = []
+  for (let axis = 0 as 0 | 1 | 2; axis < 3; axis++) for (const side of [0, 1] as const) {
+    const o: [number, number] = [(axis + 1) % 3, (axis + 2) % 3]
+    const at = (p: number, q: number, a: number = side): Vector3 => {
+      const t: [number, number, number] = [0, 0, 0]
+      t[axis] = a; t[o[0]] = p; t[o[1]] = q
+      return P(t[0], t[1], t[2])
+    }
+    const np = n[o[0]]!, nq = n[o[1]]!
+    const pos: number[] = []
+    for (let i = 0; i <= np; i++) for (let j = 0; j <= nq; j++) { const v = at(i / np, j / nq); pos.push(v.x, v.y, v.z) }
+    const e = 1e-3
+    const dp = at(0.5 + e, 0.5).sub(at(0.5 - e, 0.5)), dq = at(0.5, 0.5 + e).sub(at(0.5, 0.5 - e))
+    const out = side === 1 ? at(0.5, 0.5, 1).sub(at(0.5, 0.5, 1 - e)) : at(0.5, 0.5, 0).sub(at(0.5, 0.5, e))
+    const flip = dp.cross(dq).dot(out) < 0
+    const idx: number[] = []
+    for (let i = 0; i < np; i++) for (let j = 0; j < nq; j++) {
+      const a = i * (nq + 1) + j, b = (i + 1) * (nq + 1) + j, c = (i + 1) * (nq + 1) + j + 1, d = i * (nq + 1) + j + 1
+      idx.push(...(flip ? [a, c, b, a, d, c] : [a, b, c, a, c, d]))
+    }
+    const g = new BufferGeometry()
+    g.setAttribute('position', new Float32BufferAttribute(pos, 3))
+    g.setIndex(idx)
+    g.computeVertexNormals()
+    faces.push(g.toNonIndexed())
+  }
+  return merge(...faces)
+}
+
+/** The same solid as `bladeRow` for any geometry: `count` copies round the x axis at axial offset x, optionally with a different start angle. */
+export const turnedCopies = bladeRow

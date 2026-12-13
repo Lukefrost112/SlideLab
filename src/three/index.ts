@@ -40,3 +40,6 @@ export { buildTurbine, turbineParts, turbineRig, turbineLayout, turbineStreamlin
 export type { TurbineLayout, StageLayout, TurbineGas, TurbineRigOptions } from './models/turbine.ts'
 export { bladeGeometry, bladeRow, sectionOutline, statorAngles, rotorAngles, bladeWork, defaultTriangle } from './models/blade.ts'
 export type { FlowTriangle, BladeAngles, BladeSpec, SectionSpec } from './models/blade.ts'
+export { buildCompressor, compressorParts, compressorRig, compressorStreamlines, compressedState, hubPoint, shroudPoint, bladeAngle, COMPRESSOR } from './models/compressor.ts'
+export type { CompressorGas, CompressorRigOptions, CompressorParams } from './models/compressor.ts'
+export { loftSolid } from './models/blade.ts'
