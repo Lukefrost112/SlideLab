@@ -43,3 +43,5 @@ export type { FlowTriangle, BladeAngles, BladeSpec, SectionSpec } from './models
 export { buildCompressor, compressorParts, compressorRig, compressorStreamlines, compressedState, hubPoint, shroudPoint, bladeAngle, COMPRESSOR } from './models/compressor.ts'
 export type { CompressorGas, CompressorRigOptions, CompressorParams } from './models/compressor.ts'
 export { loftSolid } from './models/blade.ts'
+export { buildCar, carParts, carRig, CAR_LAYOUT, COOLANT_PATH, COOLANT_STAGES } from './models/car.ts'
+export { CAR, AXLE_X, WHEEL_R, body as carBody, greenhouse as carGreenhouse } from './models/carbody.ts'
