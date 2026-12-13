@@ -190,7 +190,9 @@ async function stillsCmd(args: Args): Promise<number> {
   const slides = flag(args, 'slides')?.split(',').map((s) => s.trim()).filter(Boolean)
   if (flag(args, 'slides') !== undefined && slides?.length === 0) throw new LabError('--slides needs slide ids, e.g. --slides pack,cell')
   const quality = numberFlag(args, 'quality', { min: 1, max: 100, integer: true })
-  const entry = scanDecks(deckRoots()).find((d) => d.id === deck)
+  const known = scanDecks(deckRoots())
+  const entry = known.find((d) => d.id === deck)
+  if (!entry) throw new LabError(`No deck "${deck}". Decks: ${known.map((d) => d.id).join(', ') || '(none)'}`) // before a browser is started
   const { launchBrowser } = await import('./browser.ts')
   const { makeStills } = await import('./stills.ts')
   const { browser, renderer } = await launchBrowser(flag(args, 'gpu') === 'off' ? 'off' : 'auto')
@@ -198,7 +200,6 @@ async function stillsCmd(args: Args): Promise<number> {
     if (renderer === 'no WebGL') throw new LabError('This browser has no WebGL, and the pictures are made by drawing the model. Run it where 3D works (or with --gpu off for software drawing).')
     return await withServer(async (url) => {
       const decks = await fetchDecks(url)
-      if (!entry) throw new LabError(`No deck "${deck}". Decks: ${decks.map((d) => d.id).join(', ') || '(none)'}`)
       console.log(`making pictures of the 3D scenes of ${deck}  (${renderer})`)
       const r = await makeStills({ baseUrl: url, browser, decks, deck, deckDir: entry.dir, slides, quality, log: (l) => console.log(`  ${l}`) })
       const kb = Math.round(r.written.reduce((n, w) => n + w.bytes, 0) / 1024)

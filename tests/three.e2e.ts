@@ -251,6 +251,18 @@ for (const level of ['high', 'medium', 'low', 'still']) {
       check(await page.evaluate(() => /Closed, it is a slab/.test(document.querySelector('.slide')?.textContent ?? '')), `${name}: the title is on the slide`)
       check(/pack\.assembled\.webp$/.test((await src()) ?? ''), `${name}: the picture of the first step is shown`, String(await src()))
       check(await page.evaluate(() => { const i = document.querySelector<HTMLImageElement>('[data-lab3d-scene] img'); return !!i && i.naturalWidth === 1920 && i.getBoundingClientRect().width > 1000 }), `${name}: the picture is whole and fills the scene`)
+      // Transparent where there is no model, solid on it: the slide's own background must show through.
+      const alpha = await page.evaluate(() => {
+        const i = document.querySelector<HTMLImageElement>('[data-lab3d-scene] img')!
+        const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight
+        const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(i, 0, 0)
+        const px = g.getImageData(0, 0, c.width, c.height).data
+        let clear = 0, solid = 0
+        for (let k = 3; k < px.length; k += 4) { if (px[k] === 0) clear++; else if (px[k]! > 250) solid++ }
+        const n = px.length / 4, at = (x: number, y: number) => px[(y * c.width + x) * 4 + 3]!
+        return { corners: [at(2, 2), at(c.width - 3, 2), at(2, c.height - 3), at(c.width - 3, c.height - 3)], clear: clear / n, solid: solid / n }
+      })
+      check(alpha.corners.every((a) => a === 0) && alpha.clear > 0.3 && alpha.solid > 0.1, `${name}: the picture is transparent where there is no model and solid on it`, JSON.stringify(alpha))
       await page.keyboard.press('ArrowRight')
       await page.waitForFunction(() => /pack\.exploded\.webp$/.test(document.querySelector('[data-lab3d-scene] img')?.getAttribute('src') ?? ''), undefined, { timeout: 15000 }).catch(() => undefined)
       check(/pack\.exploded\.webp$/.test((await src()) ?? ''), `${name}: the picture changes with the step`, String(await src()))
@@ -290,6 +302,12 @@ for (const level of ['high', 'medium', 'low', 'still']) {
       await page.waitForFunction(() => document.querySelector('[data-lab3d-scene] img'), undefined, { timeout: 10000 }).catch(() => undefined)
       check(await page.evaluate(() => /pack\.exploded\.webp$/.test(document.querySelector('[data-lab3d-scene] img')?.getAttribute('src') ?? '')), 'context lost: the picture of the step covers the canvas')
       check((await visible(page, '.lab3d-label, .lab3d-leaders path')) === 0, 'context lost: labels and leader lines are hidden')
+      // While it is away for good, the deck goes on: the next step brings its own picture, and nothing fails.
+      await page.keyboard.press('ArrowRight')
+      await page.waitForFunction(() => /pack\.cutaway\.webp$/.test(document.querySelector('[data-lab3d-scene] img')?.getAttribute('src') ?? ''), undefined, { timeout: 15000 }).catch(() => undefined)
+      check(await page.evaluate(() => /pack\.cutaway\.webp$/.test(document.querySelector('[data-lab3d-scene] img')?.getAttribute('src') ?? '') && !document.querySelector('[data-lab-error]')), 'context lost: a step change brings the picture of the next step, and no panel')
+      await page.keyboard.press('ArrowLeft')
+      await page.waitForFunction(() => /pack\.exploded\.webp$/.test(document.querySelector('[data-lab3d-scene] img')?.getAttribute('src') ?? ''), undefined, { timeout: 15000 }).catch(() => undefined)
       const frames = await page.evaluate(() => window.__lab3d!.stats.frames)
       await page.evaluate(() => (window as unknown as { loseExt: { restoreContext(): void } }).loseExt.restoreContext())
       await page.waitForFunction(() => !document.querySelector('[data-lab3d-scene] img') && window.__lab3d!.stats.frames > 0, undefined, { timeout: 15000 }).catch(() => undefined)

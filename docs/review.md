@@ -16,7 +16,7 @@ The password is in `.lab/review/password.txt` (git-ignored). Send it separately 
 ## For the person who reviews
 
 Open the link, type the password (tick "Slow laptop" if 3D is slow), use the arrow keys. A browser without WebGL sees the picture of each 3D step instead of the model, if `npx lab stills <deck>` made them (`docs/three.md`); part labels are not shown then. `c` starts commenting: click something, write, Ctrl+Enter.
-`Shift+C` opens the list: reply, mark done, reopen. The page renews itself about 4 seconds after an edit, on the same slide, and never while you type.
+`Shift+C` opens the list: reply, mark done, reopen. The page renews itself about 4 seconds after an edit (also after `npx lab stills`: the folder of the deck is what is watched), on the same slide, and never while you type.
 
 ## For agents
 
