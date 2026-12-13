@@ -24,7 +24,7 @@ export default defineSlide({
       <Scene frame={FRAME}>
         <Rig rig={car} object={() => buildCar()} state={{ whole: 'whole', xray: 'xray', cooling: 'cooling', pack: 'pack', lift: 'lift' }} />
         {[0, 1, 2].map((k) => (
-          <FlowPath key={k} path={COOLANT_PATH} bend={0.06} kind="particles" count={60} radius={0.03} seed={k + 1} rate={0.16} ramp="thermal" range={T_RANGE} value={coolantAt} at="cooling" until="pack" />
+          <FlowPath key={k} path={COOLANT_PATH} bend={0.06} kind="particles" count={60} radius={0.042} seed={k + 1} rate={0.16} ramp="thermal" range={T_RANGE} value={coolantAt} at="cooling" until="pack" />
         ))}
         <PartLabel part="pack" at="xray" until="cooling" side="right">Battery pack</PartLabel>
         <PartLabel part="driveUnit" at="xray" until="cooling" side="right">Motor and inverter</PartLabel>

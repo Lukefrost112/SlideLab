@@ -100,6 +100,15 @@ describe('car', () => {
     expect(lift.wheels).toBeUndefined()
     expect(lift.pack).toBeUndefined()
   })
+  it('buildCar({ body: false }) is the skateboard: pack, motor, radiator, wheels and pipes, no body', () => {
+    const board = buildCar({ body: false })
+    const names = new Set<string>()
+    board.traverse((o) => { if (o.name) names.add(o.name) })
+    for (const n of ['Pack', 'DriveUnit', 'FrontEnd', 'Pipes', 'Wheel_1', 'Chassis']) expect(names.has(n), n).toBe(true)
+    for (const n of ['Body', 'Glass', 'Roof', 'Trim', 'Lamps']) expect(names.has(n), n).toBe(false)
+    const rig = carRig({ skateboard: true }) as unknown as { parts?: Record<string, string | string[] | { each: string }> }
+    for (const [part, node] of Object.entries(rig.parts ?? {})) if (typeof node === 'string') expect(names.has(node), `${part} -> ${node}`).toBe(true)
+  })
   it('the profile curve passes through its points and stays flat beyond the ends', () => {
     const f = curve([[0, 1], [1, 2], [2, 0]])
     expect(f(0)).toBeCloseTo(1, 9); expect(f(1)).toBeCloseTo(2, 9); expect(f(2)).toBeCloseTo(0, 9)

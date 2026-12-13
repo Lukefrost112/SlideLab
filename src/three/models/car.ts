@@ -281,27 +281,30 @@ export function buildCar(params: CarParams = {}): Object3D {
     if (z < 0) w.rotation.y = Math.PI
     wheels.add(w)
   }
-  root.add(wheels, packModel(m), driveUnit(m), frontEnd(m), cabin(m), chassis(m), pipes(m))
+  root.add(wheels, packModel(m), driveUnit(m), frontEnd(m), chassis(m), pipes(m))
+  if (params.body !== false) root.add(cabin(m))
   root.add(mesh('Plinth', roundedBox(4.95, 0.06, 2.35, 0.01), m.plinth, [0, -0.03, 0]))
   return root
 }
 
 // ---- the rig ----
 
-export interface CarRigOptions { frame?: FrameInsets; temperatures?: { pipes: number[]; parts: Record<string, number>; range: [number, number] } }
+export interface CarRigOptions { /** For `buildCar({ body: false })`: no body, glass, lamps or cabin to name. */ skateboard?: boolean; frame?: FrameInsets; temperatures?: { pipes: number[]; parts: Record<string, number>; range: [number, number] } }
 
 /** What each state shows. `lift` raises the body, glass and everything bolted to it (the cabin) straight up. */
 export function carRig(opts: CarRigOptions = {}) {
   const frame = opts.frame ? { frame: opts.frame } : {}
-  const outside = ['body', 'trim', 'glass', 'roof', 'lamps', 'details']
-  const insideBody = ['cabin']
+  const outside = opts.skateboard ? [] : ['body', 'trim', 'glass', 'roof', 'lamps', 'details']
+  const insideBody = opts.skateboard ? [] : ['cabin']
+  const gone = new Set(opts.skateboard ? ['body', 'trim', 'glass', 'roof', 'lamps', 'details', 'cabin', 'seats', 'dashboard', 'steering'] : [])
+  const parts = Object.fromEntries(Object.entries(carParts()).filter(([k]) => !gone.has(k)))
   const hero = { position: [4.6, 1.9, 5.6] as Vec3, target: [0, 0.6, 0] as Vec3, fov: 22 }
-  const view = { fit: 'all' as const, from: 'hero', yaw: 38, pitch: 12, margin: 1.04 }
+  const view = { fit: 'all' as const, from: 'hero', yaw: 38, pitch: 12, margin: 1.0 }
   const T = opts.temperatures ?? { pipes: [310, 306, 308, 316, 326, 331, 331], parts: { radiator: 318, heatPump: 311, pack: 309, inverter: 330, motor: 336, fan: 306, modules: 309, cells: 309, packTray: 309, packLid: 309 }, range: [300, 340] as [number, number] }
   const pipeHeat = Object.fromEntries(T.pipes.map((t, i) => [`pipe.${i + 1}`, t]))
   const rise = 1.5
   return defineRig({
-    parts: carParts(),
+    parts,
     cameras: { hero },
     states: {
       whole: { camera: view, ...frame },
@@ -310,8 +313,8 @@ export function carRig(opts: CarRigOptions = {}) {
       front: { camera: { ...view, yaw: 70, pitch: 6 }, ...frame },
       top: { camera: { ...view, yaw: 20, pitch: 60 }, ...frame },
       xray: { camera: { ...view, yaw: 45, pitch: 30 }, ghost: outside, ...frame },
-      cooling: { camera: { ...view, yaw: 28, pitch: 26 }, ghost: outside, hide: ['wheels', 'cabin', 'plinth'], heat: { parts: { ...T.parts, ...pipeHeat }, range: T.range, ramp: 'thermal' }, ...frame },
-      pack: { camera: { fit: ['pack', 'packPlate'], from: 'hero', yaw: 30, pitch: 58, margin: 1.15 }, via: 'dive', ghost: ['driveUnit', 'frontEnd', 'pipes', 'chassis', 'wheels'], hide: ['packLid', 'cabin', 'plinth', ...outside], ...frame },
+      cooling: { camera: { ...view, yaw: 28, pitch: 26 }, ghost: outside, hide: ['wheels', ...insideBody, 'plinth'], heat: { parts: { ...T.parts, ...pipeHeat }, range: T.range, ramp: 'thermal' }, ...frame },
+      pack: { camera: { fit: ['pack', 'packPlate'], from: 'hero', yaw: 30, pitch: 58, margin: 1.15 }, via: 'dive', ghost: ['driveUnit', 'frontEnd', 'pipes', 'chassis', 'wheels'], hide: ['packLid', ...insideBody, 'plinth', ...outside], ...frame },
       lift: { camera: { fit: 'all', box: [[-2.5, -0.1, -1.3], [2.5, 2.0 + rise, 1.3]], from: 'hero', yaw: 38, pitch: 12, margin: 1.02 }, move: Object.fromEntries([...outside, ...insideBody].map((n) => [n, [0, rise, 0] as Vec3])), ...frame },
     },
   })
