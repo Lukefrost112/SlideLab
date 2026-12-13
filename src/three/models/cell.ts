@@ -52,6 +52,7 @@ const mats = () => ({
   negative: makeMaterial('copper', { cap: '#f0b08a' }),
   insulator: makeMaterial('plastic', { color: '#1d2026', cap: '#6d7683' }),
   vent: makeMaterial('painted', { color: '#f26b1d', cap: '#f59a63' }),
+  tape: makeMaterial('plastic', { color: '#d9c58b', roughness: 0.5, cap: '#e7dbb0' }),
   mandrel: makeMaterial('plastic', { color: '#8b929e', cap: '#c3c8d0' }),
 })
 
@@ -151,6 +152,7 @@ function pouch(p: CellParams): Object3D {
   const shell = merge(
     box(-W / 2, W / 2, 0, H - top, -T / 2, -T / 2 + film), box(-W / 2, W / 2, 0, H - top, T / 2 - film, T / 2),
     box(-W / 2, -W / 2 + seal, 0, H - top, -T / 2, T / 2), box(W / 2 - seal, W / 2, 0, H - top, -T / 2, T / 2), box(-W / 2, W / 2, 0, seal, -T / 2, T / 2),
+    box(-W / 2, W / 2, H - top - film, H - top, -T / 2, T / 2), // the body is closed at the top; above it the two films are pressed into one flat seam
     box(-W / 2, W / 2, H - top, H, -film * 1.2, film * 1.2),
   )
   const x1 = W / 2 - seal - 0.0006, zz = T / 2 - film - 0.0004
@@ -164,7 +166,7 @@ function pouch(p: CellParams): Object3D {
   }
   const stack = node('Electrodes', ...(Object.keys(groups) as Layer[]).map((k) => mesh(k[0]!.toUpperCase() + k.slice(1), merge(...groups[k]), m[k])))
   const tab = (x: number, mat: Material, name: string) => mesh(name, box(x - tabW / 2, x + tabW / 2, H - top + 0.002, H + 0.014, -0.0003, 0.0003), mat)
-  const tape = mesh('Tape', merge(box(tx - 0.012, tx + 0.012, H - top - 0.001, H - 0.001, -film * 1.8, film * 1.8), box(-tx - 0.012, -tx + 0.012, H - top - 0.001, H - 0.001, -film * 1.8, film * 1.8)), m.insulator)
+  const tape = mesh('Tape', merge(box(tx - 0.012, tx + 0.012, H - top - 0.001, H - 0.001, -film * 1.8, film * 1.8), box(-tx - 0.012, -tx + 0.012, H - top - 0.001, H - 0.001, -film * 1.8, film * 1.8)), m.tape)
   return node('Cell', mesh('Pouch', shell, m.pouch), stack, tape, tab(tx, m.positive, 'PositiveTerminal'), tab(-tx, m.negative, 'NegativeTerminal'))
 }
 

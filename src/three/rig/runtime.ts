@@ -68,6 +68,10 @@ export class RigRuntime {
   private camVel: number[] | null = null
   private camVelAt = 0
   private tween: gsap.core.Tween | null = null
+  private liveFocus: string | null = null
+  /** A scrubbed move: the progress is where the presenter left it, nothing advances it. */
+  private held = false
+  private held$ = { p: -1, frame: null as Frame | null }
   private names: string[] = []
   private lastFrame: Frame | null = null
   private lastOrbit = ''
@@ -284,7 +288,14 @@ export class RigRuntime {
 
   private resolve(names: string[]): Frame {
     const fov = this.opts.camera.fov
-    return resolveState({ rig: this.def, states: names, parts: this.infos(), aspect: this.aspect(), fov, frame: this.opts.frame?.() })
+    const frame = this.opts.frame?.()
+    if (this.liveFocus) {
+      // A part the presenter clicked on: one more state on top of the step's, that keeps this part and ghosts the rest and moves in on it.
+      const key = '\u0000focus'
+      const rig = { ...this.def, states: { ...this.def.states, [key]: { focus: [this.liveFocus], camera: { fit: [this.liveFocus], margin: 1.5 } } } }
+      return resolveState({ rig, states: [...names, key], parts: this.infos(), aspect: this.aspect(), fov, frame })
+    }
+    return resolveState({ rig: this.def, states: names, parts: this.infos(), aspect: this.aspect(), fov, frame })
   }
 
   private aspect(): number {
@@ -296,6 +307,8 @@ export class RigRuntime {
   setState(names: string[], immediate = false, force = false): void {
     const same = names.length === this.names.length && names.every((n, i) => n === this.names[i])
     if (same && this.lastFrame && !force) return
+    if (!same) this.liveFocus = null // a step of the deck is a new picture: the part that was clicked on is let go
+    this.held = false
     // Less motion (the viewer asked, or the machine cannot keep up): no flight, the picture cross-fades to the next state in place.
     if (!immediate && this.lastFrame && (prefersReducedMotion() || SETTINGS[this.level].still) && this.opts.swap) {
       this.names = names
@@ -338,6 +351,7 @@ export class RigRuntime {
     }
     this.camVel = null
     this.prog.p = 0
+    this.held = false
     this.tween?.kill()
     this.tween = null
     this.opts.onMove?.(seconds)
@@ -345,8 +359,38 @@ export class RigRuntime {
     else this.tween = gsap.to(this.prog, { p: 1, duration: seconds, ease: 'none' })
   }
 
-  /** Bring the camera back to where the state puts it. */
+  /**
+   * Live use: the presenter clicked on a part (or on nothing: `null`). The step's picture stays, but this part is kept, the rest ghosted and the
+   * camera moves in on it. The next step, a click on nothing or on the same part, and `resetView` let it go.
+   */
+  focusPart(part: string | null): void {
+    const next = part === this.liveFocus ? null : part
+    if (next === this.liveFocus || this.names.length === 0) return
+    if (next !== null && !this.byName.has(next)) return
+    this.liveFocus = next
+    this.setState([...this.names], false, true)
+  }
+
+  /** The part that was clicked on, if any. */
+  get focused(): string | null { return this.liveFocus }
+
+  /**
+   * Live use: move the picture a little along the way between the previous step and this one (`delta` of the whole way, negative is back), and
+   * hold it there. Only has a way to go after a move, and not after a deck is opened on a step.
+   */
+  scrub(delta: number): void {
+    if (this.from === this.to) return
+    this.live = null
+    this.tween?.kill()
+    this.tween = null
+    this.held = true
+    this.prog.p = Math.min(1, Math.max(0, this.prog.p + delta))
+    if (this.prog.p >= 1) this.held = false
+  }
+
+  /** Bring the camera back to where the state puts it (and let go of a clicked part). */
   resetView(): void {
+    if (this.liveFocus) { this.liveFocus = null; this.setState([...this.names], false, true); return }
     const from = { ...this.current(), camera: { ...this.shown } }
     this.orbit.yaw = this.orbit.pitch = 0
     this.orbit.zoom = 1
@@ -362,6 +406,12 @@ export class RigRuntime {
   /** The frame for the current progress. */
   private current(): Frame {
     if (this.prog.p >= 1) return this.to
+    if (this.held && this.held$.frame && this.held$.p === this.prog.p) return this.held$.frame
+    if (this.held) {
+      const frame = blendFrames(this.from, this.to, this.prog.p, { bounds: this.rest, cameraSlope: 0, aspect: this.lastAspect || this.aspect() })
+      this.held$ = { p: this.prog.p, frame }
+      return frame
+    }
     return blendFrames(this.from, this.to, this.prog.p, { bounds: this.rest, cameraSlope: this.slope, aspect: this.lastAspect || this.aspect() })
   }
 
@@ -369,7 +419,7 @@ export class RigRuntime {
 
   /** Would `update` change anything? False for a model at rest. */
   needsUpdate(): boolean {
-    if (!this.lastFrame || this.prog.p < 1 || this.to !== this.lastFrame) return true
+    if (!this.lastFrame || (this.prog.p < 1 && !this.held) || (this.held && (this.held$.p !== this.prog.p || this.held$.frame !== this.lastFrame)) || (!this.held && this.prog.p >= 1 && this.to !== this.lastFrame)) return true
     if (`${this.orbit.yaw},${this.orbit.pitch},${this.orbit.zoom}` !== this.lastOrbit) return true
     if (Math.abs(this.aspect() - this.lastAspect) > 1e-3) return true
     if (this.studio?.dirty) return true
@@ -378,7 +428,7 @@ export class RigRuntime {
 
   /** A move is going on (a tween or a spin), as opposed to a model that is only being redrawn. */
   moving(): boolean {
-    return this.prog.p < 1 || this.live !== null || (!!this.lastFrame && Object.values(this.lastFrame.parts).some((p) => p.spin.rpm !== 0))
+    return (this.prog.p < 1 && !this.held) || this.live !== null || (!!this.lastFrame && Object.values(this.lastFrame.parts).some((p) => p.spin.rpm !== 0))
   }
 
   /** Bring the scene to the state it has at clock time `ms`. Called before every render. */

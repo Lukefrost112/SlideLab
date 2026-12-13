@@ -18,7 +18,7 @@ Purpose: the canvas. Not for: a flat picture (use an image).
 | `frame` | `{ left, right, top, bottom }`: fractions of the stage kept free. The model is framed in what is left, so text and model never overlap. Labels may use the right strip, never the left. |
 | `camera` | `{ position, fov }`, only for a scene without a `Rig`. |
 
-In live use: drag turns the model, the wheel moves in and out, hover shows the part's name, `0` returns to the step's shot. None of it exists in still mode or the PDF.
+In live use: drag turns the model, the wheel moves in and out, hover shows the part's name, Shift+click on a part keeps that part, ghosts the rest and moves in on it (Shift+click on it again or on nothing, `0`, or the next step lets it go; a plain click still steps the slide), `[` and `]` scrub the last move back and forth by 4 percent a key press (hold to run; `]` all the way ends exactly on the step), `0` returns to the step's shot. None of it exists in still mode or the PDF.
 
 ## Rig and defineRig
 Purpose: a model with named parts and named states.
@@ -67,8 +67,21 @@ Real DOM text with a leader line to a part. Placed beside the outline of the mod
 | `side` | `'left'` or `'right'`; default: the side the part is on, balanced. |
 | `point` | A preferred spot (model coordinates, at rest). Used when visible, else the middle of the part's visible area. |
 
+## Dimension
+A measurement on the model, as on an engineering drawing: a line with an arrowhead and a stroke at each end between two points, and the length written on it (real DOM text, in the PDF). The length is worked out from the two points, so the number cannot disagree with the model. It comes in with the camera like a label and goes first on leaving.
+
+| Prop | Meaning |
+|---|---|
+| `from`, `to` | The two ends in the model's coordinates at rest (metres). |
+| `part` | The part they belong to: the ends follow it when it moves (an exploded part takes its measurement along) and the measurement fades with it. Without it the ends are fixed in the model. |
+| `children` | The words, if the default is not wanted. |
+| `unit`, `digits` | `'mm'` (default), `'cm'` or `'m'`, and the digits after the point (0, 1, 2 by unit). `dimensionText(from, to, unit, digits)` is exported. |
+| `at`, `until` | Steps it shows in. |
+
+The line is drawn over the picture, so keep the ends clear of the model (the cell slides put the line 8 mm outside the case) and give the camera room: the framing does not know about measurements, so a fit with a margin of about 1.3 to 1.5 leaves space. A line shorter than its words puts the words beside it. Reference: the `whole` step of `020-cell`, `021-prismatic`, `022-pouch`.
+
 ## HeatLegend
-A colour bar with numbers (DOM text). `range`, `ramp`, `unit`, `label`, `ticks`, `height`, `at`, `until`. Give it the same `range` and `ramp` as the state's `heat`. Two legends in one place: put each in a div in one grid cell, a hidden one still takes room.
+A colour bar with numbers (DOM text). `range`, `ramp`, `unit`, `label`, `ticks`, `height`, `at`, `until`. The ticks are always round numbers inside the range (steps of 1, 2, 2.5, 5 or 10 times a power of ten; `ticks` is only how many you would like, default 5), placed at their true height on the bar, so a range of 25 to 60 reads 30, 40, 50, 60. `niceTicks(a, b, count)` is exported from `HeatLegend.tsx` if you need the same numbers elsewhere. Give it the same `range` and `ramp` as the state's `heat`. Two legends in one place: put each in a div in one grid cell, a hidden one still takes room.
 
 ## FlowPath
 Particles and a ribbon along a route, coloured by a value along it. Position is a formula of the clock and a seed.
@@ -98,7 +111,7 @@ Blocks (bevelled so edges catch light, closed so a section can be capped): `roun
 `buildJourney()`, `journeyParts()`, `journeyCell()`: the battery pack with one cell of one module taken out of the module's instanced cells and replaced, in the same place and the same size and with the same sleeve, by a fully detailed cell (`buildCell`). The module really contains that cell (tested: position, size, and that exactly that one instance is switched off). One rig runs through pack, section, module and cell; the camera dives with `log` distance in equal ratios, so the flight is even over a change of scale of more than ten times; levels of detail are the ones the pack already has (far cells are cheap stand-ins, the one cell is always detailed, so nothing is swapped in front of the viewer). The move takes more time the further it dives (up to 4.4 s). Reference: `030-journey`.
 
 ## Phase change material
-`buildBatteryPack({ pcm: {} })` adds a slab of wax with a hole for each cell (`Pcm_N`). Its look is one number, the liquid fraction `melt` (0 solid, 1 liquid), set per state with `params: { melt: 0.65 }`. The shader (`models/pcm.ts`, `meltHook`) works out the distance to the nearest cell from the cell lattice itself, so no geometry changes: wax next to a cell melts first and the front travels out to meet the next cell's front, the cells in the middle of a module start earlier, the liquid is amber and glossy, the solid is cream and matt, the front glows while it moves. Reference: `040-pcm` (a module with room between the cells so the wax is wide enough to see).
+`buildBatteryPack({ pcm: {} })` adds a slab of wax with a hole for each cell (`Pcm_N`). Its look is one number, the liquid fraction `melt` (0 solid, 1 liquid), set per state with `params: { melt: 0.65 }`. The picture matches the number: `melt` 0.65 draws a top face on which 65 % of the visible wax area (holes left out) is liquid. The shader's own front radius is not that fraction (fronts a third of the way out have melted far less than a third of the area), so `pcmCurve` measures the share on a grid, with the same lattice maths as the shader, and the shader looks `melt` up in that table; a unit test checks 0, 0.1, 0.3, 0.5, 0.65, 0.9 and 1 within 3 points. The share is for the top face; the side wall shows the same front. The shader (`models/pcm.ts`, `meltHook`) works out the distance to the nearest cell from the cell lattice itself, so no geometry changes: wax next to a cell melts first and the front travels out to meet the next cell's front, the cells in the middle of a module start earlier, the liquid is amber and glossy, the solid is cream and matt, the front glows while it moves. Reference: `040-pcm` (a module with room between the cells so the wax is wide enough to see).
 
 ## Camera paths
 `via` on a state (see the table): reference `050-moves` (orbit from below, lift over to a view from above, dive onto the section). `viaCamera` in `rig/tween.ts` adds the rise, the swing and the orbit to the plain blend; at progress 0 and 1 it adds nothing.
@@ -125,13 +138,13 @@ Inspect, export and every manual-clock path (`?mode=still`) always draw at level
 
 Done in part 1: rig core, explode, cameras with `fit`/`box`/`frame`, show/hide/ghost/focus, section with caps, heat field, FlowPath, PartLabel with visible anchors, HeatLegend, ramps, battery pack at pack and module level, live orbit/hover/reset, demo deck of six steps.
 
-Done in part 2 so far: cells (`buildCell`), the journey from pack to one cell, the phase change layer with its melt, camera paths (lift, dive, under), `pick(x, y)`.
+Done in part 2 so far: cells (`buildCell`), the journey from pack to one cell, the phase change layer with its melt, camera paths (lift, dive, under), `pick(x, y)`, `Dimension`, live Shift+click focus and `[` `]` scrub.
+
+Software rendering (SwiftShader, `?quality=still`), the part 2 slides, every step reached by the arrow key: the new text answers in 15 to 57 ms, the whole picture is shown after 0.4 to 8.5 s (the slow ones are the cut and heat steps, which draw the caps and the heat field), no page errors; the longest main-thread task seen was 318 ms (`moves`, dive step).
 
 Known weak spots: a close-up move that starts or ends at a close-up (section to detail, module to cell) can pass over the text, because `keepClear` only works between states that both show the whole model; the cut face of a section through the wax is one colour (the melt is visible from above, not in the section); the flat cells' section needs a close-up camera to show the layers; the module state in the journey has no ghost of its neighbours (they are hidden, a ghost of the whole pack under the title failed the contrast check).
 
 Next (part 2), in this order:
-1. `Dimension`.
-3. Live: click focuses a part, `[` and `]` scrub between the previous and the current state.
 4. `lab/model.ts` (`lab model info | name | shot`) and its one registration in `lab/cli.ts`.
 5. Inspect rules in `lab/rules.ts`: `part-off-screen`, `label-overlap`, `unknown-part`; probe field for the visible share of each part (`RigRuntime.visibleShare` exists).
 6. `bladeRing`, `joint`, optional bloom and ambient occlusion.

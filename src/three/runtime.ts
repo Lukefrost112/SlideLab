@@ -25,15 +25,27 @@ export interface LabelSpec {
 /** Something that is moved by the clock. `active` says whether it needs frames right now. */
 export type Updater = ((ms: number) => void) & { active?: () => boolean }
 
-export class LabelStore {
-  private specs: LabelSpec[] = []
+/** A measurement drawn on the picture: a line between two points of the model, with its length written on it. */
+export interface DimSpec {
+  id: string
+  from: Vec3
+  to: Vec3
+  /** The part the points belong to: they travel with it (an exploded part takes its measurement along) and fade with it. */
+  part?: string
+  text: string
+  alpha: MotionRef<number>
+  rig: RigRuntime | null
+}
+
+export class SpecStore<T> {
+  private specs: T[] = []
   private listeners = new Set<() => void>()
-  snapshot = (): LabelSpec[] => this.specs
+  snapshot = (): T[] => this.specs
   subscribe = (fn: () => void): (() => void) => {
     this.listeners.add(fn)
     return () => this.listeners.delete(fn)
   }
-  add(spec: LabelSpec): () => void {
+  add(spec: T): () => void {
     this.specs = [...this.specs, spec]
     this.emit()
     return () => {
@@ -59,7 +71,8 @@ export interface FrameStats {
 
 export class SceneRuntime {
   readonly rigs = new Set<RigRuntime>()
-  readonly labels = new LabelStore()
+  readonly labels = new SpecStore<LabelSpec>()
+  readonly dims = new SpecStore<DimSpec>()
   readonly updaters = new Set<Updater>()
   readonly afters = new Set<(ms: number) => void>()
   camera: PerspectiveCamera | null = null
@@ -110,6 +123,7 @@ export class SceneRuntime {
   domChanged(): boolean {
     let k = `${this.hover?.part ?? ''}@${Math.round(this.hover?.x ?? 0)},${Math.round(this.hover?.y ?? 0)};`
     for (const s of this.labels.snapshot()) k += `${s.alpha.current.toFixed(3)},`
+    for (const s of this.dims.snapshot()) k += `d${s.alpha.current.toFixed(3)},`
     const changed = k !== this.labelKey
     this.labelKey = k
     return changed

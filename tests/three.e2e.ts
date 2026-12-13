@@ -176,6 +176,38 @@ for (const level of ['high', 'medium', 'low', 'still']) {
   await ctx.close()
 }
 
+// 9. Live: Shift+click on a part keeps it and ghosts the rest, `0` lets it go; `[` and `]` scrub the last move back and forth; a step lets a part go.
+{
+  const ctx = await browser.newContext({ viewport: { width: 1642, height: 846 } })
+  const page = await ctx.newPage()
+  page.on('pageerror', (e) => failures.push(`page error: ${e.message}`))
+  await page.goto(`${server.url}/?quality=high&debug=3d#/demo-3d/pack/assembled`)
+  await page.waitForFunction(() => window.__lab3d && window.__lab3d.stats.frames > 0, undefined, { timeout: 120000 })
+  await page.waitForTimeout(2500)
+  const rig = () => page.evaluate(() => { const r = [...window.__lab3d!.rigs][0]! as unknown as { shown: { dist: number; yaw: number }; focused: string | null }; return { dist: r.shown.dist, yaw: r.shown.yaw, focused: r.focused } })
+  await page.keyboard.down('Shift')
+  await page.mouse.click(900, 560)
+  await page.keyboard.up('Shift')
+  await page.waitForTimeout(2500)
+  const f = await rig()
+  check(f.focused !== null && (await page.evaluate(() => location.hash.split('/').pop())) === 'assembled', 'Shift+click focuses a part and does not step the slide', JSON.stringify(f))
+  await page.keyboard.press('0')
+  await page.waitForTimeout(2500)
+  check((await rig()).focused === null, '0 lets the part go', JSON.stringify(await rig()))
+  await page.keyboard.press('ArrowRight')
+  await page.waitForTimeout(4500)
+  const end = await rig()
+  for (let i = 0; i < 12; i++) await page.keyboard.press('[')
+  await page.waitForTimeout(600)
+  const back = await rig()
+  for (let i = 0; i < 12; i++) await page.keyboard.press(']')
+  await page.waitForTimeout(600)
+  const again = await rig()
+  check(Math.abs(back.dist - end.dist) > 1e-3 || Math.abs(back.yaw - end.yaw) > 1e-3, '[ scrubs the move back', JSON.stringify({ end, back }))
+  check(Math.abs(again.dist - end.dist) < 1e-6 && Math.abs(again.yaw - end.yaw) < 1e-6, '] scrubs it forward again, exactly to the end', JSON.stringify({ end, again }))
+  await ctx.close()
+}
+
 await browser.close()
 await server.stop()
 if (failures.length) { console.log(`\n${failures.length} failed`); process.exit(1) }

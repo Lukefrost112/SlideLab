@@ -24,10 +24,10 @@ export default defineSlide({
         <Rig rig={moves} object={() => buildBatteryPack()} state={{ hero: 'hero', below: 'below', over: 'over', dive: 'dive' }} />
       </Scene>
       <div style={{ position: 'absolute', left: 'var(--margin)', top: 'var(--margin)', width: 520 }}>
-        <Heading at="hero" until="below" kicker="Orbit from below" title="Round and under the pack" />
-        <Heading at="below" until="over" kicker="Lift over" title="Up and over the pack" />
+        <Heading at="hero" until="below" kicker="Pack" title="The closed pack" />
+        <Heading at="below" until="over" kicker="From below" title="The underside of the pack" />
         <Heading at="over" until="dive" kicker="From above" title="Straight down on the lid" />
-        <Heading at="dive" kicker="Dive in" title="Down onto the section" />
+        <Heading at="dive" kicker="Section" title="Cut through a row of modules" />
       </div>
     </>
   ),
