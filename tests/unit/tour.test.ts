@@ -1,0 +1,9 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { expect, it } from 'vitest'
+import { LIST } from '../../decks/tour/components/list.ts'
+
+it('the tour: slide files are in the order of the list, so the numbers on the contents page are the numbers on the slides', () => {
+  const files = readdirSync('decks/tour/slides').sort().slice(1)
+  expect(files.map((f) => f.replace(/^\d+-|\.tsx$/g, ''))).toEqual(LIST.map((x) => x.id))
+  files.forEach((f, i) => expect(readFileSync(`decks/tour/slides/${f}`, 'utf8')).toContain(`stop('${LIST[i]!.id}'`))
+})
