@@ -122,8 +122,9 @@ function LoopSvg(props: LoopProps & { width: number; height: number }) {
   const spot = focus === 'all' || focus === 'none' ? 0 : 1
 
   // layout: margins in stage pixels for the labels and arrows, the rest goes to the picture
-  const keyRoom = legendOn ? 210 : 24
-  const ml = props.energy === false ? keyRoom : 270, mr = props.energy === false ? keyRoom : 330, mt = 124, mb = 70
+  // without the energy arrows the key goes in a row under the circuit, so the circuit can use the whole width; with them it stands in the left margin
+  const keyRow = legendOn && props.energy === false
+  const ml = props.energy === false ? 24 : 270, mr = props.energy === false ? 24 : 330, mt = 124, mb = keyRow ? 120 : 70
   // the height sets the size of the machines, unless the width cannot hold them; the gap between the columns takes up the rest of the width
   const sc = Math.max(0.05, Math.min((height - mt - mb) / CH, (width - ml - mr) / (2 * BOX.w + GX_MIN)))
   const gx = Math.min(GX_MAX, Math.max(GX_MIN, (width - ml - mr) / sc - 2 * BOX.w))
@@ -267,14 +268,14 @@ function LoopSvg(props: LoopProps & { width: number; height: number }) {
         </g>
       )}
       {legendOn && (
-        <g className="cy-legend">
+        <g className="cy-legend" transform={keyRow ? `translate(${Math.max(24, width / 2 - 260)} 0)` : undefined}>
           {colorBy === 'phase' ? (['liquid', 'mixture', 'vapour'] as const).map((w, i) => (
-            <g key={w} transform={`translate(24 ${150 + i * 44})`}>
+            <g key={w} transform={keyRow ? `translate(${i * 190} ${height - 34})` : `translate(24 ${150 + i * 44})`}>
               <rect x={0} y={-15} width={44} height={30} rx={8} className="cy-shell" style={{ fill: fluidColor(i / 2, 0.2) }} strokeWidth={3} />
               <text className="cy-text" x={60} y={1} dominantBaseline="central">{w}</text>
             </g>
           )) : (
-            <g transform="translate(24 150)">
+            <g transform={keyRow ? `translate(0 ${height - 34})` : 'translate(24 150)'}>
               <foreignObject x={0} y={0} width={176} height={30}><div style={{ width: 176, height: 30, borderRadius: 8, background: HEAT_GRADIENT, border: '3px solid var(--color-fg)', boxSizing: 'border-box' }} /></foreignObject>
               <text className="cy-text cy-text-muted" x={0} y={62}>{`${scale[0]}`}</text>
               <text className="cy-text cy-text-muted" x={176} y={62} textAnchor="end">{`${scale[1]} °C`}</text>
