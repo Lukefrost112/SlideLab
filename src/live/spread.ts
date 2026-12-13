@@ -30,13 +30,13 @@
 //   trigger times are not snapped to the grid. The result is stored every 0.5 s: any time is then a lookup, not another integration.
 //   Results are remembered per set of inputs. Nothing here reads a clock or a random number.
 
-export type PackLayout = 'hex' | 'square'
+export type SpreadLayout = 'hex' | 'square'
 
 export interface SpreadParams {
   rows: number
   cols: number
   /** `hex`: every other row shifted half a cell, six neighbours. `square`: four neighbours. */
-  layout: PackLayout
+  layout: SpreadLayout
   /** Index (row * cols + col) of the cell that is in runaway at t = 0. It starts at the trigger temperature. */
   first: number
   /** Heat capacity of one cell, J/K. */
@@ -99,7 +99,7 @@ export interface Geometry {
 }
 
 /** Where the cells are and who touches whom. */
-export function packGeometry(rows: number, cols: number, layout: PackLayout): Geometry {
+export function packGeometry(rows: number, cols: number, layout: SpreadLayout): Geometry {
   if (!Number.isInteger(rows) || !Number.isInteger(cols) || rows < 1 || cols < 1) throw new Error(`packGeometry: rows and cols must be whole numbers of at least 1, got ${rows} x ${cols}`)
   const centres: [number, number][] = []
   const pairs: [number, number][] = []
@@ -241,7 +241,7 @@ function integrate(p: SpreadParams): SpreadRun {
     for (let m = 0; m < sub; m++) {
       const t1 = t + dt
       for (let i = 0; i < n; i++) {
-        const tt = trigger[i]
+        const tt = trigger[i] ?? null
         q[i] = tt === null ? 0 : (power * overlap(t, t1, tt, tt + p.releaseTime)) / dt
       }
       const before = Float64Array.from(T)

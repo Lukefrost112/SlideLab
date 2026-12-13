@@ -1,0 +1,15 @@
+/* CellSpread and SpreadCurve: drawn in stage pixels, colours from theme tokens only. Temperature colours come from the sequential ramp and mean nothing else. */
+.sp-svg { display: block; overflow: visible; font-family: var(--font-sans); }
+.sp-cell { stroke: color-mix(in srgb, var(--color-fg) 30%, transparent); stroke-width: 2; }
+.sp-cell[data-runaway] { stroke: var(--color-fg); stroke-width: 6; }
+.sp-star { fill: var(--color-bg); stroke: var(--color-fg); stroke-width: 3.5; stroke-linejoin: round; }
+.sp-wall { stroke: var(--color-fg); stroke-linecap: round; }
+.sp-strip { stroke: color-mix(in srgb, var(--color-fg) 30%, transparent); stroke-width: 2; }
+.sp-text { font-family: var(--font-sans); font-size: 26px; font-weight: 600; fill: var(--color-fg); }
+.sp-muted { fill: var(--color-muted); font-weight: 500; }
+.sp-halo { paint-order: stroke; stroke: var(--color-bg); stroke-width: 8px; stroke-linejoin: round; }
+.sp-leader { stroke: var(--color-fg); stroke-width: 3; stroke-linecap: round; fill: none; }
+.sp-tick { stroke: var(--color-fg); stroke-width: 2; }
+.sp-line { fill: none; stroke: var(--color-accent); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.sp-now { stroke: var(--color-fg); stroke-width: 3; stroke-dasharray: 3 9; stroke-linecap: round; }
+.sp-dot { fill: var(--color-accent); stroke: var(--color-bg); stroke-width: 4; }
