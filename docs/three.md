@@ -134,6 +134,8 @@ npx lab stills <deck> [--slides a,b] [--quality 82]     writes decks/<deck>/stil
 - Other errors in a `Scene` (an unknown part, a broken model) are not WebGL errors and still show the slide's error panel.
 - The shared WebGL of the effects (`src/effects/gl.ts`: shaders, particles, melt) already tolerated its absence: a surface without it draws nothing.
 
+- A slide that plays a film over a scene (marks, a title that waits for the camera) can ask `webglAvailable()` when it mounts and go straight to its end, so that nothing moves over a picture that stands still. Live only: the lab's clock always has the real scene.
+
 Tests: `tests/unit/stills.test.ts` (names, which view a scene gets, what a build may hold, the stand-in), `tests/three.e2e.ts` section 10 (a 3D slide with WebGL switched off, with and without a picture, the lab clock failing loudly, a lost context).
 
 ## Offline and speed

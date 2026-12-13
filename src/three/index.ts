@@ -47,3 +47,4 @@ export { buildCar, carParts, carRig, CAR_LAYOUT, COOLANT_PATH, COOLANT_STAGES } 
 export { buildZoom, zoomParts, zoomRig, zoomHero } from './models/zoom.ts'
 export { carHero, carPackModules } from './models/car.ts'
 export { CAR, AXLE_X, WHEEL_R, body as carBody, greenhouse as carGreenhouse } from './models/carbody.ts'
+export { webglAvailable } from './webgl.ts'
