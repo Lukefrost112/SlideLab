@@ -13,7 +13,7 @@ export function GaugeDemo() {
             { from: 0, to: 15, label: 'Cold' },
             { from: 15, to: 35, label: 'Ideal', color: 'series-3' },
             { from: 35, to: 60, label: 'Hot' },
-            { from: 60, to: 80, label: 'Runaway' },
+            { from: 60, to: 80, label: 'Dangerous' },
           ]}
           target={25}
           targetLabel="aim"

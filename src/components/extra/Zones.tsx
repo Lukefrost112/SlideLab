@@ -56,7 +56,9 @@ function Body(props: ZonesProps & { width: number; height: number }) {
   const { probe, ink } = useInks(fills)
   const hasPictures = zones.some((z) => z.picture)
   const hasNotes = zones.some((z) => z.note)
-  const notes = hasNotes ? NOTES : 0
+  // room for the notes: as many lines as the longest one needs in its range (a note that is not plain text counts as two lines)
+  const noteLines = Math.max(1, ...zones.map((z, i) => (typeof z.note === 'string' ? Math.ceil((z.note.length * 0.5 * 30) / Math.max(40, spans[i]!.w * W - 24)) : 2)))
+  const notes = hasNotes ? Math.min(NOTES, noteLines * 38 + 24) : 0
   const fixed = PIN + BAR + TICKS + notes
   const pic = hasPictures ? Math.max(0, H - fixed - 12) : 0
   const top = hasPictures ? 0 : Math.max(0, (H - fixed) / 2)

@@ -85,13 +85,13 @@ p.sl-text-large { font-weight: 500; }
 .sl-quote figcaption::before { content: ''; display: inline-block; width: 48px; border-top: var(--rule) solid var(--color-accent); margin-right: 20px; vertical-align: middle; }
 
 .sl-stat { display: grid; gap: 4px; align-content: start; min-width: 0; }
-.sl-stat-value { font-family: var(--font-display); font-weight: var(--stat-weight, var(--display-weight)); letter-spacing: var(--title-tracking); line-height: 0.9; white-space: nowrap; display: flex; align-items: baseline; gap: 0.08em; }
+.sl-stat-value { font-family: var(--font-display); font-weight: var(--stat-weight, var(--display-weight)); letter-spacing: var(--title-tracking); line-height: 0.9; white-space: nowrap; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.1em; }
 .sl-stat-value { font-size: var(--stat-size); }
 .sl-stat-hero { --stat-size: 320px; }
 .sl-stat-large { --stat-size: 200px; }
 .sl-stat-medium { --stat-size: 120px; }
 .sl-stat-prefix { font-size: 0.5em; margin-right: 0.1em; color: var(--color-accent); }
-.sl-stat-unit { font-family: var(--font-label); font-size: calc(var(--text-heading) * 0.7); font-weight: var(--label-weight); color: var(--color-accent); margin-top: max(6px, calc(var(--stat-size) * 0.12)); }
+.sl-stat-unit { font-family: var(--font-label); font-size: max(var(--text-body), calc(var(--stat-size) * 0.26)); font-weight: var(--label-weight); letter-spacing: 0; color: var(--color-accent); } /* beside the number, on its baseline; it wraps below only when the row does not fit */
 .sl-stat-label { margin-top: 20px; font-size: var(--text-body); line-height: 1.2; font-weight: 500; max-width: 760px; }
 .sl-stat-note { font-size: var(--text-small); color: var(--color-muted); }
 
@@ -210,22 +210,22 @@ p.sl-text-large { font-weight: 500; }
 .sl-plot text { fill: var(--color-fg); }
 .sl-grid-line { stroke: var(--color-grid); stroke-width: var(--rule-thin); }
 .sl-axis-line { stroke: var(--color-fg); stroke-width: var(--rule-thin); }
-.sl-tick { font-size: 26px; fill: var(--color-muted) !important; font-variant-numeric: tabular-nums; }
-.sl-axis-title { font-size: 28px; fill: var(--color-muted) !important; font-family: var(--font-label); font-weight: var(--label-weight); letter-spacing: var(--label-tracking); text-transform: var(--label-case); }
+.sl-tick { font-size: 30px; fill: var(--color-muted) !important; font-variant-numeric: tabular-nums; }
+.sl-axis-title { font-size: 30px; fill: var(--color-muted) !important; font-family: var(--font-label); font-weight: var(--label-weight); letter-spacing: var(--label-tracking); text-transform: var(--label-case); }
 .sl-line { fill: none; stroke-width: var(--stroke); stroke-linecap: round; stroke-linejoin: round; }
 .sl-dot, .sl-point { stroke: var(--color-bg); stroke-width: 3px; }
 .sl-bar { rx: min(var(--radius), 5px); }
 .sl-direct { font-size: 30px; font-weight: 600; }
-.sl-value { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sl-value { font-size: 30px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .sl-rule { stroke-width: 3px; }
 .sl-leader { stroke: var(--color-fg); stroke-width: 2px; }
-.sl-note-text { font-size: 28px; font-weight: 500; }
+.sl-note-text { font-size: 30px; font-weight: 500; }
 .sl-halo { paint-order: stroke; stroke: var(--color-bg); stroke-width: 8px; stroke-linejoin: round; }
-.sl-band-label { font-size: 26px; fill: var(--color-muted) !important; font-weight: 600; }
+.sl-band-label { font-size: 28px; fill: var(--color-muted) !important; font-weight: 600; }
 :where(.stage[data-theme='signal']) { --stroke: 5px; }
 :where(.stage[data-theme='instrument']) { --stroke: 3px; }
 :where(.stage[data-theme='poster']) { --stroke: 8px; }
-.sl-sk-value { font-size: 28px; fill: var(--color-muted) !important; }
+.sl-sk-value { font-size: 30px; fill: var(--color-muted) !important; }
 
 /* ---- diagram ---- */
 .sl-diagram { position: relative; flex: none; }

@@ -1,4 +1,5 @@
 import { FitBox } from '../chart/FitBox.tsx'
+import { Grow } from './Grow.tsx'
 import { clamp01 } from '../chart/scales.ts'
 import { useReached, useStepIds } from '../util.ts'
 import { isLeaf, isParallel, isSeries, layoutNetwork, networkCells, resistance, solveNetwork, staircase, validateNetwork } from './network.ts'
@@ -44,7 +45,26 @@ export function Network(props: NetworkProps) {
   if (props.staircase && !props.drive) throw new Error('<Network> staircase needs a drive: the drops are only known once something flows')
   if (props.solveAt && !props.drive) throw new Error('<Network> solveAt needs a drive: without a flow or a difference there is nothing to solve for')
   if (props.drive) solveNetwork(props.network, props.drive) // checks the drive
-  return <FitBox width={props.width} height={props.height}>{(w, h) => <Body {...props} width={w} height={h} />}</FitBox>
+  const fits = (w: number, h: number) => { try { plan(props, w, h); return true } catch { return false } }
+  return <FitBox width={props.width} height={props.height}>{(w, h) => <Grow width={w} height={h} max={1.5} fits={fits}>{(iw, ih) => <Body {...props} width={iw} height={ih} />}</Grow>}</FitBox>
+}
+
+/** The sizes for a network in a box W x H, or an error saying why it does not fit. */
+function plan(props: NetworkProps, W: number, H: number) {
+  const net = props.network
+  const drive = props.drive
+  const left = drive ? SOURCE_W : 0
+  const right = drive ? TAIL_W : 0
+  const bottom = (props.totalAt ? TOTAL_H : 0) + (props.staircase ? STAIR_H : 0)
+  // one cell width that makes the network fill the width: the layout width is linear in it, so two layouts give the line
+  const w1 = layoutNetwork(net, SIZES(100)).w, w2 = layoutNetwork(net, SIZES(200)).w
+  const slope = (w2 - w1) / 100, base = w1 - 100 * slope
+  const cw = Math.min(280, (W - left - right - base) / slope)
+  const cells = networkCells(net)
+  if (cw < 150) throw new Error(`<Network> this network is ${cells.cols} elements wide and does not fit at this width: each element would be ${Math.floor(cw)} px wide (needs 150). Make the picture wider or put some elements in parallel.`)
+  const L = layoutNetwork(net, SIZES(cw))
+  if (L.h + bottom > H + 1) throw new Error(`<Network> this network is ${cells.rows} elements tall and needs ${Math.ceil(L.h + bottom)} px; only ${Math.floor(H)} are free. Make the picture taller or leave out the total.`)
+  return { left, right, bottom, cw, L }
 }
 
 /** The earliest step at which anything of this node is on screen; undefined when part of it is always there. */
@@ -60,18 +80,7 @@ function Body(props: NetworkProps & { width: number; height: number }) {
   const { width: W, height: H, network: net } = props
   const ids = useStepIds()
   const drive = props.drive
-  const left = drive ? SOURCE_W : 0
-  const right = drive ? TAIL_W : 0
-  const bottom = (props.totalAt ? TOTAL_H : 0) + (props.staircase ? STAIR_H : 0)
-
-  // one cell width that makes the network fill the width: the layout width is linear in it, so two layouts give the line
-  const w1 = layoutNetwork(net, SIZES(100)).w, w2 = layoutNetwork(net, SIZES(200)).w
-  const slope = (w2 - w1) / 100, base = w1 - 100 * slope
-  const cw = Math.min(280, (W - left - right - base) / slope)
-  const cells = networkCells(net)
-  if (cw < 150) throw new Error(`<Network> this network is ${cells.cols} elements wide and does not fit at this width: each element would be ${Math.floor(cw)} px wide (needs 150). Make the picture wider or put some elements in parallel.`)
-  const L = layoutNetwork(net, SIZES(cw))
-  if (L.h + bottom > H + 1) throw new Error(`<Network> this network is ${cells.rows} elements tall and needs ${Math.ceil(L.h + bottom)} px; only ${Math.floor(H)} are free. Make the picture taller or leave out the total.`)
+  const { left, right, bottom, L } = plan(props, W, H)
   const solved = drive ? solveNetwork(net, drive) : []
   const at = (path: string) => solved.find((s) => s.path === path)
   const R = resistance(net)
