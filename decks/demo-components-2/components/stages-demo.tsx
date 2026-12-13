@@ -13,6 +13,7 @@ export function StagesDemo() {
         <Stages
           title="Four stages of a cell failing, from 60 to 220 degrees, and the heat each releases"
           unit="°C"
+          axisNote="Temperatures are invented for this example"
           end={220}
           stages={[
             { from: 60, label: 'Film breaks', note: 'Protective layer lets go', picture: <CellState kind="hot" />, at: 'onset' },

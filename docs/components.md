@@ -438,7 +438,7 @@ Errors (they name the states and the numbers): an unknown state, processes out o
 PDF: curves, areas and words are in the picture layer.
 
 ### Zones
-One axis cut into named ranges (too cold / ideal / too hot / runaway), with a marker that travels by step. Each range has a name in the bar, a note, and a picture slot above it (any element: an `svg`, an image, a `Reveal`). The range the marker is in lifts and goes bold. The marker moves with an ease and no overshoot.
+One axis cut into named ranges (too cold / ideal / too hot / dangerous), with a marker that travels by step. Each range has a name in the bar, a note, and a picture slot above it (any element: an `svg`, an image, a `Reveal`). The range the marker is in lifts and goes bold. The marker moves with an ease and no overshoot.
 
 Not for: ranges that overlap or leave gaps (refused: every value must belong to one range), or more than 6 ranges.
 
@@ -476,6 +476,7 @@ Not for: stages that are not ordered by one value (use `Cycle` or a list), more 
 | `end` | Where the last stage ends |
 | `unit` | Written after the axis numbers |
 | `curve` | `{ points: [x, y][], label, unit?, reveal: { step: x } }`: drawn up to `x` of the latest step that names one (the end is interpolated on its segment), with a dot, its value and a dotted line down to the bar |
+| `axisNote` | A line under the axis numbers for what the reader must know about them (`Temperatures are invented for this example`); it takes 38 px of the height |
 | `even` | Equal width for every stage |
 
 Errors: stages not going up, `end` not above the last start, a curve with fewer than 2 points, x not going up or outside the axis, a `reveal` outside the axis, a curve that would be shorter than 150 px (make the picture taller or drop the notes).
@@ -618,7 +619,7 @@ Not for: a value that goes off the dial (refused: a needle must not point past t
 ```tsx
 <Gauge unit="°C" target={25} targetLabel="aim"
   bands={[{ from: 0, to: 15, label: 'Cold' }, { from: 15, to: 35, label: 'Ideal', color: 'series-3' },
-          { from: 35, to: 60, label: 'Hot' }, { from: 60, to: 80, label: 'Runaway' }]}
+          { from: 35, to: 60, label: 'Hot' }, { from: 60, to: 80, label: 'Dangerous' }]}
   value={{ idle: 24, drive: 31, fast: 46, fault: 71 }} />
 ```
 
@@ -696,3 +697,9 @@ Not for: a picture that is already large and simple (just show it), moving the w
 Text in the picture is checked at its size in the main view; the inset is a deliberate window, so it opts out of the `off-stage` and `text-clipped` rules (`lab inspect` lists the opt-out as info).
 Errors: a frame reaching outside the picture (says how far it may go), a width of 0 or above 1, a picture size of 0.
 PDF: picture, frame and inset of the last step.
+
+### Growing, text size and the dark check (polish round)
+- `Network` and `Scale` use the height they are given: they are laid out at a smaller size and shown enlarged (up to 1.5 times) so that text grows with the drawing; at the real size they still refuse when the picture does not fit. The helper is `Grow` in `src/components/extra/Grow.tsx` (`pickGrow` is unit-tested).
+- Everything the audience must read in these components is at least 28 px on the 1920 stage (`--text-small` and up); chart ticks, values and axis titles of `Plot` and the charts built on it are 30 px. `node tests/components2-text.e2e.ts` runs `lab inspect --all-steps` on every demo slide and fails for any text under 26 px.
+- The same slides are inspected on dark: deck `demo-components-2-dark` re-exports every slide of `demo-components-2` with the `instrument` theme (`npx lab inspect demo-components-2-dark/<slide> --all-steps`); the text test covers both decks.
+- `Stat`: the unit stands beside the number on its baseline and wraps below only when the row does not fit.

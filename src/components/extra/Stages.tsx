@@ -40,6 +40,8 @@ export interface StagesProps {
     /** Up to which x it is drawn at each step; it stays at the last value between steps. */
     reveal: Record<string, number>
   }
+  /** A line under the axis numbers, for what the reader must know about them: `Temperatures are invented for this example`. */
+  axisNote?: string
   /** Equal width for every stage instead of width by value. */
   even?: boolean
   width?: number
@@ -71,9 +73,10 @@ function Body(props: StagesProps & { width: number; height: number }) {
   const { probe, ink } = useInks(fills)
   const hasLower = stages.some((s) => s.picture || s.note)
   const lower = hasLower ? LOWER : 0
-  const curveH = H - BAR - TICKS - lower - 16
+  const ticksH = TICKS + (props.axisNote ? 38 : 0)
+  const curveH = H - BAR - ticksH - lower - 16
   if (props.curve && curveH < 150) throw new Error(`<Stages> the curve would be only ${Math.floor(curveH)} px tall (needs 150). Make the picture taller, or leave out the pictures and notes.`)
-  const barY = props.curve ? curveH + 16 : Math.max(0, (H - BAR - TICKS - lower) / 2)
+  const barY = props.curve ? curveH + 16 : Math.max(0, (H - BAR - ticksH - lower) / 2)
   const fx = (v: number) => zoneFraction(ranges, v, props.even) * W
 
   return (
@@ -81,9 +84,10 @@ function Body(props: StagesProps & { width: number; height: number }) {
       {probe}
       {props.curve && <CurveLayer curve={props.curve} ranges={ranges} W={W} H={curveH} barY={barY} fx={fx} />}
       {stages.map((s, i) => (
-        <StageBar key={i} s={s} x={spans[i]!.x * W} w={spans[i]!.w * W} y={barY} fill={fills[i]!} ink={ink[i]!} lowerY={barY + BAR + TICKS} lower={lower} />
+        <StageBar key={i} s={s} x={spans[i]!.x * W} w={spans[i]!.w * W} y={barY} fill={fills[i]!} ink={ink[i]!} lowerY={barY + BAR + ticksH} lower={lower} />
       ))}
       {ranges.map((r, i) => <div key={`t${i}`} className="sl-sg-tick" style={{ left: spans[i]!.x * W, top: barY + BAR + 10, transform: i === 0 ? 'none' : 'translateX(-50%)' }}>{num(r.from)}{props.unit ? ` ${props.unit}` : ''}</div>)}
+      {props.axisNote && <div className="sl-sg-tick sl-sg-axisnote" style={{ left: 0, top: barY + BAR + 10 + 40 }}>{props.axisNote}</div>}
       <div className="sl-sg-tick" style={{ right: 0, top: barY + BAR + 10 }}>{num(props.end)}{props.unit ? ` ${props.unit}` : ''}</div>
     </div>
   )

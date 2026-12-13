@@ -78,7 +78,7 @@ function Body(props: GaugeProps & { width: number; height: number }) {
   const edges = bands ? [bands[0]!.from, ...bands.map((b) => b.to)] : [domain[0], domain[1]]
   const tgt = props.target !== undefined ? valueAngle(props.target, domain) : undefined
   const showValue = step.index >= first && cur !== undefined
-  const labelSize = 26
+  const labelSize = 30
   return (
     <svg className="sl-gg" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={props.title ?? 'Gauge'}>
       {spans.map(([a0, a1], i) => (

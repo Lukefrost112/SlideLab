@@ -1,5 +1,6 @@
 import { useStep } from '../../core/steps.ts'
 import { FitBox } from '../chart/FitBox.tsx'
+import { Grow } from './Grow.tsx'
 import { clamp01 } from '../chart/scales.ts'
 import { useReached } from '../util.ts'
 import { formatValue, formatRatio, placeLabels, ratioOf, scaleDomain, scalePos, scaleTicks, validateScale } from './scale.ts'
@@ -28,31 +29,38 @@ export interface ScaleProps {
   title?: string
 }
 
-const TOP = 56, TICKS = 56, EDGE = 56, DOT = 11
+const TOP = 72, TICKS = 56, EDGE = 56, DOT = 11
 const LABEL = 34, VALUE = 30
 
 export function Scale(props: ScaleProps) {
   validateScale(props.things, props.mode ?? 'log')
   if (props.ratio) ratioOf(props.things, props.ratio.from, props.ratio.to)
-  return <FitBox width={props.width} height={props.height}>{(w, h) => <Body {...props} width={w} height={h} />}</FitBox>
+  const fits = (w: number, h: number) => { try { planScale(props, w, h); return true } catch { return false } }
+  return <FitBox width={props.width} height={props.height}>{(w, h) => <Grow width={w} height={h} max={1.5} fits={fits}>{(iw, ih) => <Body {...props} width={iw} height={ih} />}</Grow>}</FitBox>
 }
 
-function Body(props: ScaleProps & { width: number; height: number }) {
-  const { width: W, height: H } = props
-  const step = useStep()
+/** Positions, label lanes and lane height for a box W x H; throws when the names cannot be placed or have no room. */
+function planScale(props: ScaleProps, W: number, H: number) {
   const mode = props.mode ?? 'log'
   const prefix = props.prefix ?? true
   const domain = scaleDomain(props.things, mode)
-  const laneH = Math.min(132, (H - TOP - TICKS - 20) / 4)
-  if (laneH < 100) throw new Error(`<Scale> the picture is only ${Math.round(H)} px tall; it needs about 400 px for the names. Give it more room.`)
   const x0 = EDGE, x1 = W - EDGE
   const xs = props.things.map((t) => x0 + scalePos(t.value, domain, mode) * (x1 - x0))
   const texts = props.things.map((t) => formatValue(t.value, props.unit, prefix))
   const widths = props.things.map((t, i) => Math.max(t.name.length * 0.6 * LABEL, texts[i]!.length * 0.56 * VALUE) + 20)
   const placed = placeLabels(xs, widths, W)
   const up = Math.max(0, ...placed.filter((p) => p.side === 'above').map((p) => p.lane + 1)), down = Math.max(0, ...placed.filter((p) => p.side === 'below').map((p) => p.lane + 1))
-  // the block of lanes in use is centred in the room under the note
   const RATIO = props.ratio ? 90 : 0
+  const laneH = Math.min(132, (H - TOP - TICKS - 20 - RATIO) / Math.max(1, up + down))
+  if (laneH < 100) throw new Error(`<Scale> the picture is only ${Math.round(H)} px tall; it needs about ${Math.round(TOP + TICKS + 20 + RATIO + 100 * (up + down))} px for the names. Give it more room.`)
+  return { mode, prefix, domain, x0, x1, xs, texts, placed, up, down, RATIO, laneH }
+}
+
+function Body(props: ScaleProps & { width: number; height: number }) {
+  const { width: W, height: H } = props
+  const step = useStep()
+  const { mode, prefix, domain, x0, x1, xs, texts, placed, up, down, RATIO, laneH } = planScale(props, W, H)
+  // the block of lanes in use is centred in the room under the note
   const block = up * laneH + 14 + TICKS + down * laneH + RATIO
   const axisY = TOP + Math.max(0, (H - TOP - block) / 2) + up * laneH + 14
   const ticks = scaleTicks(domain, mode)
@@ -86,8 +94,8 @@ function Thing(props: { t: ScaleThing; i: number; x: number; axisY: number; lane
   const cx = (pl.x0 + pl.x1) / 2
   // the text block sits at the axis end of its lane: name, then value
   const base = above ? axisY - 46 - pl.lane * laneH : axisY + 66 + pl.lane * laneH
-  const nameY = above ? base - VALUE - 10 : base
-  const valY = above ? base - 2 : base + LABEL + 8
+  const nameY = above ? base - VALUE - 22 : base
+  const valY = above ? base - 2 : base + LABEL + 12
   const leadEnd = above ? base + 6 : base - 6
   const rise = (1 - p) * 14 * (above ? 1 : -1)
   const colour = props.isNew ? 'var(--color-accent)' : 'var(--color-fg)'

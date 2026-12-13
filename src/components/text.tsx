@@ -129,8 +129,8 @@ export function Stat(props: StatProps) {
       <div className="sl-stat-value">
         {props.prefix && <span className="sl-stat-prefix">{props.prefix}</span>}
         <span className="sl-num">{nf(shown, d)}</span>
+        {props.unit && <span className="sl-stat-unit">{props.unit}</span>}
       </div>
-      {props.unit && <div className="sl-stat-unit">{props.unit}</div>}
       <div className="sl-stat-label">{props.label}</div>
       {props.note && <div className="sl-stat-note">{props.note}</div>}
     </div>
