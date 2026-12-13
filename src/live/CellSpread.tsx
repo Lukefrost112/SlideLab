@@ -148,7 +148,7 @@ function CurveSvg(props: SpreadCurveProps & { width: number; height: number }) {
   const { run, width, height } = props
   const horizonMin = run.params.horizon / 60
   const now = Math.min(run.params.horizon, Math.max(0, props.time)) / 60
-  const f = makeFrame(width, height, [0, horizonMin], [0, run.cells], { left: 80, top: 52, right: 28, bottom: 88 })
+  const f = makeFrame(width, height, [0, horizonMin], [0, run.cells], { left: 80, top: 52, right: 28, bottom: 96 })
   const pts = run.countCurve().map(([t, n]) => [t / 60, n] as [number, number]).filter(([t]) => t <= now)
   const count = run.countAt(now * 60)
   pts.push([now, count])
@@ -157,7 +157,8 @@ function CurveSvg(props: SpreadCurveProps & { width: number; height: number }) {
   const xTicks = Array.from({ length: Math.floor(horizonMin) + 1 }, (_, i) => i)
   return (
     <svg className="sp-svg cy-plot" width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Cells in runaway against time: ${count} of ${run.cells} after ${now.toFixed(1)} minutes`}>
-      <Axes f={f} xLabel="Minutes" yLabel="Cells in runaway" yTicks={yTicks} xTicks={xTicks} />
+      <Axes f={f} xLabel="" yLabel="Cells in runaway" yTicks={yTicks} xTicks={xTicks} />
+      <text className="sp-text sp-muted" x={f.left + f.w} y={f.top + f.h + 84} textAnchor="end">minutes after the first cell</text>
       <line className="sp-now" x1={f.sx(now)} x2={f.sx(now)} y1={f.top} y2={f.top + f.h} />
       <path className="sp-line" d={d} />
       <circle className="sp-dot" cx={f.sx(now)} cy={f.sy(count)} r={12} />

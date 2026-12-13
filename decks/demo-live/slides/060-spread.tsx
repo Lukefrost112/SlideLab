@@ -31,7 +31,7 @@ export default defineSlide({
       }}>
         <div style={{ position: 'absolute', inset: 0, display: 'grid', gridTemplateColumns: 'minmax(0,1.85fr) minmax(0,1fr)', gridTemplateRows: 'minmax(0,1fr) auto', gap: '16px 56px', paddingLeft: 48 }}>
           <div style={{ minHeight: 0, position: 'relative' }}><Pack /></div>
-          <div style={{ minHeight: 0, display: 'grid', gridTemplateRows: 'auto 176px minmax(0,1fr)', gap: 8 }}>
+          <div style={{ minHeight: 0, display: 'grid', gridTemplateRows: 'auto 196px minmax(0,1fr)', gap: 6 }}>
             <div style={{ display: 'flex', gap: 56 }}>
               <Readout output="count" size="medium" label="Cells in runaway" decimals={0} />
               <Readout output="hottest" size="medium" label="Hottest cell" decimals={0} />

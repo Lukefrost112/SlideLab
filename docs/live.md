@@ -91,6 +91,35 @@ A row of cells coloured by temperature with the theme's sequential ramp (`--seq-
 
 `seqColor(f)` gives the colour for a fraction 0 to 1 if you draw your own.
 
+## Cell to cell spread (`simulateSpread`, `CellSpread`)
+One cell in a pack fails and the heat travels from cell to cell: calculated, not drawn. `simulateSpread` is a lumped network: every cell has one temperature, a heat capacity, a conductance to each touching neighbour and one to the coolant. A cell that reaches the trigger temperature releases a fixed energy at constant power over a fixed time, once. The first cell is in runaway at t = 0. All assumptions are in the comment at the top of `src/live/spread.ts`.
+
+```tsx
+const run = simulateSpread({ barrier: 0.9 })           // changes to SAMPLE_PACK; the same inputs give the same run object
+run.temperatureAt(120)                                  // degC of every cell at 120 s: a lookup, not another integration
+run.countAt(120), run.triggerTimes, run.countCurve()    // cells in runaway; when each went; the step curve [s, count]
+run.energyAt(120)                                       // { released, stored, lost }: released = stored + lost
+<CellSpread run={run} time={120} />                     // the pack: circles on the temperature ramp
+<SpreadLegend run={run} />                              // the scale in degrees, what the star and the walls mean
+<SpreadCurve run={run} time={120} />                    // cells in runaway against time, drawn up to now
+```
+
+| Input (`SpreadParams`) | Meaning (every default is SAMPLE data, invented) |
+|---|---|
+| `rows, cols, layout, first` | Grid (`hex` rows shifted half a cell, six neighbours; or `square`, four) and the index of the first cell. Default 5 x 8, hex, the left end of the middle row |
+| `capacity` | Heat capacity of one cell, J/K (48: about 50 g) |
+| `neighbourConductance`, `coolantConductance` | W/K per touching pair, and per cell to the coolant plate (0.2 and 0.05) |
+| `triggerTemperature`, `coolantTemperature` | degC (100 and 25) |
+| `releaseEnergy`, `ventedFraction`, `releaseTime` | Chemical heat of a cell (50 kJ), the share that leaves with gas and ejecta and never heats the pack (0.4), and the release time (20 s). So 30 kJ heats the cells |
+| `barrier` | Share of the cell to cell heat flow that a layer between the cells stops, 0 to 1 (`SAMPLE_BARRIER` is 0.9). The path to the coolant is not touched |
+| `horizon, dt` | Length of the run (360 s) and the wanted step (0.25 s) |
+
+How it is calculated: RK4 with a fixed step. The step is checked against C / (sum of a cell's conductances) and shortened to at most half of it, so it cannot blow up. A step's heat release is its exact integral and the crossing of the trigger temperature is found by interpolation inside the step, so trigger times are not snapped to the grid. The result is stored every 0.5 s and a run is remembered per set of inputs (48 most recent), so dragging a time slider costs a lookup. With the sample numbers the first neighbours go after about 75 s and the far end of the pack after about 4.5 min; with the sample barrier only the first cell goes. A barrier worse than about 20 % changes nothing: spreading is all or nothing near that limit, and drags show where it is.
+
+What it leaves out: temperature differences inside a cell, radiation, hot gas reaching other cells, conductances that change with temperature, differences between cells. Real runaway vents much of its heat; here that is one number (`ventedFraction`) and the vented share is simply not in the balance. It shows how heat could travel, not how it will in any product.
+
+`CellSpread` colours cells with `seqColor` on a fixed scale (25 to 700 degC by the square root of the temperature, so a warm 100 degC and a burning 700 degC both show). A cell in runaway has a star and a thick ring, so the mark does not depend on colour. Barriers show as walls between neighbours, thicker for a better barrier. Text is 26 px on the stage. `demo-live/060-spread` is the sample slide: a model with inputs `time` (minutes) and `barrier` (per cent), steps that move the time while the audience watches, and sliders for both.
+
 ## solve
 `solve(f, { y0, t, dt })`: fixed-step RK4 for things that develop in time. `f(t, y)` gives the derivative of a number, or of a list of numbers. Returns `{ t: number[], y }`. Results are remembered per function (24 each, oldest out), so define `f` once; a new closure per call is not remembered (the model's outputs are, per input value). Error falls as `dt^4`. Heat that jumps in time is only first-order accurate across the jump.
 
