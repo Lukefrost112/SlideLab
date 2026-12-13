@@ -6,7 +6,7 @@ const CAPTION = {
   floor: `Under the floor lies the battery pack, ${SIZES.pack}.`,
   module: `One of its ten modules: ${SIZES.module}, with ${SIZES.cells} cells.`,
   cell: `One cell, ${SIZES.cell}, lifted out of its module.`,
-  inside: 'Cut open: metal foils rolled round a pin inside a steel can. Layers drawn thicker than real.',
+  inside: 'Cut open: thin foils rolled up in a steel can. Layers drawn thicker than real.',
 } as const
 
 function Caption() {
@@ -23,7 +23,6 @@ export default defineSlide({
     <>
       <Scene frame={ZOOM_FRAME}>
         <Rig rig={zoom} object={() => buildZoom()} state={{ car: 'car', floor: 'floor', module: 'module', cell: 'cell', inside: 'inside' }} />
-        <PartLabel part="cellCan" at="inside" side="right">Steel can</PartLabel>
         <PartLabel part="cellAnode" at="inside" side="right">Anode</PartLabel>
         <PartLabel part="cellCathode" at="inside" side="right">Cathode</PartLabel>
       </Scene>
