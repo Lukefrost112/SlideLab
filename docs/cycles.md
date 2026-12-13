@@ -83,7 +83,7 @@ The circuit. Four machines on a 2 by 2 grid, the high-pressure side on the left,
 | `marker` | the dot. Per step |
 | `color` | `phase` (default) or `temperature`: what the colour of the fluid shows |
 | `tempScale` | `[cool, hot]` degC for `color="temperature"`, default `[-20, 80]`; fixed, so colours stay comparable while a slider moves |
-| `legend` | the colour key at the left edge: liquid, mixture, vapour, or the temperature bar. Default true |
+| `legend` | the colour key: liquid, mixture, vapour, or the temperature bar. At the left edge when the energy arrows are shown, in a row under the circuit when `energy={false}` (so the circuit then fills the width). Default true |
 | `speed` | 0 to 1 |
 
 The machines are sized by the height; the gap between the two columns grows so the circuit fills the width (up to about 2.4 times the width of one machine). All text is 28 px; give it about 1700 by 800 px with the arrows, 900 by 800 without (`energy={false}`).
@@ -131,6 +131,40 @@ The picture: `<Nozzle flow={flow} />`, gas coloured by T/T0 on the heat ramp (ho
 
 ## Engine cycles (maths only)
 `airStandard({ kind: 'otto' | 'diesel', compressionRatio, maxTemp, inletTemp?, inletBar? })` and `brayton({ pressureRatio, maxTemp, inletTemp? })`: ideal-gas, reversible, constant specific heats. They give states, `qIn`, `qOut`, `work`, `efficiency`, `mep` and the process points on a p-v diagram (Otto, Diesel), or temperatures, work of compressor and turbine, `backWorkRatio` (Brayton). Tested: Otto r = 8 gives 56.5 %, Diesel r = 18 and cut-off ratio 2 gives 63.2 %, Brayton at pressure ratio 8 gives 44.8 %; the loop area on p-v equals the net work; efficiency below Carnot; impossible input refused (compression ratio outside 2 to 30, no room to add heat, cut-off past the bottom of the stroke). There is no drawing for them yet: plot `processes` with the `Plot` component, as slide `090-exchanger` does for its profile.
+
+## ThermalSystem
+How the coolant circuits of an electric car connect: parts (battery, motor and electronics, cabin, radiator, chiller, electric heater, a heat pump circuit as a block next to the chiller), a pump on every branch, and one many-way valve in the middle. A mode says which branches the valve joins; the joined loops are coloured and flowing, everything else is dimmed, and the valve rotor turns to the angle of the mode. Use it to explain which circuit does what in a situation. Not for: sizing real circuits (the numbers are what you give it).
+
+```tsx
+<ThermalSystem mode={{ warm: 'warm-battery', chill: 'chiller', cold: 'cold-start' }} />
+```
+Step ids go to mode ids; with no `system` it draws `SAMPLE_SYSTEM` (modes: `warm-battery`, `chiller`, `radiator`, `cabin-heat`, `cold-start`). Slide `110-thermal` has one step per mode and takes the caption from the mode's label.
+
+| Prop | Meaning |
+|---|---|
+| `system` | `{ parts, modes }` (below). Default `SAMPLE_SYSTEM` |
+| `mode` | a mode id, or `{ stepId: modeId }`. Default: the first mode |
+| `speed` | 0 to 1, flow speed |
+| `width, height, title` | as for the other plots |
+
+Define your own modes as data:
+```ts
+const system: ThermalSystemDef = {
+  parts: [{ id: 'battery', label: 'Battery', kind: 'battery', angle: 270 }, { id: 'motor', label: 'Motor', kind: 'motor', angle: 90 }],
+  modes: [{ id: 'warm', label: 'Warm the battery', valve: 0, joins: [['motor', 'battery'], ['battery', 'motor']], heat: { motor: 1500, battery: -1500 } }],
+}
+```
+`kind` is `battery`, `motor`, `cabin`, `radiator`, `chiller` or `heater` (the glyph); `angle` is where the branch leaves the valve, degrees clockwise from up. `joins` are `[from, to]`: the outlet of `from` flows into the inlet of `to`. `heat` is W into the coolant (positive, "gives") or out of it (negative, "takes"). `heatPump: { qIn, work, qOut }` draws the block with its three arrows. Use at most six parts around one valve, at most four loops at once.
+
+Checks, run before anything is drawn (`checkSystem`, `loopsOf`; they throw `ThermalError` that names the mode and the part): every joined branch has an outlet that goes somewhere and an inlet that something feeds, no port is used twice, every loop closes, heat in equals heat out in every loop (within 1 W), a part with heat is in a loop, the heat pump gives away exactly what it takes in plus its work, and the chiller takes exactly what the heat pump takes in. All sample values are invented. Limits: steady state only, no temperatures, no pump power, no pressure drop; a mode shows the final picture, the valve moves but the coolant temperature does not change over time. PDF: the picture of the step.
+
+## PumpCurve
+A pump pushes coolant through a channel. `pumpCurve({ shutoffKPa, maxFlow, dropKPa, atFlow, widthMm, refWidthMm, flow, efficiency })` (L/min, kPa, W) gives the channel constant `k` (drop = k Q^2, turbulent), the operating point where pump curve `dp0 (1 - (Q/Qmax)^2)` meets the channel curve, and at the asked `flow`: `drop`, `hydraulicW`, `electricW` = flow x drop / efficiency, and whether the pump can do it (`feasible`). `doublingFactor` is the power at twice the flow over the power now: 8. Channel width: the drop at the same flow goes with 1/width^2 (fixed height). Refused: anything not above zero, efficiency above 1.
+
+```tsx
+<PumpCurve flow={inputs.flow} widthMm={inputs.widthMm} doubled domain={{ x: [0, 40], y: [0, 80] }} />
+```
+It draws both curves, the point where they meet, the flow you ask for and the rectangle flow x drop (its area is the hydraulic power); `doubled` adds the dashed rectangle at twice the flow, which is eight times as large, and may run off the top of the window on purpose. Fix `domain` when a slider moves the curves. Slide `120-pump`: a flow slider with live power, and a narrow-channel step. Tested: drop x4 for double flow, power x8, 20 L/min at 40 kPa and 45 % is 29.6 W, the operating point is on both curves, narrower channel gives lower operating flow. Limits: efficiency is constant, no laminar range, no fittings.
 
 ## Live: outdoor temperature
 Use with `defineModel` (see `docs/live.md`). The demo deck's `components/heatpump.ts` shows the shape: one input, `outputs` calls `airSourceHeatPump`, a component reads `useModel` and hands the cycle to `PropertyPlot` or `Loop`. Slide `030-cop` and `040-curve` use it.

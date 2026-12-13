@@ -99,7 +99,7 @@ function Svg(props: RankinePlotProps & { width: number; height: number }) {
   const mpos = pathSamples(procXY[k]!.map((q) => P(q)), 0).at(u)
   const labelAt = (i: number): { x: number; y: number; anchor: 'start' | 'middle' | 'end' } => {
     const q = pathSamples(procXY[i]!.map((s) => P(s)), 0).at(0.5)
-    if (i === 0) return { x: q.x + 40, y: q.y - 34, anchor: 'start' }
+    if (i === 0) return { x: q.x + 120, y: q.y - 6, anchor: 'start' }
     if (i === 1) return { x: q.x - 28, y: q.y - 12, anchor: 'end' }
     if (i === 2) return { x: q.x + 34, y: q.y, anchor: 'start' }
     return { x: q.x, y: q.y + 38, anchor: 'middle' }
