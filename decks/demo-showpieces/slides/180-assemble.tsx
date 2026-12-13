@@ -15,6 +15,7 @@ const PARTS = [
 export default defineSlide({
   title: 'The parts come together',
   steps: ['apart', 'together', 'apart-again'],
+  pdf: ['together'],
   transition: 'fade',
   notes: 'Five parts start scattered in space and fly into their places one after another. Going back lets them fall apart again.',
   component: () => (

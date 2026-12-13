@@ -6,6 +6,7 @@ const cap = { position: 'absolute', left: 96, bottom: 72, margin: 0, fontFamily:
 export default defineSlide({
   title: 'Phase change: a solid melts',
   steps: ['solid', 'melting', 'liquid'],
+  pdf: ['melting'],
   transition: 'fade',
   notes: 'A solid word lets go from the top, in streaks. The drops fall into a puddle that rises and settles. Going back freezes it again. Melting ice takes 334 kJ per kilogram without getting warmer.',
   component: () => (
