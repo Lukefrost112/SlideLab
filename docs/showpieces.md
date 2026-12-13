@@ -131,7 +131,7 @@ Tiles are links (`<a href="#/...">`): they work with the keyboard (tab, enter) a
 
 The numbers (each slide carries its number in the top corner):
 1 dots turn into a thing, 2 a word melts, 3 layers pull apart (depth), 4 light runs through a model, 5 dive, 6 rise, 7 tower, 8 lift, 9 drop (transitions: open the slide and press next), 10 spotlight, 11 beam, 12 stack of cards,
-13 type that moves, 14 parts fly together, 15 curtains, 16 fly through a letter, 17 flow round a cylinder, 18 old tape (retro looks), 19 glass lens.
+13 type that moves, 14 parts fly together, 15 curtains, 16 fly through a letter, 17 flow round a cylinder, 18 old tape (retro looks), 19 glass lens, 20 page turn (transition: open and press next).
 
 Building blocks, reusable for any gallery:
 
@@ -198,3 +198,7 @@ For slide changes use the existing `zoom-through` transition; `TypeWindow` is th
 ## Lens
 
 `<Lens targets={{ step: { x, y, r, show } }}>content</Lens>`: a disc of liquid glass. What is behind the disc is bent as by a thick lens and magnified (an SVG displacement map as `backdrop-filter`, so the content is not copied and stays one set of real text), with a bright rim and a soft highlight. A step moves it (or hides it with `show: 0`); presenting live, a finger or the pointer carries it and it floats back to the step's place when the pointer rests. In a browser that cannot bend the backdrop it is plain frosted glass. Maths of the pull in `lensMath.ts`. Demo `178-lens.tsx`.
+
+## Fold
+
+Transition `fold`: the old slide turns like a page of a book, hinged on its left edge (perspective, shaded as it turns away, gone when edge-on), and the next one is already under it, a little smaller and dark, brightening as it is uncovered. It runs backwards when going back. Demo pair `260-fold-a.tsx` and `270-fold-b.tsx` (tile 20).

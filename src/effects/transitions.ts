@@ -41,6 +41,7 @@ export const SPECS: Record<string, TransitionSpec> = {
   lift: { duration: 0.95, ease: 'power2.inOut', settleAt: 0.6 },
   dive: { duration: 1.0, ease: 'power2.inOut', settleAt: 0.6 },
   tower: { duration: 1.1, ease: 'power2.inOut', settleAt: 0.65 },
+  fold: { duration: 1.05, ease: 'power2.inOut', settleAt: 0.55 },
   'push:up': { duration: 0.75, ease: 'power3.inOut', settleAt: 0.65 },
   'push:down': { duration: 0.75, ease: 'power3.inOut', settleAt: 0.65 },
   'cover:up': { duration: 0.8, ease: 'power3.inOut', settleAt: 0.65 },
@@ -151,6 +152,11 @@ export function layerStyle(kind: TransitionName, pos: number, reduced = false): 
       if (!later) return { transform: `translate3d(0, ${pct(-a * a * 16)}, 0) scale(${(1 + 2.4 * a * a).toFixed(4)})`, opacity: a < 0.45 ? 1 : Math.max(0, 1 - (a - 0.45) / 0.45), filter: a > 0.05 ? `blur(${px(14 * a * a)})` : undefined }
       const o = Math.min(1, Math.max(0, (1 - a - 0.2) / 0.5))
       return { transform: `translate3d(0, ${pct(a * 14)}, 0) scale(${(1 - 0.4 * a).toFixed(4)})`, opacity: o, filter: a > 0.05 ? `blur(${px(10 * a)})` : undefined }
+    }
+    case 'fold': {
+      // The old slide turns like a page of a book, hinged on its left edge, and shows the next one underneath.
+      if (later) return { transform: `scale(${(1 - 0.05 * a).toFixed(4)})`, scrim: 0.5 * a }
+      return { transform: `perspective(2600px) translateX(-960px) rotateY(${(-a * 98).toFixed(3)}deg) translateX(960px)`, scrim: 0.55 * a ** 1.5, opacity: a > 0.9 ? 0 : 1, z: 100000 }
     }
     case 'tower': {
       // Slides one above the other in a vertical shaft; the camera backs off, travels down and comes in again.

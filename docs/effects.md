@@ -14,7 +14,7 @@ export default defineSlide({ title: 'Results', transition: 'iris', component }) 
 defineDeck({ title: 'Talk', defaults: { transition: 'fade' } })                    // deck default
 ```
 
-`none` (default), `fade`, `push`, `cover`, `wipe`, `iris`, `zoom-through`, `dissolve`, `morph`, `shader:halftone`, `shader:blinds`, and the vertical and depth ones `rise`, `drop`, `lift`, `dive`, `tower`, `push:up`, `push:down`, `cover:up`, `cover:down`, `wipe:up`, `wipe:down` (see `docs/showpieces.md`).
+`none` (default), `fade`, `push`, `cover`, `wipe`, `iris`, `zoom-through`, `dissolve`, `morph`, `shader:halftone`, `shader:blinds`, and the vertical and depth ones `rise`, `drop`, `lift`, `dive`, `tower`, `fold`, `push:up`, `push:down`, `cover:up`, `cover:down`, `wipe:up`, `wipe:down` (see `docs/showpieces.md`).
 Without a `transition`, two slides that share a `<Morph id>` morph; otherwise there is no transition (`morph` with nothing shared falls back to `fade`).
 The later slide of a pair decides, and going back plays it in reverse. 0.5 to 0.9 s on the lab clock.
 Pressing next again, or back, half way continues from where the pictures are: no jump, no leftover slide.

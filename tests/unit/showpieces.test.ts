@@ -257,7 +257,7 @@ import { TRANSITION_NAMES } from '../../src/core/define.ts'
 import type { TransitionName } from '../../src/core/types.ts'
 
 describe('vertical and depth transitions', () => {
-  const names = ['rise', 'drop', 'lift', 'dive', 'tower', 'push:up', 'push:down', 'cover:up', 'cover:down', 'wipe:up', 'wipe:down'] as TransitionName[]
+  const names = ['rise', 'drop', 'lift', 'dive', 'tower', 'fold', 'push:up', 'push:down', 'cover:up', 'cover:down', 'wipe:up', 'wipe:down'] as TransitionName[]
   it('are registered everywhere a transition name is checked', () => {
     for (const n of names) {
       expect(TRANSITION_NAMES as readonly string[]).toContain(n)
@@ -279,6 +279,13 @@ describe('vertical and depth transitions', () => {
     expect(layerStyle('drop', -1).transform).toMatch(/-300px/)
     expect(layerStyle('lift', -0.5).z).toBeGreaterThan(1000)
     expect(layerStyle('lift', 0.5).z).toBeUndefined()
+  })
+  it('fold turns the old slide above the new one on a hinge and hides its back', () => {
+    const old = layerStyle('fold', -0.5)
+    expect(old.z).toBeGreaterThan(1000)
+    expect(old.transform).toMatch(/rotateY\(-49/)
+    expect(layerStyle('fold', -0.95).opacity).toBe(0)
+    expect(layerStyle('fold', 0.5).z).toBeUndefined()
   })
   it('are a plain fade under reduced motion', () => {
     for (const n of names) expect(layerStyle(n, 0.5, true)).toEqual({ opacity: 0.5 })
