@@ -77,7 +77,7 @@ export function Scene(props: SceneProps) {
 const reported = new Set<string>()
 
 /**
- * Live use only: drag to turn the model, wheel to move in and out, hover for a part's name, `0` to go back to the step's view.
+ * Live use only: drag to turn the model, wheel to move in and out, hover for a part's name, Shift+click on a part to keep it and ghost the rest, `[` and `]` to scrub the last move back and forth, `0` to go back to the step's view.
  * Touch (decided so that the model never traps the page): one finger that starts ON the model turns it; one finger that starts anywhere
  * else is the deck's, so a sideways swipe steps the slide (sent as the arrow keys, which is what the deck listens to); two fingers
  * are left to the browser (pinch zooms the page). A tap steps like a click does. The mouse keeps drag-anywhere to turn the model.
@@ -141,7 +141,15 @@ function attachPointer(canvas: HTMLCanvasElement, runtime: SceneRuntime): () => 
   }
   const leave = () => { runtime.hover = null }
   // A drag ends with a click, which would advance the slide: swallow it.
-  const click = (e: MouseEvent) => { if (moved > 4) { e.stopPropagation(); e.preventDefault(); moved = 0 } }
+  const click = (e: MouseEvent) => {
+    if (moved > 4) { e.stopPropagation(); e.preventDefault(); moved = 0; return }
+    // Shift + click on a part keeps that part and moves in on it; Shift + click on the same part, or on nothing, lets it go. A plain click steps the slide as always.
+    const rig = runtime.rig
+    if (e.shiftKey && rig && runtime.camera) {
+      e.stopPropagation(); e.preventDefault()
+      rig.focusPart(rig.pick(ndc(e), runtime.camera))
+    }
+  }
   const wheel = (e: WheelEvent) => {
     const rig = runtime.rig
     if (!rig) return
@@ -149,7 +157,10 @@ function attachPointer(canvas: HTMLCanvasElement, runtime: SceneRuntime): () => 
     rig.orbit.zoom = Math.min(1.8, Math.max(0.45, rig.orbit.zoom * Math.exp(e.deltaY * 0.001)))
   }
   const key = (e: KeyboardEvent) => {
-    if (e.key === '0' && !e.metaKey && !e.ctrlKey && !e.altKey) runtime.rig?.resetView()
+    if (e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.key === '0') runtime.rig?.resetView()
+    else if (e.key === '[') runtime.rig?.scrub(-0.04)
+    else if (e.key === ']') runtime.rig?.scrub(0.04)
   }
   canvas.style.cursor = 'grab'
   canvas.style.touchAction = 'pinch-zoom' // one finger comes to us (to turn the model or to swipe), two fingers stay with the browser
