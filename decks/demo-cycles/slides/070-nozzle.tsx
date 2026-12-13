@@ -31,7 +31,7 @@ function Pressure() {
 function Temperature() {
   const { outputs: o } = useModel(nozzle)
   return (
-    <Plot x={alongX} y={{ label: 'Temperature  T/T0', domain: [0, 1], ticks: 2 }} title="Temperature along the nozzle as a share of the reservoir temperature: it falls, less than the pressure">
+    <Plot x={alongX} y={{ label: 'Temp.  T/T0', domain: [0, 1], ticks: 2 }} title="Temperature along the nozzle as a share of the reservoir temperature: it falls, less than the pressure">
       <Line data={o.tempCurve} color="series-2" endDot={false} />
     </Plot>
   )
