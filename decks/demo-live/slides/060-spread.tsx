@@ -20,9 +20,9 @@ export default defineSlide({
   title: 'One cell can take the whole pack with it',
   steps: ['start', 'spreading', 'everywhere', 'barrier'],
   master: { section: 'Live models' },
-  notes: 'One cell fails, calculated: each cell is one temperature, heat flows to its touching neighbours and to the cooling plate, and a cell that reaches the trigger temperature releases its energy once. Start: one cell in runaway, the rest at coolant temperature. Spreading: the heat travels outward, a cell at a time. Everywhere: with no barrier the whole pack goes. Barrier: the same pack at the same minute with a layer between the cells that stops nine tenths of the heat flow: only the first cell goes. Drag the barrier slider to find how good it has to be. Sample data and a simplified model, not measured on any product; part of the heat of a real cell leaves with the vented gas, which the model counts as a fixed share lost.',
+  notes: 'One cell fails, calculated: each cell is one temperature, heat flows to its touching neighbours and to the cooling plate, and a cell that reaches the trigger temperature releases its energy once. Start: one cell in runaway, the rest at coolant temperature. Spreading: the heat travels outward, a cell at a time. Everywhere: with no barrier the whole pack goes. Barrier: the same pack at the same minute with a layer between the cells that stops nine tenths of the heat flow: only the first cell goes. Drag the barrier slider to find how good it has to be. Where it starts matters: with these values a fire that starts at an edge or a corner crosses the pack, but one that starts in the middle stops at one cell, because six neighbours share its heat. Sample data and a simplified model, not measured on any product; part of the heat of a real cell leaves with the vented gas, which the model counts as a fixed share lost.',
   component: () => (
-    <Area title="One cell can take the whole pack with it" note="Simplified model, 40 round cells of about 50 g, invented values.">
+    <Area title="One cell can take the whole pack with it" note="Simple model, 40 round cells of 50 g, starting at the edge.">
       <Model of={spread} duration={4} steps={{
         start: { time: 0, barrier: 0 },
         spreading: { time: 2.5 },

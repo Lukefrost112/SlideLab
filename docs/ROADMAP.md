@@ -37,7 +37,7 @@ checks after each merge. QA runs on the merged result, not on the separate branc
 In this order. One starts when a worker is free; nothing here may delay a fix to something that already exists.
 
 1. **One continuous zoom.** Pack to cell is done (`buildJourney`), and so is a neutral car (`buildCar`). Left: join them, so the camera flies from the car to one cell without a cut.
-2. **Failure and what-if scenes.** Heat spreading from one cell to its neighbours, with and without a barrier, calculated with the live models. Running.
+2. **Failure and what-if scenes.** Heat spreading from one cell to its neighbours, with and without a barrier, calculated with the live models. Done: `simulateSpread`, see `docs/live.md`.
 3. **Side by side.** The same 3D model twice with one camera: two designs, or before and after, with a draggable divider.
 4. **Video export** (`lab video`) with frame-exact motion, and **narration**: one audio file per slide or step, steps timed to it. Done, see `docs/cli.md`.
 5. **Deck review** (`lab review <deck>`): one contact sheet and one report over the whole deck: story order, repeated layouts, text size, colour use, unlabelled numbers, missing sources, talk length from the notes.

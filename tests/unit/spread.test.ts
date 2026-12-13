@@ -148,4 +148,9 @@ describe('sample values are plausible', () => {
     expect(peak).toBeGreaterThan(450)
     expect(peak).toBeLessThan(725)
   })
+
+  it('where it starts matters: from an edge or a corner it crosses the sample pack, from the middle six neighbours share the heat and it stops', () => {
+    const gone = (first: number) => simulateSpread({ first }).countAt(1e9)
+    expect([gone(16), gone(0), gone(2 * 8 + 3)]).toEqual([40, 40, 1])
+  })
 })
