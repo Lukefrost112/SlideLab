@@ -443,11 +443,13 @@ import { lensPull } from '../../src/effects/show/lensMath.ts'
 import { vhsBand } from '../../src/effects/show/retroMath.ts'
 
 describe('lens and tape', () => {
-  it('a lens pulls nothing at the centre and outside, and most near the rim', () => {
+  it('a lens pulls nothing at the centre and at the rim, and most in between', () => {
     expect(lensPull(0)).toBe(0)
     expect(lensPull(1.2)).toBe(0)
-    expect(lensPull(0.9)).toBeGreaterThan(lensPull(0.4))
-    expect(lensPull(0.4)).toBeGreaterThan(lensPull(0.1))
+    expect(lensPull(1)).toBe(0)
+    expect(lensPull(0.7)).toBeGreaterThan(lensPull(0.1))
+    expect(lensPull(0.99)).toBeLessThan(lensPull(0.7))
+    for (let k = 0; k <= 100; k++) expect(lensPull(k / 100)).toBeLessThanOrEqual(0.3)
   })
   it('the tracking band stays on the picture and is a function of the clock', () => {
     for (let t = 0; t < 60; t += 0.7) {

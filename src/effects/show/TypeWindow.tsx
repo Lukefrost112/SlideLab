@@ -92,7 +92,8 @@ export function TypeWindow(props: TypeWindowProps): ReactElement {
       for (let i = 0; i < alpha.length; i++) alpha[i] = px[i * 4 + 3]! > 160 ? 1 : 0
       const f = windowFocus(alpha, gw, gh)
       const ox = (f.x + 0.5) * cell, oy = (f.y + 0.5) * cell, r = Math.max(1, f.r * cell)
-      const need = (Math.hypot(w, h) / 2 / r) * 1.12
+      const far = Math.max(Math.hypot(ox, oy), Math.hypot(w - ox, oy), Math.hypot(ox, h - oy), Math.hypot(w - ox, h - oy))
+      const need = (far / r) * 1.08
       geo.current = { ox, oy, S: props.zoom ?? Math.min(80, Math.max(3, need)) }
       const url = c.toDataURL('image/png')
       if (!outer.current) return

@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useRef } from 'react'
 import type { CSSProperties, ReactElement, ReactNode } from 'react'
 import { clock } from '../../core/clock.ts'
-import { useStepValue } from '../../core/steps.ts'
+import { useStep, useStepValue } from '../../core/steps.ts'
 import { usePreview } from '../../core/preview.ts'
 import { prefersReducedMotion } from '../layerContext.ts'
 import { vhsBand } from './retroMath.ts'
@@ -27,7 +27,8 @@ export function Retro(props: RetroProps): ReactElement {
   const preview = usePreview()
   const { children, kind = 'crt', amount, duo, duration = 1.0, className, style } = props
   const id = useId().replace(/:/g, '')
-  const m = useStepValue(amount ?? { all: 1 }, { duration: prefersReducedMotion() ? 0.15 : duration, ease: 'power1.inOut' })
+  const here = useStep().id
+  const m = useStepValue(amount ?? { [here]: 1 }, { duration: prefersReducedMotion() ? 0.15 : duration, ease: 'power1.inOut' })
   const host = useRef<HTMLDivElement>(null)
   const over = useRef<HTMLDivElement>(null)
   const band = useRef<HTMLDivElement>(null)
@@ -120,7 +121,7 @@ export function Retro(props: RetroProps): ReactElement {
           </filter>
         </defs>
       </svg>
-      <div style={{ position: 'absolute', inset: 0, filter }}>{children}</div>
+      <div data-lab-allow={kind === 'duotone' || kind === 'print' ? 'contrast' : undefined} style={{ position: 'absolute', inset: 0, filter }}>{children}</div>
       {!preview && (
         <div ref={over} aria-hidden="true" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }}>
           {(kind === 'crt' || kind === 'vhs') && (

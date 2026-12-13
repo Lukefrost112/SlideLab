@@ -1,7 +1,7 @@
 import { createElement, useLayoutEffect, useRef } from 'react'
 import type { CSSProperties, ReactElement } from 'react'
 import { clock } from '../../core/clock.ts'
-import { useStepValue } from '../../core/steps.ts'
+import { useStep, useStepValue } from '../../core/steps.ts'
 import type { MotionRef } from '../../core/steps.ts'
 import { usePreview } from '../../core/preview.ts'
 import { ease, useApply, useReached, useTween } from '../motion.ts'
@@ -30,7 +30,8 @@ export interface WaveTypeProps {
 /** Letters that ride a travelling wave. Reduced motion holds the letters still. */
 export function WaveType(props: WaveTypeProps): ReactElement {
   const { text, amount, amplitude = 0.14, speed = 0.7, phase = 0.5, as = 'span', className, style } = props
-  const m = useStepValue(amount ?? { all: 1 }, { duration: 0.8, ease: 'power1.inOut' })
+  const here = useStep().id
+  const m = useStepValue(amount ?? { [here]: 1 }, { duration: 0.8, ease: 'power1.inOut' })
   const host = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
     const el = host.current
@@ -218,7 +219,8 @@ export interface TickerProps {
 /** A band of text that scrolls round and round, as on a news channel. */
 export function Ticker(props: TickerProps): ReactElement {
   const { items, separator = '•', className, style } = props
-  const speed: Record<string, number> = typeof props.speed === 'object' ? props.speed : { all: props.speed ?? 0.08 }
+  const here = useStep().id
+  const speed: Record<string, number> = typeof props.speed === 'object' ? props.speed : { [here]: props.speed ?? 0.08 }
   const m: MotionRef<number> = useStepValue(speed, { duration: 0.8, ease: 'power1.inOut' })
   const track = useRef<HTMLDivElement>(null)
   const phase = useRef({ pos: 0, last: 0 })

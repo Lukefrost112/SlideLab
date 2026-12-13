@@ -127,8 +127,8 @@ export function RetroBody() {
       <Retro kind="vhs" amount={{ a: 0, b: 1, c: 0 }}>
         <Retro kind="duotone" amount={{ a: 0, b: 0, c: 1 }}>
           <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, #1b2a34 0%, #0e0f12 60%)' }}>
-            <div style={{ ...big, position: 'absolute', left: 120, top: 250, width: 1680, fontSize: 280, lineHeight: 0.95, letterSpacing: '-0.03em' }}>
-              Charging <span style={{ color: 'var(--color-accent)' }}>80 %</span> in 18 minutes
+            <div style={{ ...big, position: 'absolute', left: 120, top: 280, width: 1680, fontSize: 230, lineHeight: 0.95, letterSpacing: '-0.03em' }}>
+              Charging <span style={{ color: 'var(--color-accent)' }}>80&nbsp;%</span> in 18 minutes
             </div>
           </div>
         </Retro>
@@ -144,7 +144,7 @@ export function LensBody() {
       <Lens targets={{ a: { x: 520, y: 400, r: 230 }, b: { x: 1280, y: 640, r: 230 }, c: { x: 520, y: 400, r: 230 } }} duration={1.4}>
         <div style={{ position: 'absolute', inset: 0 }}>
           {cells.map((i) => (
-            <div key={i} style={{ position: 'absolute', left: 190 + (i % 6) * 250, top: 190 + Math.floor(i / 6) * 190, width: 210, height: 140, borderRadius: 20, background: i === 8 ? '#ff7a2f' : '#2a3038', border: '4px solid rgba(239,233,221,0.35)', display: 'grid', placeItems: 'center', ...big, fontSize: 50 }}>{i === 8 ? 58 : 28 + ((i * 7) % 6)}</div>
+            <div key={i} style={{ position: 'absolute', left: 190 + (i % 6) * 250, top: 190 + Math.floor(i / 6) * 190, width: 210, height: 140, borderRadius: 20, background: i === 8 ? '#ff7a2f' : '#2a3038', border: '4px solid rgba(239,233,221,0.35)', display: 'grid', placeItems: 'center', ...big, fontSize: 50, color: i === 8 ? '#1a0a06' : undefined }}>{i === 8 ? 58 : 28 + ((i * 7) % 6)}</div>
           ))}
         </div>
       </Lens>

@@ -12,7 +12,6 @@ function Core() {
           <circle key={r} cx="960" cy="540" r={r} fill="none" stroke={`rgba(255,235,210,${0.5 - i * 0.06})`} strokeWidth={4 - i * 0.3} />
         ))}
       </svg>
-      <div style={{ position: 'absolute', left: 0, right: 0, top: 470, textAlign: 'center', fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 110, letterSpacing: '-0.02em', color: '#1a0a06' }}>Inside the cell</div>
     </div>
   )
 }
@@ -27,9 +26,11 @@ export default defineSlide({
       <TypeWindow text="CELL" size={620} through={{ outside: 0, inside: 1 }}>
         <Core />
       </TypeWindow>
+      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 200, background: 'linear-gradient(0deg, rgba(14,15,18,0.85), rgba(14,15,18,0))', zIndex: 4 }} />
       <p data-lab-allow="contrast" style={label}>16 / WINDOW</p>
       <SplitText as="p" at="outside" until="inside" by="chars" effect="fade" style={cap}>THE LETTERS ARE A WINDOW</SplitText>
-      <SplitText as="p" at="inside" by="chars" effect="fade" style={{ ...cap, color: '#1a0a06' }}>THE CAMERA WENT THROUGH THE STROKE OF THE C</SplitText>
+      <SplitText as="p" at="inside" by="chars" effect="fade" style={cap}>THE CAMERA WENT THROUGH THE STROKE OF THE C</SplitText>
+      <SplitText as="div" at="inside" by="words" effect="rise" style={{ position: 'absolute', left: 0, right: 0, top: 440, textAlign: 'center', fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 120, letterSpacing: '-0.02em', color: '#0a0504', zIndex: 4 }}>Inside the cell</SplitText>
     </div>
   ),
 })

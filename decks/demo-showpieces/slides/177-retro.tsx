@@ -6,8 +6,8 @@ const cap = { position: 'absolute', left: 96, bottom: 72, margin: 0, fontFamily:
 function Board() {
   return (
     <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, #1b2a34 0%, #0e0f12 60%)' }}>
-      <div style={{ position: 'absolute', left: 140, top: 190, width: 1640, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 260, lineHeight: 0.95, letterSpacing: '-0.03em', color: 'var(--color-fg)' }}>
-        Charging <span style={{ color: 'var(--color-accent)' }}>80 %</span> in 18 minutes
+      <div style={{ position: 'absolute', left: 140, top: 160, width: 1640, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 190, lineHeight: 0.98, letterSpacing: '-0.03em', color: 'var(--color-fg)' }}>
+        Charging <span style={{ color: 'var(--color-accent)' }}>80&nbsp;%</span> in 18 minutes
       </div>
       <div style={{ position: 'absolute', left: 140, top: 760, display: 'flex', gap: 40 }}>
         {['400 V', '150 kW', '4C'].map((t) => (
@@ -28,7 +28,7 @@ export default defineSlide({
       <Retro kind="crt" amount={{ plain: 0, crt: 1, vhs: 0, duotone: 0, print: 0 }}>
         <Retro kind="vhs" amount={{ plain: 0, crt: 0, vhs: 1, duotone: 0, print: 0 }}>
           <Retro kind="duotone" amount={{ plain: 0, crt: 0, vhs: 0, duotone: 1, print: 0 }}>
-            <Retro kind="print" amount={{ plain: 0, crt: 0, vhs: 0, duotone: 0, print: 1 }} duo={['#f3ead7', '#1f3a5f']}>
+            <Retro kind="print" amount={{ plain: 0, crt: 0, vhs: 0, duotone: 0, print: 1 }} duo={['#0f2540', '#f4ead5']}>
               <Board />
             </Retro>
           </Retro>

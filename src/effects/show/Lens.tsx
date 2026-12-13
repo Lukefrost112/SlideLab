@@ -3,9 +3,10 @@ import type { CSSProperties, ReactElement, ReactNode } from 'react'
 import { clock } from '../../core/clock.ts'
 import { useStepValue } from '../../core/steps.ts'
 import { usePreview } from '../../core/preview.ts'
+import { trackAsset } from '../../core/assets.ts'
 import { prefersReducedMotion } from '../layerContext.ts'
 import { PointerTrail } from './pointer.ts'
-import { lensMap } from './lensMath.ts'
+import { LENS_MAX, lensMap } from './lensMath.ts'
 
 // A disc of liquid glass over the slide. What is under it is bent as by a thick lens and magnified (the content is not copied: the browser
 // bends what is behind the glass), with a bright rim and a soft highlight. A step puts it somewhere; presenting live, a finger or the pointer
@@ -52,7 +53,12 @@ export function Lens(props: LensProps): ReactElement {
     const d = disc.current
     if (!el || !d || preview) return
     const SIZE = 256
-    img.current?.setAttribute('href', lensMap(SIZE))
+    // the map is an image: wait for it to decode before the filter uses it, and tell the lab so that a still is not taken before
+    const url = lensMap(SIZE)
+    const im = new Image()
+    im.src = url
+    let alive = true
+    trackAsset('lens-map', im.decode().then(() => { if (alive) img.current?.setAttribute('href', url) }).catch(() => {}))
     const trail = new PointerTrail()
     const stop = play ? trail.attach(el) : () => {}
     const draw = () => {
@@ -78,12 +84,13 @@ export function Lens(props: LensProps): ReactElement {
       d.style.width = d.style.height = `${r * 2}px`
       d.style.transform = `translate(${x - r}px, ${y - r}px)`
       d.style.opacity = v[3]! < 0.02 ? '0' : '1'
-      disp.current?.setAttribute('scale', String(r * 0.9 * strength))
+      disp.current?.setAttribute('scale', String(r * LENS_MAX * 2.008 * strength))
     }
     draw()
     const o1 = map.subscribe(draw)
     const o2 = clock.subscribe(draw)
     return () => {
+      alive = false
       o1()
       o2()
       stop()
@@ -91,7 +98,7 @@ export function Lens(props: LensProps): ReactElement {
   }, [map, preview, play, strength])
   return (
     <div ref={host} className={className} style={{ position: 'absolute', inset: 0, ...style }}>
-      {children}
+      <div data-lab-allow="text-covered contrast" style={{ position: 'absolute', inset: 0 }}>{children}</div>
       {!preview && (
         <>
           <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">

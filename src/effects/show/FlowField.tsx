@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { CSSProperties, ReactElement } from 'react'
 import { clock } from '../../core/clock.ts'
-import { useStepValue } from '../../core/steps.ts'
+import { useStep, useStepValue } from '../../core/steps.ts'
 import { usePreview } from '../../core/preview.ts'
 import { random } from '../../core/random.ts'
 import { cssColor, isSoftwareGL } from '../gl.ts'
@@ -15,11 +15,11 @@ import type { FlowName, Streamline } from './flow.ts'
 export interface FlowFieldProps {
   /** One flow, or a flow by step id (the old one fades out as the new one fades in). */
   flow: FlowName | Record<string, FlowName>
-  /** Streaks. Default 2400 (fewer without a GPU). */
+  /** Streaks. Default 2000 (fewer without a GPU). */
   count?: number
   /** Flow time per second: 1 is the speed of the flow itself. Default 0.7. */
   speed?: number
-  /** Length of a streak in flow time. Default 0.5. */
+  /** Length of a streak in flow time. Default 0.4. */
   trail?: number
   /** Width of a streak in px at 1920 wide. Default 3. */
   width?: number
@@ -32,15 +32,16 @@ export interface FlowFieldProps {
   style?: CSSProperties
 }
 
-const RAMP = ['#2a6f97', '#5aa4ba', '#efe9dd', '#ffb066', '#ff6a1f']
+const RAMP = ['#1d5c8a', '#3f9bbd', '#efe9dd', '#ffb066', '#ff6a1f']
 const BUCKETS = 14
 const TAILS = 3
 
-function FlowLayer(props: { name: FlowName; active: Record<string, number>; count: number; speed: number; trail: number; width: number; ramp: string[]; solids: boolean; seed: number }): ReactElement {
+function FlowLayer(props: { name: FlowName; active: Record<string, number> | undefined; count: number; speed: number; trail: number; width: number; ramp: string[]; solids: boolean; seed: number }): ReactElement {
   const { name, active, count, speed, trail, width, ramp, solids, seed } = props
   const preview = usePreview()
   const canvas = useRef<HTMLCanvasElement>(null)
-  const op = useStepValue(active, { duration: 1.1, ease: 'power1.inOut' })
+  const here = useStep().id
+  const op = useStepValue(active ?? { [here]: 1 }, { duration: 1.1, ease: 'power1.inOut' })
   useLayoutEffect(() => {
     const cv = canvas.current
     if (!cv || preview) return
@@ -104,7 +105,7 @@ function FlowLayer(props: { name: FlowName; active: Record<string, number>; coun
           const i = indexAt(line, tm)
           const x = X(line.pts[i * 3]!), y = Y(line.pts[i * 3 + 1]!)
           if (m > 0) {
-            const k = Math.min(BUCKETS - 1, Math.floor(Math.min(1, line.pts[i * 3 + 2]! / vmax) * (BUCKETS - 1) + 0.5))
+            const k = Math.min(BUCKETS - 1, Math.floor(Math.min(1, line.pts[i * 3 + 2]! / vmax) ** 1.5 * (BUCKETS - 1) + 0.5))
             const tail = Math.min(TAILS - 1, Math.floor(((M - m) / M) * TAILS * (0.6 + 0.4 * env)))
             const arr = buckets[k * TAILS + tail]!
             arr.push(px, py, x, y)
@@ -173,7 +174,7 @@ function FlowLayer(props: { name: FlowName; active: Record<string, number>; coun
 }
 
 export function FlowField(props: FlowFieldProps): ReactElement {
-  const { flow, count = 2400, speed = 0.7, trail = 0.5, width = 3, ramp = RAMP, solids = true, seed = 1, className, style } = props
+  const { flow, count = 2000, speed = 0.7, trail = 0.4, width = 3, ramp = RAMP, solids = true, seed = 1, className, style } = props
   const names = typeof flow === 'string' ? [flow] : [...new Set(Object.values(flow))]
   const label = names.join(', ')
   return (
@@ -182,7 +183,7 @@ export function FlowField(props: FlowFieldProps): ReactElement {
         <FlowLayer
           key={n}
           name={n}
-          active={typeof flow === 'string' ? { all: 1 } : Object.fromEntries(Object.entries(flow).map(([s, f]) => [s, f === n ? 1 : 0]))}
+          active={typeof flow === 'string' ? undefined : Object.fromEntries(Object.entries(flow).map(([s, f]) => [s, f === n ? 1 : 0]))}
           count={count}
           speed={speed}
           trail={trail}

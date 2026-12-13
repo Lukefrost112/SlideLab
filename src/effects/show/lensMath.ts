@@ -1,11 +1,15 @@
+/** The biggest pull `lensPull` gives, as a share of the radius (used to scale the map). */
+export const LENS_MAX = 0.3
+
 /**
- * Displacement of a thick lens at distance `rho` from its centre (0 centre, 1 rim), as a share of the radius: how far towards the centre the
- * glass looks. Zero at the centre, strongest near the rim (a bulge), none outside.
+ * How far towards the centre the glass looks at distance `rho` from the middle (0 centre, 1 rim), as a share of the radius: a magnifier,
+ * so the pull grows in step with the distance (1.7 times magnified), and drops away over the last part of the radius so that the glass meets
+ * the unbent slide at the rim.
  */
 export function lensPull(rho: number): number {
-  if (rho >= 1) return 0
-  const k = Math.max(0, rho)
-  return 0.55 * (1 - Math.pow(1 - k, 2.2)) * (1 - 0.35 * k * k)
+  if (rho <= 0 || rho >= 1) return 0
+  const edge = rho < 0.8 ? 1 : 1 - ((rho - 0.8) / 0.2) ** 2
+  return 0.3 * rho * edge * 1.0
 }
 
 /** A data URL of a displacement map for feDisplacementMap: red and green carry the pull towards the centre (128 is none). */
@@ -24,8 +28,8 @@ export function lensMap(size: number): string {
       const ux = rho > 1e-6 ? -dx / rho : 0
       const uy = rho > 1e-6 ? -dy / rho : 0
       const o = (y * size + x) * 4
-      img.data[o] = Math.round(128 + ux * pull * 127 * 1.8)
-      img.data[o + 1] = Math.round(128 + uy * pull * 127 * 1.8)
+      img.data[o] = Math.round(128 + ux * (pull / LENS_MAX) * 127)
+      img.data[o + 1] = Math.round(128 + uy * (pull / LENS_MAX) * 127)
       img.data[o + 2] = 128
       img.data[o + 3] = 255
     }
