@@ -4,7 +4,7 @@ Machines that run, a circuit that runs, and property diagrams drawn from real fl
 
 Sample numbers in a deck are either read from the property tables or labelled as sample data on the slide.
 
-**Colour has two meanings, kept apart.** The *fluid* is blue (liquid) through violet and pink (mixture) to orange (vapour); cool vapour is pale, hot vapour deep and red. *Energy* (heat arrows, work arrows, the travelling marker) uses the theme accents: amber for heat, teal for work. Temperature of air uses the theme's sequential ramp.
+**Colour has two meanings, kept apart, and the fluid can show either.** By default the *fluid* shows its phase: blue (liquid) through violet and pink (mixture) to orange (vapour); cool vapour is pale, hot vapour deep and red. Everybody reads blue as cold, so a talk about temperature should say `color="temperature"` on the `Loop`: the pipes and tubes then use the theme's sequential heat ramp on a fixed scale (`tempScale`, default -20 to 80 degC, dark is cool), and the condenser shows its plateau at the condensing temperature. A small key (`legend`, on by default) says which of the two is in use. *Energy* (heat arrows, work arrows, the travelling marker) uses the theme accents: amber for heat, teal for work. Temperature of air uses the theme's sequential ramp.
 
 **Motion** comes from the lab clock and from step values. Speeds are props (`speed`, `opening`) that take a number, or a record keyed by step (tweened). A number that changes while somebody drags a slider is used as it is, so the picture answers at once. When a speed changes, the angle carries on from where it was (no jump). A still (inspect, PDF) shows the machine at 2 s of ambient time with the values of its step.
 
@@ -45,7 +45,7 @@ c.carnotHeating // between the dew-point temperatures; c.checks has the margins
 
 Leaves out: pressure drop in pipes and heat exchangers, motor efficiency, oil, heat loss.
 
-`airSourceHeatPump({ outdoor, heat, ... })` is the same cycle as a function of the weather: the refrigerant evaporates `approach` (10 K) below the outdoor air, the mass flow is chosen so that the condenser gives exactly `heat` W, and the compressor efficiency falls with the pressure ratio (a placeholder shape, say so on the slide).
+`cabinCooling({ outdoor, load, cabin })` is the same circuit run as an air conditioner (evaporator takes `load` W from the cabin, the condenser rejects it plus the compressor's work outdoors), used for the summer case. `airSourceHeatPump({ outdoor, heat, ... })` is the same cycle as a function of the weather: the refrigerant evaporates `approach` (10 K) below the outdoor air, the mass flow is chosen so that the condenser gives exactly `heat` W, and the compressor efficiency falls with the pressure ratio (a placeholder shape, say so on the slide).
 
 ## Machines
 `Compressor` (electric scroll), `Condenser`, `Evaporator` (finned-tube coils), `ExpansionValve` (needle valve with stepper). Each has two looks, `symbol` (the schematic sign) and `cutaway` (what is inside, moving). All are drawn in a 400 by 300 box from simple shapes in theme tokens, and are crisp from 80 to 900 px. They have no text of their own: labels belong to the slide.
@@ -81,9 +81,12 @@ The circuit. Four machines on a 2 by 2 grid, the high-pressure side on the left,
 | `points` | `none`, `numbers` (default), `values` (temperature and pressure). Per step |
 | `energy` | heat and work arrows with kW (default true). Per step |
 | `marker` | the dot. Per step |
+| `color` | `phase` (default) or `temperature`: what the colour of the fluid shows |
+| `tempScale` | `[cool, hot]` degC for `color="temperature"`, default `[-20, 80]`; fixed, so colours stay comparable while a slider moves |
+| `legend` | the colour key at the left edge: liquid, mixture, vapour, or the temperature bar. Default true |
 | `speed` | 0 to 1 |
 
-The loop fills the space it is given and keeps all text at 26 px or more, so give it room: about 1500 by 800 px with the arrows, 900 by 800 without (`energy={false}`).
+The machines are sized by the height; the gap between the two columns grows so the circuit fills the width (up to about 2.4 times the width of one machine). All text is 28 px; give it about 1700 by 800 px with the arrows, 900 by 800 without (`energy={false}`).
 
 ## PropertyPlot
 A property diagram with the saturation dome drawn from the fluid's data (liquid edge blue, vapour edge orange, the same colours as the pipes), the cycle on it with the Loop's state numbers, and a marker that runs round at the same moment as the Loop's.
@@ -103,6 +106,32 @@ A property diagram with the saturation dome drawn from the fluid's data (liquid 
 
 Compression is drawn along the isentropic curve stretched by the efficiency, so it really is hotter than ideal. PDF: the settled picture.
 
+## Power machines
+`Turbine` (axial steam turbine, four stages, casing and hub widen along the flow), `Pump` (centrifugal: spiral volute, seven curved vanes), `Boiler` (water-tube boiler with steam drum, flames, a tube where bubbles appear), `HeatExchanger` (counterflow, see below), `Nozzle` (converging-diverging, see below). Same rules as the machines above: 400 by 300 box (the `Pump` and `Boiler` use their own port lists), no text of their own, `look`, `speed` and `x, y, width, height` props, theme tokens only. Not for: showing numbers (use a slide readout next to them) or a drawing that must match one real machine (they are generic).
+
+```tsx
+<Turbine speed={{ run: 1 }} />   <Pump />   <Boiler />
+```
+Ports: turbine `in` (0, 150), `out` (400, 150); pump `in` (0, 150), `out` (250, 0); boiler `in` (0, 214), `out` (300, 0). What moves: turbine rotor stripes and streaks along the flow; pump vanes turn, fluid streaks follow the volute; boiler flames flicker and bubbles rise in the tube. PDF: the picture at poster time. Slide `080-power-machines`.
+
+## Nozzle
+Maths in `gasdynamics.ts`: isentropic flow of an ideal gas (`AIR`, `STEAM_IDEAL`; constant k and R). `nozzleFlow({ gas?, p0, T0, inletToThroat?, exitToThroat?, throatArea?, throatAt?, throatMach? })` (p0 in Pa, T0 in K) returns `points` along the nozzle (radius, Mach, T, p, speed, density), `massFlow`, `exit`, `choked`, `energyResidual`. Also `machFromAreaRatio`, `tempRatio`, `pressureRatio`, `densityRatio`, `areaRatio`, `chokedFlux`. A throat Mach below 1 gives a venturi (the flow does not reach sound speed). Refused with a clear message: negative pressure or temperature, exit smaller than throat, k at or below 1. Tested against the k = 1.4 gas tables: M = 1 gives T/T0 0.8333, p/p0 0.5283; M = 2 gives 0.5556, 0.1278, A/A* 1.6875; M = 3 gives p/p0 0.02722; mass flow and energy are the same at every section.
+
+The picture: `<Nozzle flow={flow} />`, gas coloured by T/T0 on the heat ramp (hot pale at the inlet, cold dark at the exit), streaks travelling at the real local speed. Without `flow` it draws a default Mach 2 nozzle. Not for: shocks in the nozzle (no shock is modelled: an exit pressure that does not match is not handled), real gas, friction. Slide `070-nozzle` has the exit-area slider.
+
+## Heat exchanger
+`exchanger({ hot: { T, C }, cold: { T, C }, UA, arrangement })` (T in degC, C = mass flow times cp, W/K; `arrangement` `counter` or `parallel`) gives `heat`, `effectiveness`, `NTU`, `hotOut`, `coldOut`, `lmtd`, and `profile` (temperature of both streams along the length, exact exponential solution). Tested: energy balance, UA times LMTD equals the heat, balanced counterflow gives eps = NTU/(1+NTU), parallel flow tends to 0.5, counterflow beats parallel, and in counterflow the cold stream can leave hotter than the hot one leaves. Refused: negative C or UA, hot stream not hotter than cold.
+
+`<HeatExchanger exchanger={x} />` draws both streams coloured slice by slice with their local temperature and arrows through the wall that grow with the local temperature difference. Slide `090-exchanger`: sliders for UA with the profile plot beside it. Limits: constant UA and C, no pressure drop, no phase change.
+
+## Steam cycle
+`rankine({ fluid, boilerBar, condenserBar, inletTemp?, turbineEfficiency, pumpEfficiency, massFlow })` gives `states` (1 pump in, 2 pump out, 3 turbine in, 4 turbine out), `turbineWork`, `pumpWork`, `netWork`, `heatIn`, `heatOut`, `efficiency`, `backWorkRatio`, `exitQuality`, `carnot`, `checks`. Without `inletTemp` the steam is saturated at the boiler. Throws `CycleError` in words: condenser pressure not below boiler pressure, temperature not above boiling, pressure above critical, and so on. Tested against the textbook ideal cycle at 3 MPa, 350 degC, 75 kPa (h1 384.4, pump work 3.03, h3 3116.1, x4 0.886, efficiency 26 %); first law closes, efficiency below Carnot, real below ideal, higher boiler pressure and lower condenser pressure raise it.
+
+`<RankinePlot cycle={c} ideal marker domain={{ x: [0, 10], y: [0, 600] }} />` is the temperature-entropy diagram with the dome from the data, the cycle drawing itself once round, the shaded area (net work per kilogram), the dashed ideal expansion, and badges 1 to 4 (1 and 2 are nearly the same point; their badges stand apart with a leader line). Props: `cycle`, `show` (`dome` or `cycle`, per step), `ideal`, `labels`, `marker`, `domain`, `width`, `height`, `title`. Fix `domain` when a slider moves the cycle. Slide `100-steam`.
+
+## Engine cycles (maths only)
+`airStandard({ kind: 'otto' | 'diesel', compressionRatio, maxTemp, inletTemp?, inletBar? })` and `brayton({ pressureRatio, maxTemp, inletTemp? })`: ideal-gas, reversible, constant specific heats. They give states, `qIn`, `qOut`, `work`, `efficiency`, `mep` and the process points on a p-v diagram (Otto, Diesel), or temperatures, work of compressor and turbine, `backWorkRatio` (Brayton). Tested: Otto r = 8 gives 56.5 %, Diesel r = 18 and cut-off ratio 2 gives 63.2 %, Brayton at pressure ratio 8 gives 44.8 %; the loop area on p-v equals the net work; efficiency below Carnot; impossible input refused (compression ratio outside 2 to 30, no room to add heat, cut-off past the bottom of the stroke). There is no drawing for them yet: plot `processes` with the `Plot` component, as slide `090-exchanger` does for its profile.
+
 ## Live: outdoor temperature
 Use with `defineModel` (see `docs/live.md`). The demo deck's `components/heatpump.ts` shows the shape: one input, `outputs` calls `airSourceHeatPump`, a component reads `useModel` and hands the cycle to `PropertyPlot` or `Loop`. Slide `030-cop` and `040-curve` use it.
 
@@ -115,4 +144,4 @@ Use with `defineModel` (see `docs/live.md`). The demo deck's `components/heatpum
 - First law closes, COP below Carnot, entropy rises, the valve is isenthalpic, the ideal compression is at constant entropy, the dome is closed at the critical point, and impossible input is refused.
 
 ## Known limits
-Tables are loaded with the rest of the library (about 0.5 MB source for five fluids). The four-way valve, piston and centrifugal compressors, turbine, nozzle and the other machines of the spec are not drawn yet.
+Tables are loaded with the rest of the library (about 0.5 MB source for five fluids). The four-way valve, piston and centrifugal compressors, fan, receiver, electric heater, radiator and cold plate are not drawn yet; Otto, Diesel and Brayton have maths and tests but no picture. Water tables now run to 280 K of subcooling (liquid below the table's lowest temperature is a linear continuation of the saturated line, so the numbers there are good to a few kJ/kg, not to the table). Gas dynamics is isentropic only; no shocks, friction or real-gas effects. Steam cycle and exchanger have no pressure drops.

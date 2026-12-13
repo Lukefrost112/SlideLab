@@ -22,7 +22,7 @@ export default defineSlide({
   steps: ['mild', 'cold'],
   master: { section: 'Heat pump' },
   component: () => (
-    <Frame title="Always better than a heater">
+    <Frame title="Still more heat than a heater">
       <Model of={heating} steps={{ mild: { outdoor: 10 }, cold: { outdoor: -15 } }}>
         <Columns cols="1:1.9" gap={5} grow align="stretch">
           <Stack gap={4} justify="between">
@@ -31,7 +31,7 @@ export default defineSlide({
           </Stack>
           <Stack gap={3} grow>
             <Curve />
-            <SampleNote>Compressor efficiency invented; fluid data from CoolProp.</SampleNote>
+            <SampleNote>Fluid data from CoolProp; compressor efficiency invented.</SampleNote>
           </Stack>
         </Columns>
       </Model>

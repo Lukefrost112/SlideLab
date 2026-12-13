@@ -1,8 +1,9 @@
-import { useRef } from 'react'
+import { createContext, useContext, useRef } from 'react'
 import type { ReactNode, SVGProps } from 'react'
 import { useClock } from '../core/clock.ts'
 import { useStep } from '../core/steps.ts'
 import { useByStep, oneOf } from '../components/util.ts'
+import { seqColor } from '../live/ramp.ts'
 
 // Shared by every machine and by the Loop: colours of the fluid, phase of motion, the common frame of a machine.
 
@@ -14,7 +15,12 @@ export interface Port { x: number; y: number; side: Side }
 export type Phase = 'liquid' | 'mix' | 'vapour'
 
 /** What the fluid is at one place: vapour fraction 0 (liquid) to 1 (vapour), and how hot, 0 (cool) to 1 (hot). */
-export interface FluidLook { x: number; t?: number }
+export interface FluidLook {
+  x: number
+  t?: number
+  /** Where the temperature sits while the fluid changes phase (the plateau in a condenser), on the same 0..1 scale as `t`. Default 0.1. */
+  tSat?: number
+}
 
 export const clamp01 = (v: number): number => Math.min(1, Math.max(0, v))
 export const lerp = (a: number, b: number, f: number): number => a + (b - a) * f
@@ -28,6 +34,15 @@ export function fluidColor(x: number, t = 0): string {
   const hot = Math.round(clamp01(t) * clamp01(x) * 62)
   if (pale > 0) return `color-mix(in oklab, var(--color-fg) ${pale}%, ${base})`
   return hot === 0 ? base : `color-mix(in oklab, var(--color-danger) ${hot}%, ${base})`
+}
+
+/** What the fluid's colour shows: `phase` (blue liquid to orange vapour) or `temperature` (the theme's heat ramp, t on a fixed scale). */
+export type ColorBy = 'phase' | 'temperature'
+const ColorByContext = createContext<ColorBy>('phase')
+export const ColorByProvider = ColorByContext.Provider
+/** The colour function machines use for fluid: phase from x (and t), or temperature from t alone. */
+export function useFluidColor(): (x: number, t?: number) => string {
+  return useContext(ColorByContext) === 'temperature' ? (_x, t = 0) => seqColor(t) : fluidColor
 }
 
 /** Deterministic noise in 0..1 from two integers: stands in for randomness, which slides may not use. */

@@ -31,3 +31,31 @@ export function airSourceHeatPump(o: AirSourceOptions): Refrigeration {
   const unit = refrigeration({ ...base, efficiency, massFlow: 0.01 })
   return refrigeration({ ...base, efficiency, massFlow: (0.01 * (o.heat ?? 3000)) / unit.qCond })
 }
+
+export interface CabinCoolingOptions {
+  /** Outdoor air temperature, degC: the heat is thrown out into it. */
+  outdoor: number
+  /** Heat to take out of the cabin, W. Default 3000. */
+  load?: number
+  /** Cabin air temperature, degC. Default 25. */
+  cabin?: number
+  fluid?: string
+  /** The refrigerant evaporates this far below the cabin air, K. Default 20. */
+  evapApproach?: number
+  /** It condenses this far above the outdoor air, K. Default 15. */
+  condApproach?: number
+  superheat?: number
+  subcooling?: number
+  /** A number, or a function of the pressure ratio. Default: the same placeholder as the heat pump. */
+  efficiency?: number | ((pressureRatio: number) => number)
+}
+
+/** The same circuit run as an air conditioner: the evaporator takes `load` out of the cabin, the condenser gives it and the compressor's work to the outdoor air. */
+export function cabinCooling(o: CabinCoolingOptions): Refrigeration {
+  const base = { fluid: o.fluid ?? 'R1234yf', evaporating: (o.cabin ?? 25) - (o.evapApproach ?? 20), condensing: o.outdoor + (o.condApproach ?? 15), superheat: o.superheat, subcooling: o.subcooling }
+  const eff = o.efficiency ?? placeholderEfficiency
+  const ratio = refrigeration({ ...base, efficiency: 0.7 }).pressureRatio
+  const efficiency = typeof eff === 'function' ? eff(ratio) : eff
+  const unit = refrigeration({ ...base, efficiency, massFlow: 0.01 })
+  return refrigeration({ ...base, efficiency, massFlow: (0.01 * (o.load ?? 3000)) / unit.qEvap })
+}

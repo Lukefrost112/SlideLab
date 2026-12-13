@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { fluidColor, MachineFrame, Pipe, usePhase, useAmount } from '../draw.tsx'
+import { useFluidColor, MachineFrame, Pipe, usePhase, useAmount } from '../draw.tsx'
 import type { MachineProps, Port } from '../draw.tsx'
 
 // Electric scroll compressor (what a car heat pump uses). Cutaway: the scroll seen along its axis, with the motor behind it.
@@ -38,6 +38,7 @@ export function Compressor(props: MachineProps) {
   // one orbit per turn of the shaft; 0.8 turns a second at full speed reads well and is slow enough to follow
   const turn = usePhase(speed * 0.8)
   const gid = useId().replace(/[^a-zA-Z0-9]/g, '')
+  const fluidColor = useFluidColor()
   const inLook = props.fluidIn ?? { x: 1, t: 0 }
   const outLook = props.fluidOut ?? { x: 1, t: 1 }
   const cold = fluidColor(inLook.x, inLook.t ?? 0)

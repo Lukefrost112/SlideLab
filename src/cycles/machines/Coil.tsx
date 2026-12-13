@@ -1,4 +1,4 @@
-import { PIPE_W, clamp01, fluidColor, hash, lerp, MachineFrame, pathSamples, roundedPoints, usePhase, useAmount } from '../draw.tsx'
+import { PIPE_W, clamp01, useFluidColor, hash, lerp, MachineFrame, pathSamples, roundedPoints, usePhase, useAmount } from '../draw.tsx'
 import type { MachineProps, Port } from '../draw.tsx'
 import { seqColor } from '../../live/ramp.ts'
 
@@ -19,19 +19,20 @@ const HOUSING = { x: 34, y: 28, w: 332, h: 244 }
 const TUBE = PIPE_W
 
 /** Vapour fraction and heat along the tube, f = 0 at the inlet to 1 at the outlet. */
-function profile(kind: Kind, f: number, xin: number, xout: number, tin: number, tout: number): { x: number; t: number } {
+function profile(kind: Kind, f: number, xin: number, xout: number, tin: number, tout: number, tsat = 0.1): { x: number; t: number } {
   if (kind === 'evaporator') {
     const q = clamp01(f / 0.78)
     return { x: lerp(xin, xout, q), t: f < 0.78 ? tin : lerp(tin, tout, (f - 0.78) / 0.22) }
   }
   // condenser: cool the hot gas, condense it, then cool the liquid
   const d = clamp01(f / 0.14), c = clamp01((f - 0.14) / 0.66)
-  return { x: lerp(xin, xout, c), t: f < 0.14 ? lerp(tin, 0.15, d) : f < 0.8 ? 0.1 : lerp(0.1, tout, (f - 0.8) / 0.2) }
+  return { x: lerp(xin, xout, c), t: f < 0.14 ? lerp(tin, tsat, d) : f < 0.8 ? tsat : lerp(tsat, tout, (f - 0.8) / 0.2) }
 }
 
 function Coil(props: MachineProps & { kind: Kind }) {
   const { kind } = props
   const evap = kind === 'evaporator'
+  const fluidColor = useFluidColor()
   const speed = useAmount(props.speed, 1)
   const turn = usePhase(speed * 0.5)
   const fin = props.fluidIn ?? (evap ? { x: 0.25, t: 0 } : { x: 1, t: 1 })
@@ -41,7 +42,7 @@ function Coil(props: MachineProps & { kind: Kind }) {
   const N = 70
   const seg = Array.from({ length: N }, (_, i) => {
     const a = along.at(i / N), b = along.at((i + 1) / N)
-    const m = profile(kind, (i + 0.5) / N, fin.x, fout.x, fin.t ?? 0, fout.t ?? 0)
+    const m = profile(kind, (i + 0.5) / N, fin.x, fout.x, fin.t ?? 0, fout.t ?? 0, fout.tSat ?? fin.tSat)
     return { a, b, color: fluidColor(m.x, m.t) }
   })
   const d = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('')
@@ -59,7 +60,7 @@ function Coil(props: MachineProps & { kind: Kind }) {
     // bubbles (evaporator) or drops (condenser) riding the fluid
     const items = Array.from({ length: evap ? 17 : 15 }, (_, k) => {
       const f = (k / (evap ? 17 : 15) + turn * 0.9) % 1
-      const m = profile(kind, f, fin.x, fout.x, fin.t ?? 0, fout.t ?? 0)
+      const m = profile(kind, f, fin.x, fout.x, fin.t ?? 0, fout.t ?? 0, fout.tSat ?? fin.tSat)
       const p = along.at(f)
       const side = (hash(k, 1) - 0.5) * TUBE * 0.5
       return { f, m, x: p.x - p.dy * side, y: p.y + p.dx * side, k }
