@@ -26,3 +26,4 @@ export type { SankeyProps, SankeyNodeDef, SankeyLinkDef } from './chart/Sankey.t
 export { Diagram } from './chart/Diagram.tsx'
 export type { DiagramProps, DiagramNode, DiagramEdge } from './chart/Diagram.tsx'
 export type { ThemeName, Tone, MasterProps } from '../core/types.ts'
+export * from './extra/index.ts'

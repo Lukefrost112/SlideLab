@@ -40,7 +40,7 @@ export interface PlotProps {
   children?: ReactNode
 }
 
-interface Geometry {
+export interface Geometry {
   width: number
   height: number
   left: number
@@ -56,7 +56,7 @@ interface Geometry {
   labelDy: Record<number, number>
 }
 const Ctx = createContext<Geometry | null>(null)
-function usePlot(who: string): Geometry {
+export function usePlot(who: string): Geometry {
   const g = useContext(Ctx)
   if (!g) throw new Error(`<${who}> must be inside <Plot>`)
   return g
@@ -241,7 +241,7 @@ function useDomain(d: AxisProps['domain'], auto: [number, number]): [number, num
 
 // ---- position helpers shared by the children ----
 
-function xAt(g: Geometry, v: XValue, kind?: string): number {
+export function xAt(g: Geometry, v: XValue, kind?: string): number {
   if (!g.sx) {
     const i = g.bands.indexOf(String(v))
     if (i < 0) throw new Error(`Plot: "${String(v)}" is not one of the categories: ${g.bands.join(', ')}`)
