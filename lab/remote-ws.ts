@@ -44,6 +44,7 @@ export function accept(req: IncomingMessage, raw: NetSocket, maxBytes: number): 
       body.writeUInt16BE(code, 0)
       body.write(reason, 2)
       raw.end(frame(0x8, body))
+      setTimeout(() => raw.destroy(), 500).unref() // a client that does not hang up is cut off
       finish()
     },
   }
@@ -54,6 +55,7 @@ export function accept(req: IncomingMessage, raw: NetSocket, maxBytes: number): 
   }
   let buf: Buffer = Buffer.alloc(0)
   raw.on('data', (chunk: Buffer) => {
+    if (sock.closed) return // refused: whatever still comes is not kept
     buf = Buffer.concat([buf, chunk])
     for (;;) {
       const f = parse(buf, maxBytes)

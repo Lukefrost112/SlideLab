@@ -53,6 +53,17 @@ export function lanIPv4(): string[] {
   return out
 }
 
+/** The path of a request, decoded, or null when it is not a proper one ("//", "/%zz"): such a request must not stop the server. */
+function pathOf(req: IncomingMessage): string | null {
+  try {
+    return decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)
+  } catch {
+    return null
+  }
+}
+
+const MAX_CONNECTIONS = 64 // a laptop, a tablet and a phone need five; the rest of the room needs none
+
 const PAIR_PAGE = (deck: string) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Connect this device</title><meta name="robots" content="noindex"><style>
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0c0e13;color:#eef1f6;font:18px/1.45 system-ui,sans-serif}
@@ -103,10 +114,15 @@ export async function startPresentServer(o: PresentOptions): Promise<PresentServ
       res.writeHead(421, common)
       return void res.end('Unknown host name')
     }
-    const url = new URL(req.url ?? '/', 'http://x')
-    if (req.method === 'POST' && url.pathname === '/api/pair') {
+    const path = pathOf(req)
+    if (path === null || path.includes('\0')) {
+      res.writeHead(400, common)
+      return void res.end('Bad address')
+    }
+    if (req.method === 'POST' && path === '/api/pair') {
       if (!sameOrigin(req.headers.origin, req.headers.host) || !/^application\/json/.test(req.headers['content-type'] ?? '')) return json(res, 403, { ok: false, reason: 'refused' })
       let body = ''
+      req.on('error', () => undefined)
       req.on('data', (d: Buffer) => {
         body += d
         if (body.length > 400) req.destroy()
@@ -133,7 +149,7 @@ export async function startPresentServer(o: PresentOptions): Promise<PresentServ
       res.writeHead(405, common)
       return void res.end()
     }
-    if (url.pathname === '/pair') {
+    if (path === '/pair') {
       res.writeHead(200, { ...common, 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'" })
       return void res.end(PAIR_PAGE(o.deck))
     }
@@ -143,11 +159,7 @@ export async function startPresentServer(o: PresentOptions): Promise<PresentServ
       return void res.end()
     }
     // static files of the built copy
-    let rel = decodeURIComponent(url.pathname)
-    if (rel.includes('\0')) {
-      res.writeHead(400, common)
-      return void res.end()
-    }
+    let rel = path
     if (rel === '/' || rel === '/index.html') {
       res.writeHead(200, { ...common, 'content-type': TYPES['.html']!, 'cache-control': 'no-store' })
       return void res.end(req.method === 'HEAD' ? undefined : index)
@@ -163,15 +175,16 @@ export async function startPresentServer(o: PresentOptions): Promise<PresentServ
   })
 
   server.on('upgrade', (req: IncomingMessage, socket: NetSocket) => {
+    socket.on('error', () => socket.destroy()) // a device that vanishes in the middle must not stop the server
     const refuse = (code: number, why: string) => {
       socket.end(`HTTP/1.1 ${code} ${why}\r\nConnection: close\r\n\r\n`)
     }
-    const url = new URL(req.url ?? '/', 'http://x')
-    if (url.pathname !== '/relay') return refuse(404, 'Not Found')
+    if (pathOf(req) !== '/relay') return refuse(404, 'Not Found')
     if (!hostOk(req) || !sameOrigin(req.headers.origin, req.headers.host)) return refuse(403, 'Forbidden')
     if (!authorized(req) && !o.lan && !o.strictLoopback) return refuse(403, 'Forbidden')
     if (Date.now() < heldUntil) return refuse(503, 'Service Unavailable')
     const loopback = local(req)
+    if (!loopback && conns.size >= MAX_CONNECTIONS) return refuse(503, 'Service Unavailable')
     const cookie = cookieToken(req.headers.cookie)
     const conn: Conn | null = accept(req, socket, MAX_FRAME)
     if (!conn) return
