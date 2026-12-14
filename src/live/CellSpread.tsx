@@ -76,7 +76,7 @@ function Svg(props: CellSpreadProps & { width: number; height: number }) {
       <text className="sp-text" x={X(first) - pitch * 0.4 - 40} y={Y(first) + 9} textAnchor="end">first cell</text>
 
       <rect className="sp-strip" x={packL} y={packB + 12} width={packW} height={40} rx={8} style={{ fill: seqColor(sqrtFraction(p.coolantTemperature, domain)) }} />
-      <text className="sp-text" x={packL + packW / 2} y={packB + 12 + 29} textAnchor="middle">{`Cooling plate under every cell, ${formatNumber(p.coolantTemperature, { decimals: 0 })} °C`}</text>
+      <text className="sp-text" x={packL + packW / 2} y={packB + 12 + 29} textAnchor="middle">{`Cooling plate${packW < 460 ? '' : ' under every cell'}, ${formatNumber(p.coolantTemperature, { decimals: 0 })} °C`}</text>
 
     </svg>
   )
